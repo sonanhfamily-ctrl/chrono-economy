@@ -4,7 +4,7 @@ window.CEVisual=(()=>{
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=x=>'CE$ '+(Number(x||0)/100).toLocaleString('vi-VN',{maximumFractionDigits:2});
 let clock=12,mode='auto',motion=true;
-try{mode=localStorage.getItem('ce3.scene.mode')||'auto';motion=localStorage.getItem('ce3.scene.motion')!=='off'}catch{}
+try{mode=localStorage.getItem('ce3.scene.mode')||'auto';motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches}catch{}
 function setClock(value){const t=new Date(value);if(!isNaN(t))clock=(t.getUTCHours()+7)%24}
 function setMode(v){if(['auto','day','night'].includes(v)){mode=v;try{localStorage.setItem('ce3.scene.mode',v)}catch{}}}
 function toggleMotion(){motion=!motion;try{localStorage.setItem('ce3.scene.motion',motion?'on':'off')}catch{}}
