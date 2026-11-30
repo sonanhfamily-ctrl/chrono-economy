@@ -1,30 +1,30 @@
 begin;
 create or replace function game_v23.global_action(u uuid,a text,p jsonb) returns jsonb language plpgsql set search_path='' as $$
-declare w text:=game_v23.player_wallet(u); code text:=p->>'code'; n int; px bigint; gross bigint; fee bigint; asset game_v23.global_assets%rowtype; holding game_v23.global_holdings%rowtype; l game_v23.listings%rowtype; orig text; dest text; sku text:=p->>'sku'; ref bigint; pol game_v23.global_policy%rowtype;
+declare w text:=game_v23.player_wallet(u); v_code text:=p->>'code'; n int; px bigint; gross bigint; fee bigint; asset game_v23.global_assets%rowtype; holding game_v23.global_holdings%rowtype; l game_v23.listings%rowtype; orig text; dest text; v_sku text:=p->>'sku'; ref bigint; pol game_v23.global_policy%rowtype;
 begin
  if not exists(select 1 from game_v23.players where uid=u) then raise exception 'JOIN_FIRST'; end if;
  select * into pol from game_v23.global_policy where id=1;
  case a
  when 'global_buy' then
   n:=game_v23.num(p,'qty',1,100); px:=game_v23.num(p,'price',1,10000000);
-  select * into asset from game_v23.global_assets ga where ga.code=global_action.code; if not found or asset.price<>px then raise exception 'PRICE_CHANGED'; end if;
+  select * into asset from game_v23.global_assets ga where ga.code=v_code; if not found or asset.price<>px then raise exception 'PRICE_CHANGED'; end if;
   if asset.float_qty<n then raise exception 'MARKET_INVENTORY'; end if;
   gross:=px*n; fee:=greatest(1,(gross+99)/100);
   perform game_v23.money(w,'global_market',gross,'investment_buy',u); perform game_v23.money(w,'treasury',fee,'investment_fee',u);
-  insert into game_v23.global_holdings(uid,code,qty,cost) values(u,code,n,gross) on conflict on constraint global_holdings_pkey do update set qty=game_v23.global_holdings.qty+excluded.qty,cost=game_v23.global_holdings.cost+excluded.cost;
-  update game_v23.global_assets ga set float_qty=float_qty-n where ga.code=global_action.code;
-  insert into game_v23.global_trades(uid,code,side,qty,price,fee) values(u,code,'buy',n,px,fee);
+  insert into game_v23.global_holdings(uid,code,qty,cost) values(u,v_code,n,gross) on conflict on constraint global_holdings_pkey do update set qty=game_v23.global_holdings.qty+excluded.qty,cost=game_v23.global_holdings.cost+excluded.cost;
+  update game_v23.global_assets ga set float_qty=float_qty-n where ga.code=v_code;
+  insert into game_v23.global_trades(uid,code,side,qty,price,fee) values(u,v_code,'buy',n,px,fee);
  when 'global_sell' then
   n:=game_v23.num(p,'qty',1,100); px:=game_v23.num(p,'price',1,10000000);
-  select * into asset from game_v23.global_assets ga where ga.code=global_action.code; if not found or asset.price<>px then raise exception 'PRICE_CHANGED'; end if;
-  select * into holding from game_v23.global_holdings h where h.uid=u and h.code=global_action.code;
+  select * into asset from game_v23.global_assets ga where ga.code=v_code; if not found or asset.price<>px then raise exception 'PRICE_CHANGED'; end if;
+  select * into holding from game_v23.global_holdings h where h.uid=u and h.code=v_code;
   if not found or holding.qty<n then raise exception 'INSUFFICIENT_HOLDINGS'; end if;
   gross:=px*n; fee:=greatest(1,(gross+99)/100);
   if (select balance from game_v23.wallets where id='global_market')<gross then raise exception 'MARKET_LIQUIDITY'; end if;
   perform game_v23.money('global_market',w,gross-fee,'investment_sell',u); perform game_v23.money('global_market','treasury',fee,'investment_fee',u);
-  update game_v23.global_holdings h set qty=h.qty-n,cost=case when h.qty=n then 0 else h.cost-(h.cost*n/h.qty) end where h.uid=u and h.code=global_action.code;
-  update game_v23.global_assets ga set float_qty=float_qty+n where ga.code=global_action.code;
-  insert into game_v23.global_trades(uid,code,side,qty,price,fee) values(u,code,'sell',n,px,fee);
+  update game_v23.global_holdings h set qty=h.qty-n,cost=case when h.qty=n then 0 else h.cost-(h.cost*n/h.qty) end where h.uid=u and h.code=v_code;
+  update game_v23.global_assets ga set float_qty=float_qty+n where ga.code=v_code;
+  insert into game_v23.global_trades(uid,code,side,qty,price,fee) values(u,v_code,'sell',n,px,fee);
  when 'global_ship' then
   n:=game_v23.num(p,'qty',1,100); px:=game_v23.num(p,'price',1,10000000);
   select li.* into l from game_v23.listings li where li.id=(p->>'listing')::uuid and li.status='open' and li.remaining>=n; if not found or l.price<>px then raise exception 'PRICE_CHANGED'; end if;
@@ -37,22 +37,22 @@ begin
   insert into game_v23.global_routes(uid,listing,origin,destination,sku,qty,gross,shipping) values(u,l.id,orig,dest,l.sku,n,gross,fee);
  when 'global_store_buy' then
   n:=game_v23.num(p,'qty',1,10); px:=game_v23.num(p,'price',1,10000000);
-  select ceil(reference*1.25)::bigint into ref from game_v23.products pr where pr.sku=global_action.sku and not raw;
+  select ceil(reference*1.25)::bigint into ref from game_v23.products pr where pr.sku=v_sku and not raw;
   if ref is null or px<>ref then raise exception 'PRICE_CHANGED'; end if;
-  update game_v23.global_store gs set qty=gs.qty-n where gs.sku=global_action.sku and gs.qty>=n; if not found then raise exception 'STORE_EMPTY'; end if;
-  perform game_v23.money(w,'npc_factory',n*px,'npc_store_sale',u); perform game_v23.stock_add(w,sku,n);
+  update game_v23.global_store gs set qty=gs.qty-n where gs.sku=v_sku and gs.qty>=n; if not found then raise exception 'STORE_EMPTY'; end if;
+  perform game_v23.money(w,'npc_factory',n*px,'npc_store_sale',u); perform game_v23.stock_add(w,v_sku,n);
  else raise exception 'UNKNOWN_GLOBAL_ACTION';
  end case; return jsonb_build_object('ok',true);
 end$$;
 create or replace function game_v23.global_tick() returns jsonb language plpgsql set search_path='' as $$
-declare d bigint:=game_v23.day_now(); lastd bigint; dy bigint; phase text; unmet int; bps int; ev record; ar record; rr record; player record; gain bigint; source_funds bigint; units int; event_id bigint; sect text; effect int; r int;
+declare d bigint:=game_v23.day_now(); lastd bigint; dy bigint; v_phase text; unmet int; bps int; ev record; ar record; rr record; player record; gain bigint; source_funds bigint; units int; event_id bigint; sect text; effect int; r int;
 begin
  perform game_v23.lock_world(); if (select paused from game_v23.world where id=1) then return '{"paused":true}'::jsonb; end if;
  select coalesce(max(day),d-1) into lastd from game_v23.global_ticks;
  for dy in select generate_series(lastd+1,least(d,lastd+3)) loop
   select coalesce((select ds.unmet from game_v23.daily_stats ds where ds.day<=dy order by ds.day desc limit 1),7) into unmet;
-  phase:=case when unmet>=10 then 'shortage' when unmet<=3 then 'expansion' else 'stable' end;
-  update game_v23.global_policy set phase=global_tick.phase,saving_bps=case global_tick.phase when 'shortage' then 20 when 'expansion' then 5 else 10 end,loan_fee_bps=case global_tick.phase when 'shortage' then 200 when 'expansion' then 75 else 100 end,shipping_bps=case global_tick.phase when 'shortage' then 300 else 200 end,updated_at=now() where id=1;
+  v_phase:=case when unmet>=10 then 'shortage' when unmet<=3 then 'expansion' else 'stable' end;
+  update game_v23.global_policy set phase=v_phase,saving_bps=case v_phase when 'shortage' then 20 when 'expansion' then 5 else 10 end,loan_fee_bps=case v_phase when 'shortage' then 200 when 'expansion' then 75 else 100 end,shipping_bps=case v_phase when 'shortage' then 300 else 200 end,updated_at=now() where id=1;
   -- Generate a delayed two-stage causal chain once every 3 game days.
   if dy%3=0 then
    r:=floor(random()*3)::int; sect:=(array['food','wood','tech'])[r+1]; effect:=case when random()<.5 then -400 else 400 end;
@@ -62,7 +62,7 @@ begin
   update game_v23.global_events set revealed=true where reveal_day<=dy and not revealed;
   for ar in select * from game_v23.global_assets loop
    select coalesce(sum(impact_bps),0)::int into bps from game_v23.global_events where revealed and reveal_day=dy and sector=ar.sector;
-   bps:=greatest(-600,least(600,bps+case global_tick.phase when 'shortage' then -75 when 'expansion' then 75 else 0 end+floor(random()*201)::int-100));
+   bps:=greatest(-600,least(600,bps+case v_phase when 'shortage' then -75 when 'expansion' then 75 else 0 end+floor(random()*201)::int-100));
    update game_v23.global_assets set previous=price,price=greatest(base_price/2,least(base_price*3,round(price*(10000+bps)::numeric/10000)::bigint)) where code=ar.code;
    insert into game_v23.global_history select dy,ga.code,ga.price from game_v23.global_assets ga where ga.code=ar.code;
   end loop;
@@ -84,7 +84,7 @@ begin
     end if;
    end if;
   end loop;
-  insert into game_v23.global_ticks values(dy,phase,now());
+  insert into game_v23.global_ticks values(dy,v_phase,now());
  end loop;
  return jsonb_build_object('day',d,'last_processed',(select max(day) from game_v23.global_ticks));
 end$$;
