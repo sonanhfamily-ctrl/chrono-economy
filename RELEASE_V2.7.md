@@ -1,0 +1,19 @@
+# Chrono Economy V2.7 — Smart Society Beta
+
+## Release
+Existing Supabase project and Cloudflare Pages Git integration retained. Additive migration 13_smart_society.sql, private master pack import, then 14_society_compatibility.sql. Existing Auth, balances, V2.3–V2.6 progress and legacy archives retained.
+
+## Master pack
+Chrono Economy Master Data Pack v1 (version 2.0, 2026-11-30) imported from the supplied JSON into the private game_v23 schema. 10 tracks, 30 lessons, 60 three-option questions with explanations, 3 branching scenarios and 4 specialist citizens. The original JSON and answer bank are not committed to this public repository. For restoration, use the supplied private seed SQL after migration 13 and before 14 on a fresh compatible database; never run the seed twice against a live game.
+
+## Gameplay
+- Library and practice quiz: preserve source lesson tiers (1–100) separately from online certificate levels (1–10). Five randomly selected questions, shuffled answer options, five-minute timer, server grade and explanations after submission. The four newly added tracks (marketing, law, manufacturing, hospitality) grant level-1 certificates at >=4/5 and may list services. The original six retain their V2.6 level 1–10 certification exams. The master bank is small and is for learning, not high-stakes credentialing.
+- Citizen map: schematic districts, 18 NPCs with city, role, bio, personality, household label, wallet and daily state based on purchasing and budget. The four new specialists retain the supplied story, role, avatar and starting relationship. Visiting increases relationship once per game day. Mentoring gives +10 fun and +10 social if relationship threshold and city match. Original specialist business perks are preserved as design text, not yet financial modifiers. Existing NPC consumption and factory remain rule-based. The map is not a real geographic map; no external LLM or autonomous language dialogue is connected.
+- Butterfly scenarios: all three source scenarios, nine choices, scheduled ripple signals, one choice per player per scenario. Costs and cash rewards converted from source dollars into CE$ cents. Rewards are reserved from a finite scenario pool (CE$10,000 transferred from treasury) before a choice is accepted. A one-minute cron applies due outcomes atomically once; the original 105–250-second delays are minimum due times, actual processing can be up to one cron interval later. Immediate and ripple reputation/need effects apply to the player; market/GDP/inflation/supply and sentiment fields are retained as scenario narrative, not as direct global-market mutations. All outcomes are simulated. No external news data or real money.
+- All original game features remain available on the unified entry. V2.7 adds citizen map, scenarios and master library.
+
+## Verification
+Live rolled-back integration test passed: three-choice quiz, correct grading, new certificate, service listing, NPC count and starting relationship, scenario charge, duplicate request, hidden pending outcomes, cross-account isolation, reward payment once, escrow and money conservation. 15 mocked-DOM tab render tests passed including escaped user/content strings. Live audit after import: 2 Auth accounts, 0 online player profiles (same as before), 10 tracks, 30 lessons, 60 imported questions plus 570 older questions, 3 scenarios, 18 NPCs and daily states, 5 active cron jobs, zero unbalanced wallets, exact scenario escrow, private schema inaccessible to authenticated users directly, anonymous state RPC disabled. No physical-phone or high-load testing.
+Supabase advisor: intentional authenticated SECURITY DEFINER RPCs check actor; private tables deny direct access by default; existing leaked-password protection warning remains unchanged.
+
+Cloudflare publish status must be verified separately from GitHub merge. Root index.html is V2.7 and social.js cache version is 2.7.0. No deletion of legacy history.
