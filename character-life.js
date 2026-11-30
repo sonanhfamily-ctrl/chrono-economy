@@ -28,9 +28,5 @@ function frame(dt){dt=Math.min(.05,Math.max(0,dt));let x=Number(keys.has('right'
 function dispose(){keys.clear();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);pad?.removeEventListener('pointerdown',press);for(const e of ['pointerup','pointercancel','lostpointercapture'])pad?.removeEventListener(e,release)}
 status();return {frame,toggle,enter,dispose,blocked}
 }
-// Visual room preview is a separate lightweight SVG; furniture is shown only if installed on server.
-function room(home,installed,items,btn){let names=items.filter(i=>installed.includes(i.code));const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const w=home?.tier>=2?440:home?.tier===1?370:300;
-const pieces=names.map((n,i)=>{let x=95+(i%3)*105,y=190+Math.floor(i/3)*44;return '<g><rect x="'+x+'" y="'+y+'" width="82" height="35" rx="7" fill="'+['#7da8b7','#ddae77','#a6ba86'][i%3]+'"/><text x="'+(x+41)+'" y="'+(y+21)+'" text-anchor="middle" font-size="10" fill="#172e3c">'+esc(n.name.slice(0,15))+'</text></g>'}).join('');
-return '<article class="ce33-room"><h2>Không gian nhà của bạn</h2><svg viewBox="0 0 520 350" role="img" aria-label="Sơ đồ nội thất đang sở hữu"><rect width="520" height="350" rx="14" fill="#173247"/><path d="M55 140V45H'+(55+w)+'V140L480 285H55Z" fill="#d8c9b1"/><path d="M55 140H'+(55+w)+'L480 285H55Z" fill="#bc9871"/><rect x="110" y="65" width="100" height="62" fill="#91d2e4" stroke="#fff" stroke-width="5"/><path d="M160 65v62" stroke="white" stroke-width="4"/><rect x="300" y="70" width="55" height="70" fill="#77624f"/>'+pieces+'</svg><p>'+esc(home?.name||'Nhà ở')+' · '+names.length+' món đã lắp</p><div>'+btn('Sinh hoạt tại nhà','sl_home_activity')+btn('Nghỉ ngơi','rest')+'</div><small>Sơ đồ nội thất minh họa theo dữ liệu máy chủ; mua và lắp đặt ở bên dưới.</small></article>'}
-return {controls,attach,setOutfit,room};
+return {controls,attach,setOutfit};
 })();
