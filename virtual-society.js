@@ -9,7 +9,7 @@ function setClock(value){const t=new Date(value);if(!isNaN(t))clock=(t.getUTCHou
 function setMode(v){if(['auto','day','night'].includes(v)){mode=v;try{localStorage.setItem('ce3.scene.mode',v)}catch{}}}
 function toggleMotion(){motion=!motion;try{localStorage.setItem('ce3.scene.motion',motion?'on':'off')}catch{}}
 function controls(){return '<div class="ce3-scene-controls"><span>Góc nhìn đô thị</span>'+[['auto','Tự động'],['day','Ngày'],['night','Đêm']].map(([k,v])=>'<button type="button" data-scene-mode="'+k+'" aria-pressed="'+(mode===k)+'">'+v+'</button>').join('')+'<button type="button" data-scene-motion aria-pressed="'+motion+'">'+(motion?'Ⅱ Hiệu ứng':'▶ Hiệu ứng')+'</button></div>'}
-function scene(r,here,home){
+function svgScene(r,here,home){
 const night=mode==='night'||mode==='auto'&&(clock<6||clock>=18),id='ce3-'+String(r.code||'city').replace(/[^a-z0-9]/g,'');
 const P=(x,y,z=0)=>[480+(x-y)*39,105+(x+y)*19-z];const pt=p=>p.map(n=>n.toFixed(1)).join(',');
 const poly=(p,c,extra='')=>'<polygon points="'+p.map(pt).join(' ')+'" fill="'+c+'" '+extra+'/>';
@@ -46,6 +46,7 @@ s+=lot('city',7.2,7.15,2.8,1.85,'Trạm y tế','Cấp '+Number(buildings.clinic
 const car=(x,y,dx,dy,color,delay)=>{let a=P(x,y),b=P(x+dx,y+dy);return '<g pointer-events="none"><g><rect x="-8" y="-4" width="16" height="8" rx="3" fill="'+color+'" stroke="#243d50" stroke-width="1"/><rect x="-3" y="-3" width="7" height="5" rx="1" fill="#d6eef4"/>'+ (motion?'<animateMotion path="M'+pt(a)+' L'+pt(b)+'" dur="9s" begin="'+delay+'s" repeatCount="indefinite"/>':'<animateMotion path="M'+pt(a)+' L'+pt(a)+'" dur="1s" fill="freeze"/>')+'</g></g>'};
 s+=car(3.5,.15,0,9,'#f4bd55',0)+car(.2,6.7,9.4,0,'#e97870',-4)+car(6.7,9,0,-8.8,'#e6f0f4',-2);
 return s+'<g pointer-events="none"><rect x="22" y="20" width="238" height="52" rx="12" fill="#10263de8"/><text x="36" y="40" fill="#a9e8dc" font-size="11" letter-spacing="2">VIRTUAL SOCIETY</text><text x="36" y="60" fill="white" font-weight="bold" font-size="17">'+esc(r.name)+'</text></g></svg>'}
+function scene(r,here,home){const svg=svgScene(r,here,home);return window.CE3D?window.CE3D.markup(r,here,home,svg):svg}
 function spark(hist){const v=(hist||[]).map(x=>Number(x.price)).filter(Number.isFinite);if(v.length<2)return '<span class="muted">—</span>';const lo=Math.min(...v),hi=Math.max(...v);return '<svg viewBox="0 0 110 32" class="ce3-spark" aria-label="Lịch sử giá"><polyline points="'+v.map((n,i)=>(i*108/(v.length-1)+1).toFixed(1)+','+(29-(n-lo)*26/Math.max(1,hi-lo)).toFixed(1)).join(' ')+'" stroke="'+(v.at(-1)>=v[0]?'#2fd9a3':'#fb8794')+'" stroke-width="2" fill="none"/></svg>'}
 function dashboard({state,base,city,g,society,vietnam,btn,ranking}){
 const r=vietnam.regions.find(x=>x.code===vietnam.city),assets=g.assets||[],total=assets.reduce((a,x)=>a+Number(x.price)*Number(x.owned||0),0),me=ranking?.rows?.find(x=>x.mine);
