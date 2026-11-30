@@ -1,6 +1,7 @@
 'use strict';
 window.CE3D=(()=>{
-let current=null, loading=null, generation=0, preferred=true;
+let current=null, loading=null, generation=0, preferred=true, serverHour=(new Date().getUTCHours()+7)%24;
+function setClock(value){const t=new Date(value);if(Number.isFinite(t.getTime()))serverHour=(t.getUTCHours()+7)%24}
 try{preferred=localStorage.getItem('ce31.3d')!=='off'}catch{}
 const names=[['city','Tòa thị chính'],['academy','Học viện'],['regional','Xưởng sản xuất'],['home','Nhà ở'],['society','Quảng trường'],['trade','Chợ & logistics'],['city','Công viên'],['library','Thư viện'],['life','Trạm y tế']];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -41,9 +42,9 @@ function reset(){camera.alpha=-Math.PI/4;camera.beta=Math.PI/3.2;camera.radius=6
 return {scene,light,frame,reset}
 }
 async function mount(root){const host=root.querySelector('.ce31-stage');if(!host||!preferred)return;const token=++generation;const canvas=host.querySelector('canvas'),caption=host.querySelector('.ce31-caption'),fallback=host.querySelector('.ce31-fallback');let engine,scene;
-try{const B=await load();if(token!==generation||!host.isConnected)return;if(!B.Engine.isSupported())throw Error('WebGL không được hỗ trợ');canvas.hidden=false;engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});engine.setHardwareScalingLevel(Math.max(1,(window.devicePixelRatio||1)/1.5));const city=build(B,engine,canvas,host.dataset,key=>{host.querySelector('[data-world-tab="'+key+'"]')?.click()});scene=city.scene;const mode=localStorage.getItem('ce3.scene.mode')||'auto';const hour=(new Date().getUTCHours()+7)%24;city.light(mode==='night'||mode==='auto'&&(hour<6||hour>=18));const motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;const observer=new ResizeObserver(()=>engine.resize());observer.observe(host);current={engine,scene,observer,reset:city.reset};fallback.hidden=true;caption.textContent='3D · Babylon.js';engine.resize();engine.runRenderLoop(()=>{if(!document.hidden){city.frame(engine.getDeltaTime()/1000,motion);scene.render()}});engine.onContextLostObservable.add(()=>{if(current?.engine===engine){dispose();canvas.hidden=true;fallback.hidden=false;caption.textContent='WebGL gián đoạn · đã chuyển 2.5D'}});
-}catch(e){if(current?.engine===engine)dispose();else{scene?.dispose();engine?.dispose()}if(token===generation&&host.isConnected){canvas.hidden=true;fallback.hidden=false;caption.textContent='2.5D dự phòng · '+e.message}}}
+try{const B=await load();if(token!==generation||!host.isConnected)return;if(!B.Engine.isSupported())throw Error('WebGL không được hỗ trợ');canvas.hidden=false;engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});engine.setHardwareScalingLevel(Math.max(1,(window.devicePixelRatio||1)/1.5));const city=build(B,engine,canvas,host.dataset,key=>{host.querySelector('[data-world-tab="'+key+'"]')?.click()});scene=city.scene;const mode=localStorage.getItem('ce3.scene.mode')||'auto';const hour=serverHour;city.light(mode==='night'||mode==='auto'&&(hour<6||hour>=18));const motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;const observer=new ResizeObserver(()=>engine.resize());observer.observe(host);current={engine,scene,observer,reset:city.reset};fallback.hidden=true;caption.textContent='3D · Babylon.js';engine.resize();engine.runRenderLoop(()=>{if(!document.hidden){city.frame(engine.getDeltaTime()/1000,motion);scene.render()}});engine.onContextLostObservable.add(()=>{if(current?.engine===engine){dispose();canvas.hidden=true;fallback.hidden=false;caption.textContent='WebGL gián đoạn · đã chuyển 2.5D'}});
+}catch(e){const active=token===generation&&host.isConnected;if(current&&current.engine===engine)dispose();else{scene?.dispose();engine?.dispose()}if(active){canvas.hidden=true;fallback.hidden=false;caption.textContent='2.5D dự phòng · '+e.message}}}
 function toggle(){preferred=!preferred;try{localStorage.setItem('ce31.3d',preferred?'on':'off')}catch{}}
 function reset(){current?.reset()}
-return {markup,mount,dispose,toggle,reset,build};
+return {markup,mount,dispose,toggle,reset,build,setClock};
 })();
