@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     :root {
@@ -89,6 +90,10 @@
         </div>
         <button id="btn-sound" class="p-2 rounded-lg bg-slate-900/90 border border-slate-700/70 text-slate-300 hover:text-white hover:border-slate-500 transition" title="Bật / Tắt âm thanh (Phím M)" aria-label="Bật hoặc tắt âm thanh">
           <i id="icon-sound" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-open-auth" class="px-2.5 py-1.5 rounded-lg bg-cyan-950/70 border border-cyan-500/45 text-xs font-semibold text-cyan-200 hover:text-white hover:bg-cyan-900/70 transition flex items-center gap-1.5" title="Đăng nhập Google / Email để đồng bộ máy tính & điện thoại">
+          <i data-lucide="log-in" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span id="auth-btn-label" class="hidden sm:inline">Đăng nhập Cloud</span>
         </button>
         <button id="btn-new-life" class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700/70 text-xs font-semibold text-slate-200 hover:text-white hover:border-cyan-500/60 transition flex items-center gap-1.5" title="Tạo cuộc đời mới">
           <i data-lucide="user-plus" class="w-3.5 h-3.5 text-cyan-400"></i>
@@ -190,48 +195,57 @@
     </div>
   </section>
 
-  <!-- Main Navigation Tabs -->
-  <nav class="max-w-7xl w-full mx-auto px-3 sm:px-5 pt-3">
-    <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-1" role="tablist">
-      <button data-tab="society" class="tab-btn tab-btn-active shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2">
-        <i data-lucide="building-2" class="w-4 h-4 text-cyan-400"></i>
-        <span>Thành Phố & Xã Hội</span>
+  <!-- Main Folder Navigation (4 Thư mục rõ ràng + Mục con thoải mái) -->
+  <nav class="max-w-7xl w-full mx-auto px-3 sm:px-5 pt-3.5 flex flex-col gap-2">
+    <!-- Level 1: 4 Main Folders -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" role="tablist" aria-label="Thư mục chính">
+      <button data-folder="society" class="folder-btn tab-btn-active px-3.5 py-2.5 rounded-xl border border-slate-800 text-xs sm:text-sm font-bold text-slate-200 hover:text-white transition flex items-center justify-between gap-2">
+        <span class="flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4 text-cyan-400"></i><span>Đô Thị &amp; Xã Hội</span></span>
         <span id="badge-pop" class="px-1.5 py-0.5 text-[10px] rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-500/35">128 dân</span>
       </button>
-      <button data-tab="life" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2">
-        <i data-lucide="user" class="w-4 h-4 text-emerald-400"></i>
-        <span>Đời Sống The Sims & Học Tập</span>
+      <button data-folder="personal" class="folder-btn px-3.5 py-2.5 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition flex items-center justify-between gap-2">
+        <span class="flex items-center gap-2"><i data-lucide="user" class="w-4 h-4 text-emerald-400"></i><span>Cá Nhân &amp; Nghề</span></span>
+        <span class="text-[10px] text-slate-400 hidden md:inline">Sinh hoạt · Học · Việc</span>
       </button>
-      <button data-tab="butterfly" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2">
-        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
-        <span>Mạng Cánh Bướm</span>
+      <button data-folder="economy" class="folder-btn px-3.5 py-2.5 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition flex items-center justify-between gap-2">
+        <span class="flex items-center gap-2"><i data-lucide="globe-2" class="w-4 h-4 text-amber-400"></i><span>Kinh Tế &amp; Cánh Bướm</span></span>
         <span id="badge-pending" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">1</span>
       </button>
-      <button data-tab="world" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2">
-        <i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i>
-        <span>Kinh Tế & Thị Trường</span>
-      </button>
-      <button data-tab="leaderboard" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2">
-        <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
-        <span>Bảng Xếp Hạng</span>
+      <button data-folder="community" class="folder-btn px-3.5 py-2.5 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition flex items-center justify-between gap-2">
+        <span class="flex items-center gap-2"><i data-lucide="trophy" class="w-4 h-4 text-purple-400"></i><span>Xếp Hạng &amp; Nhật Ký</span></span>
         <span id="badge-my-rank" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/35">#--</span>
       </button>
-      <button data-tab="chronicle" class="tab-btn shrink-0 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900/60 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2">
-        <i data-lucide="scroll-text" class="w-4 h-4 text-purple-400"></i>
-        <span>Biên Niên Sử</span>
-        <span id="badge-logs" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300">0</span>
-      </button>
+    </div>
+
+    <!-- Level 2: Sub-tabs per Folder -->
+    <div id="subtabs-bar" class="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-1 pl-0.5">
+      <!-- Society subtabs -->
+      <button data-tab="society" data-sub="map" data-parent-folder="society" class="subtab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 transition shrink-0">🗺️ Bản đồ Đô thị &amp; Cư dân AI</button>
+      <button data-tab="society" data-sub="institutions" data-parent-folder="society" class="subtab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-white transition shrink-0">🏛️ Nhà ở, Ngân hàng &amp; Chính sách</button>
+
+      <!-- Personal subtabs -->
+      <button data-tab="life" data-sub="daily" data-parent-folder="personal" class="subtab-btn hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 transition shrink-0">🏠 Hồ sơ &amp; Sinh hoạt The Sims</button>
+      <button data-tab="life" data-sub="academy" data-parent-folder="personal" class="subtab-btn hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-white transition shrink-0">🎓 Học Viện &amp; Thi Chứng Chỉ</button>
+      <button data-tab="life" data-sub="jobs" data-parent-folder="personal" class="subtab-btn hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-white transition shrink-0">🏢 Việc Làm &amp; Khởi Nghiệp</button>
+
+      <!-- Economy subtabs -->
+      <button data-tab="butterfly" data-sub="all" data-parent-folder="economy" class="subtab-btn hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 transition shrink-0">🦋 Bản đồ Hiệu Ứng Cánh Bướm</button>
+      <button data-tab="world" data-sub="all" data-parent-folder="economy" class="subtab-btn hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-white transition shrink-0">📈 Thị Trường 21 Mã &amp; Vĩ Mô</button>
+
+      <!-- Community subtabs -->
+      <button data-tab="leaderboard" data-sub="all" data-parent-folder="community" class="subtab-btn hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 transition shrink-0">🏆 Top Tài Sản &amp; Kỹ Năng</button>
+      <button data-tab="chronicle" data-sub="all" data-parent-folder="community" class="subtab-btn hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-white transition shrink-0">📜 Biên Niên Sử (<span id="badge-logs">0</span>)</button>
     </div>
   </nav>
 
-  <!-- Main Workspace -->
+    <!-- Main Workspace -->
   <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 flex-1">
 
     <!-- TAB 1 (DEFAULT): MINIATURE SOCIETY & LIVING CITY (PHƯƠNG ÁN 1) -->
     <section id="tab-society" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
       <!-- Left: Interactive City Districts Canvas + City Metrics + Policies (7 cols) -->
-      <div class="lg:col-span-7 flex flex-col gap-4">
-        <div class="glass-panel rounded-2xl p-4">
+      <div id="soc-left-col" class="lg:col-span-7 flex flex-col gap-4">
+        <div id="soc-sub-map-card" class="glass-panel rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
               <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
@@ -266,7 +280,7 @@
         </div>
 
         <!-- Housing + Banking + City Hall Policies -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id="soc-sub-inst-1" class="hidden grid-cols-1 md:grid-cols-2 gap-4">
           <!-- Housing Ladder -->
           <div class="glass-panel rounded-2xl p-4">
             <div class="flex items-center justify-between mb-2">
@@ -292,7 +306,7 @@
               </div>
               <p class="text-[11px] text-slate-400 mb-3">Lãi suất tiết kiệm và vay vốn biến động trực tiếp theo Ngân hàng Trung ương toàn cầu.</p>
 
-              <div class="grid grid-cols-2 gap-2 text-xs mb-3">
+              <div class="grid grid-cols-3 gap-2 text-xs mb-3">
                 <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
                   <div class="text-[10px] text-slate-400">Sổ tiết kiệm</div>
                   <div id="bank-savings" class="text-sm font-bold text-emerald-400 mt-0.5">$0</div>
@@ -300,6 +314,10 @@
                 <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
                   <div class="text-[10px] text-slate-400">Dư nợ vay</div>
                   <div id="bank-debt" class="text-sm font-bold text-rose-400 mt-0.5">$0</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">Điểm tín dụng</div>
+                  <div id="bank-credit" class="text-sm font-bold text-cyan-300 mt-0.5">650</div>
                 </div>
               </div>
             </div>
@@ -314,7 +332,7 @@
         </div>
 
         <!-- City Hall: Bottom-Up Policies (Micro -> Macro Butterfly) -->
-        <div class="glass-panel rounded-2xl p-4 border-cyan-500/25">
+        <div id="soc-sub-inst-2" class="hidden glass-panel rounded-2xl p-4 border-cyan-500/25">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
               <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
@@ -323,14 +341,14 @@
               </h3>
               <p class="text-[11px] text-slate-400">Khi đủ Uy tín (≥ 25) hoặc thân với Nghị sĩ Gia Huy, bạn có thể đề xuất chính sách làm thay đổi xã hội và lan tỏa ra thế giới</p>
             </div>
-            <span id="city-happiness-badge" class="text-xs font-bold text-emerald-300">Hạnh phúc đô thị: 76/100</span>
+            <div class="flex items-center gap-2"><span id="city-treasury-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">Ngân sách: $250K</span><span id="city-happiness-badge" class="text-xs font-bold text-emerald-300">Hạnh phúc: 76/100</span></div>
           </div>
           <div id="policies-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
         </div>
       </div>
 
       <!-- Right: Autonomous Citizens Directory & Relationships (5 cols) -->
-      <div class="lg:col-span-5 flex flex-col gap-4">
+      <div id="soc-sub-citizens-col" class="lg:col-span-5 flex flex-col gap-4">
         <div class="glass-panel rounded-2xl p-4 flex-1 flex flex-col">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
@@ -348,8 +366,8 @@
 
     <!-- TAB 2: HUMAN LIFE (THE SIMS) & STACKABLE STUDY PATHS -->
     <section id="tab-life" class="tab-panel hidden grid-cols-1 lg:grid-cols-12 gap-4">
-      <div class="lg:col-span-5 flex flex-col gap-4">
-        <div class="glass-panel rounded-2xl p-4">
+      <div id="life-col-daily" class="lg:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-4">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3">
               <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/30 to-cyan-500/30 border border-emerald-400/40 flex items-center justify-center text-2xl">
@@ -420,7 +438,7 @@
           </div>
         </div>
 
-        <div class="glass-panel glow-emerald rounded-2xl p-4 border-emerald-500/30">
+        <div class="lg:col-span-7 glass-panel glow-emerald rounded-2xl p-4 border-emerald-500/30">
           <div class="flex items-center justify-between mb-2.5">
             <h3 class="text-sm font-bold text-white flex items-center gap-2">
               <i data-lucide="briefcase" class="w-4 h-4 text-emerald-400"></i>
@@ -506,8 +524,8 @@
         </div>
       </div>
 
-      <div class="lg:col-span-7 flex flex-col gap-4">
-        <div class="glass-panel rounded-2xl p-4 border-purple-500/30">
+      <div id="life-col-right" class="hidden lg:col-span-12 flex-col gap-4">
+        <div id="life-panel-academy" class="glass-panel rounded-2xl p-4 border-purple-500/30">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
@@ -533,7 +551,7 @@
           </div>
         </div>
 
-        <div class="glass-panel rounded-2xl p-4">
+        <div id="life-panel-jobs-1" class="hidden glass-panel rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
               <h3 class="text-sm sm:text-base font-bold text-white">🏢 Thị Trường Việc Làm — Công Ty, Cửa Hàng, Giáo Dục &amp; Tự Do</h3>
@@ -551,14 +569,54 @@
           <div id="careers-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
-        <div class="glass-panel rounded-2xl p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <h3 class="text-sm sm:text-base font-bold text-white">Khởi Nghiệp & Doanh Nghiệp Đô Thị</h3>
-              <p class="text-xs text-slate-400">Doanh thu biến động theo Sức mua của cư dân thành phố và tăng +25% cho mỗi cư dân bạn tuyển dụng</p>
+        <div id="life-panel-jobs-2" class="hidden flex flex-col gap-4">
+          <!-- Bước 4: Thị trường Lao động Người chơi (Mở Công ty/Cửa hàng Tuyển Người Chơi Thật) -->
+          <div class="glass-panel rounded-2xl p-4 border-emerald-500/35">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <span class="text-emerald-400">🏗️</span> Mở Công Ty / Cửa Hàng Tuyển Người Chơi Thật
+                </h3>
+                <p class="text-xs text-slate-400">Đạt đủ vốn ($1,500 quỹ lương) &amp; Uy tín (≥ 15) để đăng ký đơn vị mới lên bảng <code>workplaces</code>, tự đặt lương giờ và tuyển người chơi khác vào làm ca sinh lợi nhuận chung.</p>
+              </div>
+              <button id="btn-sync-workplaces" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-700 text-[11px] font-semibold text-cyan-200 border border-cyan-500/35 transition">🔄 Tải Cty Người Chơi</button>
             </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs mb-3">
+              <input id="wp-name" type="text" maxlength="36" placeholder="Tên Công ty / Cửa hàng..." class="lg:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-400">
+              <select id="wp-cat" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white focus:outline-none focus:border-emerald-400">
+                <option value="company">🏢 Công ty</option>
+                <option value="shop">🏪 Cửa hàng</option>
+                <option value="edu">🏫 Giáo dục &amp; Y tế</option>
+              </select>
+              <select id="wp-track" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white focus:outline-none focus:border-emerald-400">
+                <option value="finance">Ngành Tài chính</option>
+                <option value="tech">Ngành Công nghệ</option>
+                <option value="green">Ngành Chuỗi cung ứng</option>
+                <option value="leadership">Ngành Quản trị</option>
+                <option value="health">Ngành Y tế</option>
+                <option value="policy">Ngành BĐS &amp; Chính sách</option>
+              </select>
+              <input id="wp-wage" type="number" min="16" max="150" value="35" placeholder="Lương $/giờ" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-emerald-300 font-bold focus:outline-none focus:border-emerald-400" title="Mức lương giờ ($/giờ) bạn trả cho nhân viên">
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">Yêu cầu: <strong class="text-emerald-300">$1,500 quỹ lương ban đầu</strong> • <strong class="text-amber-300">Uy tín ≥ 15</strong> • Nhân viên vào làm tạo lợi nhuận cho chủ doanh nghiệp</span>
+              <button id="btn-create-workplace" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-xs font-bold text-white transition">🚀 Mở đơn vị tuyển dụng ($1,500)</button>
+            </div>
+
+            <div id="my-player-workplaces" class="mt-3 flex flex-col gap-2"></div>
           </div>
-          <div id="businesses-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+          <div class="glass-panel rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-white">Khởi Nghiệp &amp; Doanh Nghiệp Đô Thị (Tự động)</h3>
+                <p class="text-xs text-slate-400">Doanh thu biến động theo Sức mua của cư dân thành phố và tăng +25% cho mỗi cư dân AI bạn tuyển dụng</p>
+              </div>
+            </div>
+            <div id="businesses-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -627,10 +685,10 @@
         <div class="glass-panel rounded-2xl p-4 flex-1 flex flex-col">
           <div class="flex items-center justify-between mb-2.5">
             <h3 class="text-sm font-bold text-white flex items-center gap-2">
-              <i data-lucide="radio" class="w-4 h-4 text-cyan-400"></i>
-              Sóng Lan Tỏa Đang Hình Thành
+              <i data-lucide="eye-off" class="w-4 h-4 text-amber-400"></i>
+              Sương Mù Tương Lai — Tín Hiệu Sớm
             </h3>
-            <span class="text-[11px] text-slate-400">Đếm ngược theo giờ game (3x)</span>
+            <span class="text-[11px] text-amber-300/90">Ẩn kết quả &amp; thời điểm</span>
           </div>
           <div id="pending-ripples-list" class="flex flex-col gap-2 max-h-[260px] overflow-y-auto scrollbar-thin pr-1"></div>
         </div>
@@ -650,10 +708,14 @@
         </div>
 
         <div class="glass-panel rounded-2xl p-4">
-          <h3 class="text-sm font-bold text-white mb-2.5 flex items-center gap-2">
-            <i data-lucide="bar-chart-3" class="w-4 h-4 text-amber-400"></i>
-            Chỉ Số Vĩ Mô Thế Giới
-          </h3>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-amber-400"></i>
+              Chu Kỳ Kinh Tế 4 Pha &amp; Vĩ Mô
+            </h3>
+            <span id="macro-cycle-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">🟢 Pha 2: Mở rộng</span>
+          </div>
+          <p id="macro-cycle-desc" class="text-[11px] text-slate-400 mb-2.5">Tăng trưởng tích cực, nhóm Công nghệ &amp; Năng lượng Xanh dẫn sóng; Ngân hàng Trung ương tự điều chỉnh lãi suất theo lạm phát.</p>
           <div class="grid grid-cols-2 gap-2.5 text-xs">
             <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
               <div class="text-slate-400">Lãi suất chuẩn toàn cầu</div>
@@ -858,6 +920,46 @@
     </div>
   </div>
 
+  <!-- Bước 1: Supabase Auth Modal (Google / Email Magic Link & Đồng bộ Hồ sơ Xuyên Thiết bị) -->
+  <div id="modal-auth" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5 border-cyan-500/45 animate-in">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">🔐 Đăng Nhập &amp; Hồ Sơ Xuyên Thiết Bị</h3>
+        <button id="btn-close-auth" class="p-1 text-slate-400 hover:text-white rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p id="auth-status-text" class="text-[11px] text-slate-300 mb-3 leading-relaxed">Đăng nhập qua <strong>Supabase Auth</strong> (Google hoặc Email Magic Link) để gắn cố định hồ sơ của bạn vào bảng <code>players</code> và chơi tiếp mượt mà giữa máy tính và điện thoại.</p>
+
+      <!-- Signed-out View -->
+      <div id="auth-signed-out-box" class="flex flex-col gap-3 text-xs">
+        <button id="btn-auth-google" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold transition flex items-center justify-center gap-2">
+          <span>🌐 Đăng nhập nhanh bằng Google</span>
+        </button>
+        <div class="flex items-center gap-2 text-[10px] text-slate-500">
+          <div class="h-px flex-1 bg-slate-800"></div><span>HOẶC EMAIL MAGIC LINK</span><div class="h-px flex-1 bg-slate-800"></div>
+        </div>
+        <div class="flex gap-2">
+          <input id="input-auth-email" type="email" placeholder="nhap-email-cua-ban@gmail.com" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
+          <button id="btn-auth-magic" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-bold transition shrink-0">Gửi Link</button>
+        </div>
+        <p class="text-[10px] text-slate-400">Lưu ý: Cần cấu hình Supabase URL &amp; Anon Key (trong <code>index.html</code> hoặc mục <strong>Xếp Hạng → Cấu hình Supabase</strong>) và bật Google / Email Provider trong bảng điều khiển Supabase Auth.</p>
+      </div>
+
+      <!-- Signed-in View -->
+      <div id="auth-signed-in-box" class="hidden flex-col gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40">
+          <div class="text-[11px] text-emerald-300 font-bold">✓ Đã đăng nhập tài khoản Cloud</div>
+          <div id="auth-user-email" class="text-sm font-bold text-white mt-0.5 truncate">--</div>
+          <div id="auth-user-uid" class="text-[10px] font-mono text-slate-400 mt-0.5 truncate">--</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-cloud-push" class="py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition">☁️ Lưu lên Cloud</button>
+          <button id="btn-cloud-pull" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">📥 Tải từ Cloud</button>
+        </div>
+        <button id="btn-auth-signout" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-rose-900/70 text-rose-300 font-semibold transition">Đăng xuất</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
@@ -873,7 +975,7 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <p class="text-xs text-slate-400 mb-4">Thế giới chạy với tốc độ 3x thời gian thực cùng cộng đồng cư dân AI tự chủ. Hãy chọn xuất phát điểm của bạn.</p>
+      <p class="text-xs text-slate-400 mb-4">Tạo nhân vật mới sẽ <strong class="text-amber-300">tự động xóa toàn bộ dữ liệu nhân vật cũ</strong> (cả bộ nhớ máy và bảng xếp hạng đám mây) để giải phóng bộ nhớ.</p>
 
       <div class="flex flex-col gap-3 text-xs">
         <div>
@@ -912,7 +1014,7 @@
     (() => {
       'use strict';
 
-      const STORAGE_KEY = 'chrono_economy_synced3x_v7';
+      const STORAGE_KEY = 'chrono_economy_v2_cycle_fog_v8';
       const CLOUD_CFG_KEY = 'chrono_economy_supabase_cfg_v1';
       // Khi đẩy lên Cloudflare Pages, bạn có thể điền sẵn URL & Anon Key vào 2 dòng dưới đây:
       const DEFAULT_SUPABASE_URL = 'https://cfwxeunqujeyzwnvwgwu.supabase.co';
@@ -1584,6 +1686,7 @@
             cash: startCash,
             savings: 0,
             debt: 0,
+            creditScore: 650,
             reputation: startR,
             careerRank: 1,
             hiredJobs: ['freelancer'],
@@ -1591,11 +1694,13 @@
             needs: { hunger: 85, energy: 90, fun: 78, social: 72, health: 86, hygiene: 88 },
             skills,
             activity: null,
-            businesses: {}
+            businesses: {},
+            myWorkplaces: []
           },
           society: {
             population: 128,
             taxRate: 10,
+            cityTreasury: 250000,
             demandIndex: 100, // 100 = baseline consumer demand
             happiness: 76,
             eduSubsidy: false,
@@ -1606,6 +1711,9 @@
             citizens: createInitialCitizens()
           },
           macro: {
+            cyclePhase: 'expansion',
+            cycleDayCounter: 0,
+            dividendCounter: 0,
             gdp: 2.8,
             inflation: 3.1,
             rate: 4.25,
@@ -1728,7 +1836,7 @@
 
       function hasSynergy(id) { return getActiveSynergies().some(s => s.id === id); }
       function getTotalSkillLevels() { return Object.values(state.character.skills).reduce((sum, s) => sum + (s.lv || 0), 0); }
-      function getCurrentCareer() { return CAREERS.find(c => c.id === state.character.careerId) || CAREERS[0]; }
+      function getCurrentCareer() { return [...CAREERS, ...getPlayerCreatedWorkplaces()].find(c => c.id === state.character.careerId) || CAREERS[0]; }
       function getCurrentHousing() { return HOUSING_TIERS.find(h => h.id === state.character.housingId) || HOUSING_TIERS[0]; }
 
       function getMoodMultiplier() {
@@ -1866,16 +1974,71 @@
       }
 
       // --- Economic, Society, Sims Needs & 3x Time Engine ---
+      const MACRO_PHASES = {
+        recovery:    { label: '🔵 Pha 1: Phục hồi',  cls: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35', desc: 'Lãi suất hạ nhiệt, nhóm Công nghệ & BĐS bắt đầu phục hồi mạnh.', next: 'expansion', gdpTarget: 2.6, infTarget: 2.1 },
+        expansion:   { label: '🟢 Pha 2: Mở rộng',   cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35', desc: 'Tăng trưởng tích cực, nhóm Công nghệ & Năng lượng Xanh dẫn sóng.', next: 'overheating', gdpTarget: 4.1, infTarget: 3.4 },
+        overheating: { label: '🔥 Pha 3: Quá nhiệt', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35', desc: 'Lạm phát dâng cao, Ngân hàng Trung ương nâng lãi suất; Hàng hóa & Vàng hưởng lợi.', next: 'recession', gdpTarget: 2.0, infTarget: 5.4 },
+        recession:   { label: '🔴 Pha 4: Suy thoái', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/35', desc: 'Sức mua chững lại, Trái phiếu & Vàng là vùng trú ẩn an toàn trước khi phục hồi.', next: 'recovery', gdpTarget: -0.6, infTarget: 1.8 }
+      };
+
+      const DIVIDEND_YIELDS = { AAPL: 0.005, MSFT: 0.007, SPY: 0.013, FPT: 0.022, VNM: 0.048, HPG: 0.015, REALTY: 0.036, BOND: 0.042 };
+
+      function stepMacroCycleAndCentralBank() {
+        const m = state.macro;
+        if (!m.cyclePhase || !MACRO_PHASES[m.cyclePhase]) m.cyclePhase = 'expansion';
+        m.cycleDayCounter = (m.cycleDayCounter || 0) + 1;
+        // Transition cycle phase smoothly every ~18 market pulses (~90s real)
+        if (m.cycleDayCounter >= 18) {
+          m.cycleDayCounter = 0;
+          const nextP = MACRO_PHASES[m.cyclePhase].next;
+          m.cyclePhase = nextP;
+          addLog('market', `🌐 Chuyển pha kinh tế: ${MACRO_PHASES[nextP].label}`, MACRO_PHASES[nextP].desc);
+          showToast(`🌐 Chu kỳ kinh tế chuyển pha`, MACRO_PHASES[nextP].label, 'cyan');
+        }
+        const cfg = MACRO_PHASES[m.cyclePhase];
+        // Smoothly pull GDP & Inflation toward phase target
+        m.gdp = Number(clamp(m.gdp + (cfg.gdpTarget - m.gdp) * 0.08 + (Math.random() - 0.5) * 0.12, -3.5, 8.5).toFixed(2));
+        m.inflation = Number(clamp(m.inflation + (cfg.infTarget - m.inflation) * 0.08 + (Math.random() - 0.5) * 0.1, 0.4, 12.0).toFixed(2));
+        // Central Bank Taylor Rule: raise rate when inflation > 3.2%, cut when gdp < 1.0%
+        const targetRate = clamp(2.0 + m.inflation * 0.75 + Math.max(0, m.gdp - 2.5) * 0.25 - Math.max(0, 1.5 - m.gdp) * 0.6, 0.5, 10.5);
+        m.rate = Number((m.rate + (targetRate - m.rate) * 0.12).toFixed(2));
+
+        // Quarterly Dividend Payout every 12 pulses if player holds dividend assets
+        m.dividendCounter = (m.dividendCounter || 0) + 1;
+        if (m.dividendCounter >= 12) {
+          m.dividendCounter = 0;
+          let totalDiv = 0;
+          for (const a of state.assets) {
+            const yld = DIVIDEND_YIELDS[a.id];
+            if (yld && a.owned > 0) totalDiv += (a.owned * a.price) * (yld / 4);
+          }
+          if (totalDiv >= 1) {
+            state.character.cash += totalDiv;
+            addLog('market', `💵 Nhận Cổ tức Quý (+${fmtMoney(totalDiv)})`, 'Chi trả tự động từ danh mục cổ phiếu, REIT và Trái phiếu bạn nắm giữ.');
+            showToast('💵 Cổ tức hàng quý đã về ví!', `Bạn nhận được +${fmtMoney(totalDiv)} từ danh mục đầu tư.`, 'emerald');
+            SoundEngine.play('trade');
+          }
+        }
+      }
+
       function pulseMarketPrices(steps = 1) {
+        stepMacroCycleAndCentralBank();
+        const phase = state.macro.cyclePhase || 'expansion';
         for (let s = 0; s < steps; s++) {
-          const macroDrift = (state.macro.gdp - 2.2) * 0.0012 - (state.macro.inflation - 3.0) * 0.0008;
+          const macroDrift = (state.macro.gdp - 2.2) * 0.0012 - (state.macro.rate - 4.0) * 0.0009;
           for (const asset of state.assets) {
             asset.prevPrice = asset.price;
             let drift = macroDrift;
-            if (asset.id === 'GOLD') drift = (state.macro.inflation - 2.5) * 0.0015;
-            if (asset.id === 'BOND') drift = (state.macro.rate - 3.5) * 0.0005;
+            const sec = asset.sectorLink || asset.id;
+            if (phase === 'recovery' && (sec === 'TECH' || sec === 'REALTY')) drift += 0.0022;
+            else if (phase === 'expansion' && (sec === 'TECH' || sec === 'GREEN')) drift += 0.0020;
+            else if (phase === 'overheating' && (sec === 'GOLD' || sec === 'ENERGY' || sec === 'AGRI')) drift += 0.0024;
+            else if (phase === 'recession') {
+              if (sec === 'BOND' || sec === 'GOLD') drift += 0.0020;
+              else drift -= 0.0022;
+            }
             const noise = (Math.random() - 0.5) * asset.vol;
-            asset.price = Math.max(8, Number((asset.price * (1 + drift + noise)).toFixed(2)));
+            asset.price = Math.max(0.5, Number((asset.price * (1 + drift + noise)).toFixed(2)));
             if (s === steps - 1) {
               asset.history.push(asset.price);
               if (asset.history.length > 24) asset.history.shift();
@@ -1890,6 +2053,8 @@
         if (act.type === 'work_shift') {
           const bonus = Math.round(getHourlyWage(true) * 0.6);
           ch.cash += bonus;
+          const taxPaid = Math.round((act.earnedSoFar + bonus) * (state.society.taxRate / 100));
+          state.society.cityTreasury = (state.society.cityTreasury || 250000) + taxPaid;
           ch.shiftsCompleted += 1;
           ch.reputation = clamp(ch.reputation + (hasSynergy('executive') ? 3 : 1), 0, 100);
           addLog('life', `💼 Hoàn thành ca làm việc (+${fmtMoney(act.earnedSoFar + bonus)} sau thuế)`, `Thuế đô thị ${state.society.taxRate}% • Tổng ${ch.shiftsCompleted} ca.`);
@@ -2163,6 +2328,7 @@
         } else if (act === 'borrow') {
           if (ch.debt >= 15000) { SoundEngine.play('alert'); showToast('Chạm hạn mức tín dụng', 'Dư nợ tối đa của Ngân hàng Đô thị là $15,000.', 'rose'); return; }
           ch.cash += 1000; ch.debt += 1000;
+          ch.creditScore = clamp((ch.creditScore || 650) - 10, 300, 850);
           addLog('society', '🏦 Vay vốn Ngân hàng Đô thị (+$1,000)', `Lãi suất vay hiện tại ${(state.macro.rate + 2.5).toFixed(2)}%/năm.`);
           showToast('🏦 Đã giải ngân khoản vay +$1,000', 'Hãy đầu tư sinh lời cao hơn lãi suất vay!', 'amber');
         } else if (act === 'repay') {
@@ -2170,6 +2336,7 @@
           const amt = Math.min(500, ch.debt, ch.cash);
           if (amt < 1) { SoundEngine.play('alert'); showToast('Không đủ tiền mặt để trả nợ', 'Hãy đi làm hoặc rút tiết kiệm trước.', 'rose'); return; }
           ch.cash -= amt; ch.debt -= amt;
+          ch.creditScore = clamp((ch.creditScore || 650) + 18, 300, 850);
           showToast('🏦 Đã thanh toán nợ', `Trả ${fmtMoney(amt)} dư nợ ngân hàng.`, 'emerald');
         }
         SoundEngine.play('trade');
@@ -2780,15 +2947,25 @@
           if (state.pendingRipples.length === 0) {
             list.innerHTML = `<div class="text-xs text-slate-400 bg-slate-900/60 border border-slate-800/80 rounded-xl p-3 text-center">Chưa có sóng lan tỏa nào đang chờ. Hãy chọn Ngã Rẽ Nhân Quả hoặc ban hành Chính sách Đô thị!</div>`;
           } else {
-            list.innerHTML = state.pendingRipples.map(r => `
-              <div class="p-2.5 rounded-xl bg-slate-900/85 border border-slate-800 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-xs font-bold text-amber-200 truncate">${r.weakSignal ? '🌫️ Tín hiệu mờ (Đang ủ mầm)' : '🦋 Cấp ' + r.stage + ': ' + r.title}</div>
-                  <div class="text-[11px] text-slate-300 truncate mt-0.5">${r.weakSignal ? r.weakSignal : r.desc}</div>
+            const insightLv = Math.max(state.character.skills.finance?.lv || 0, state.character.skills.green?.lv || 0) + (hasCitizenPerk('market_tip') ? 1 : 0);
+            list.innerHTML = state.pendingRipples.map(r => {
+              const fallbackHint = r.stage === 2
+                ? 'Thị trường và chuỗi cung ứng đang xuất hiện những chuyển động bất thường...'
+                : 'Một hệ lụy vĩ mô sâu hơn đang âm thầm tích tụ sau quyết định trước đó...';
+              const signalText = r.weakSignal || fallbackHint;
+              const sectorHint = (insightLv >= 2 && r.effects && r.effects.markets)
+                ? ' • Nhóm nhạy cảm: ' + Object.keys(r.effects.markets).join(', ')
+                : '';
+              return `
+                <div class="p-2.5 rounded-xl bg-slate-900/85 border border-amber-500/25 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-amber-200 truncate">🌫️ Tín hiệu Cấp ${r.stage} (Đang ủ mầm)</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5 leading-snug">${insightLv >= 1 ? signalText : 'Tin đồn mờ nhạt trong thành phố — học Tài chính/Chuỗi cung ứng (≥ Cấp 1) để đọc rõ tín hiệu hơn.'}${sectorHint}</div>
+                  </div>
+                  <span class="shrink-0 font-mono text-[10px] font-semibold px-2 py-1 rounded-lg bg-slate-800 text-slate-400 border border-slate-700">Ẩn thời điểm</span>
                 </div>
-                <span class="shrink-0 font-mono text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">${r.weakSignal ? 'Chưa rõ thời điểm' : fmtDurationMinSec(Math.max(0, r.triggerAt - nowMs))}</span>
-              </div>
-            `).join('');
+              `;
+            }).join('');
           }
         }
         const badge = document.getElementById('badge-pending');
@@ -2861,6 +3038,10 @@
         document.getElementById('bank-rate-badge').textContent = `Gửi ${state.macro.rate.toFixed(1)}% / Vay ${(state.macro.rate + 2.5).toFixed(1)}%`;
         document.getElementById('bank-savings').textContent = fmtMoney(ch.savings);
         document.getElementById('bank-debt').textContent = fmtMoney(ch.debt);
+        const credEl = document.getElementById('bank-credit');
+        if (credEl) credEl.textContent = String(Math.round(ch.creditScore || 650));
+        const treasEl = document.getElementById('city-treasury-badge');
+        if (treasEl) treasEl.textContent = 'Ngân sách: ' + fmtMoney(state.society.cityTreasury || 250000);
 
         // Policies
         document.getElementById('policies-grid').innerHTML = CITY_POLICIES.map(p => {
@@ -2991,7 +3172,8 @@
         }).join('');
 
         const hiredList = ch.hiredJobs || ['freelancer'];
-        const filteredJobs = activeJobFilter === 'all' ? CAREERS : CAREERS.filter(c => c.category === activeJobFilter);
+        const allJobs = [...CAREERS, ...getPlayerCreatedWorkplaces()];
+        const filteredJobs = activeJobFilter === 'all' ? allJobs : allJobs.filter(c => c.category === activeJobFilter);
         document.getElementById('careers-grid').innerHTML = filteredJobs.map(c => {
           const isCurrent = c.id === ch.careerId;
           const alreadyHired = hiredList.includes(c.id) || !c.examTrack;
@@ -3028,6 +3210,21 @@
         }).join('');
 
                 const bizDiscount = hasSynergy('executive') ? 0.85 : 1.0;
+        const myWpWrap = document.getElementById('my-player-workplaces');
+        if (myWpWrap) {
+          const mine = Array.isArray(ch.myWorkplaces) ? ch.myWorkplaces : [];
+          myWpWrap.innerHTML = mine.length === 0
+            ? ''
+            : mine.map(w => `
+                <div class="p-2.5 rounded-xl bg-emerald-950/35 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-bold text-emerald-200">${w.catLabel} ${w.workplace}</div>
+                    <div class="text-[11px] text-slate-300">Lương đang đăng tuyển: <strong class="text-emerald-300">$${w.hourlyPay}/giờ</strong> • Quỹ lương: <strong>${fmtMoney(w.treasury || 1500)}</strong></div>
+                  </div>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold">Đang tuyển người chơi</span>
+                </div>
+              `).join('');
+        }
         document.getElementById('businesses-grid').innerHTML = BUSINESS_TEMPLATES.map(b => {
           const count = ch.businesses[b.id] || 0;
           const actualCost = Math.round(b.cost * bizDiscount);
@@ -3101,6 +3298,11 @@
         document.getElementById('macro-unemp').textContent = state.macro.unemployment.toFixed(1) + '%';
         document.getElementById('macro-supply').textContent = state.macro.supplyChain + ' / 100';
         document.getElementById('macro-sentiment').textContent = state.macro.sentiment + ' / 100';
+        const pCfg = MACRO_PHASES[state.macro.cyclePhase || 'expansion'] || MACRO_PHASES.expansion;
+        const cycBadge = document.getElementById('macro-cycle-badge');
+        if (cycBadge) { cycBadge.textContent = pCfg.label; cycBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full border ' + pCfg.cls; }
+        const cycDesc = document.getElementById('macro-cycle-desc');
+        if (cycDesc) cycDesc.textContent = pCfg.desc;
 
         const finLv = state.character.skills.finance?.lv || 0;
         const hasTip = finLv >= 1 || hasCitizenPerk('market_tip');
@@ -3254,6 +3456,222 @@
         renderLeaderboardPanel();
       }
 
+      // --- Bước 1: Supabase Auth (Google / Email Magic Link) & Cross-Device Profile Sync ---
+      let sbClient = null;
+      let currentAuthUser = null;
+      let remotePlayerWorkplaces = [];
+
+      function getSupabaseClient() {
+        const cfg = getCloudConfig();
+        if (!cfg || !cfg.url.startsWith('https://') || !window.supabase || !window.supabase.createClient) return null;
+        if (!sbClient || sbClient._chronoUrl !== cfg.url) {
+          sbClient = window.supabase.createClient(cfg.url, cfg.key);
+          sbClient._chronoUrl = cfg.url;
+        }
+        return sbClient;
+      }
+
+      function updateAuthUI() {
+        const lbl = document.getElementById('auth-btn-label');
+        const outBox = document.getElementById('auth-signed-out-box');
+        const inBox = document.getElementById('auth-signed-in-box');
+        const emailEl = document.getElementById('auth-user-email');
+        const uidEl = document.getElementById('auth-user-uid');
+        if (currentAuthUser) {
+          if (lbl) lbl.textContent = currentAuthUser.email ? currentAuthUser.email.split('@')[0] : 'Đã đăng nhập';
+          if (outBox) outBox.classList.add('hidden');
+          if (inBox) { inBox.classList.remove('hidden'); inBox.classList.add('flex'); }
+          if (emailEl) emailEl.textContent = currentAuthUser.email || 'Tài khoản Google';
+          if (uidEl) uidEl.textContent = 'UID: ' + currentAuthUser.id;
+        } else {
+          if (lbl) lbl.textContent = 'Đăng nhập Cloud';
+          if (outBox) outBox.classList.remove('hidden');
+          if (inBox) { inBox.classList.add('hidden'); inBox.classList.remove('flex'); }
+        }
+      }
+
+      async function initSupabaseAuth() {
+        const client = getSupabaseClient();
+        if (!client) return;
+        try {
+          const { data } = await client.auth.getSession();
+          if (data && data.session && data.session.user) {
+            currentAuthUser = data.session.user;
+            state.character.playerId = currentAuthUser.id;
+            updateAuthUI();
+            await pullCloudProfile(true);
+            await syncPlayerWorkplacesFromCloud(true);
+          }
+          client.auth.onAuthStateChange((_event, session) => {
+            currentAuthUser = session ? session.user : null;
+            if (currentAuthUser) state.character.playerId = currentAuthUser.id;
+            updateAuthUI();
+          });
+        } catch (e) {}
+      }
+
+      async function pushCloudProfile(silent = false) {
+        const client = getSupabaseClient();
+        if (!client || !currentAuthUser) {
+          if (!silent) showToast('Chưa đăng nhập', 'Hãy đăng nhập Supabase Auth trước khi lưu Cloud.', 'amber');
+          return;
+        }
+        try {
+          const n = state.character.needs;
+          const payload = {
+            auth_user_id: currentAuthUser.id,
+            display_name: state.character.name,
+            region_code: state.character.regionId || 'apac',
+            birth_game_ms: state.createdAt,
+            cash: Number(state.character.cash.toFixed(2)),
+            reputation: Math.round(state.character.reputation),
+            need_hunger: Number(n.hunger.toFixed(2)),
+            need_energy: Number(n.energy.toFixed(2)),
+            need_fun: Number(n.fun.toFixed(2)),
+            need_social: Number(n.social.toFixed(2)),
+            need_health: Number(n.health.toFixed(2)),
+            need_hygiene: Number((n.hygiene ?? 88).toFixed(2)),
+            housing_tier: state.character.housingId || 'room',
+            profile_state: state,
+            updated_at: new Date().toISOString()
+          };
+          const { error } = await client.from('players').upsert(payload, { onConflict: 'auth_user_id' });
+          if (error) throw error;
+          if (!silent) { SoundEngine.play('ripple'); showToast('☁️ Đã lưu hồ sơ lên Cloud!', 'Bạn có thể mở điện thoại hoặc máy khác để chơi tiếp.', 'emerald'); }
+        } catch (e) {
+          if (!silent) { SoundEngine.play('alert'); showToast('Lỗi lưu Cloud', 'Hãy đảm bảo đã chạy file chrono_economy_supabase_v2_full.sql trên Supabase.', 'rose'); }
+        }
+      }
+
+      async function pullCloudProfile(silent = false) {
+        const client = getSupabaseClient();
+        if (!client || !currentAuthUser) return;
+        try {
+          const { data, error } = await client.from('players').select('profile_state').eq('auth_user_id', currentAuthUser.id).maybeSingle();
+          if (error) throw error;
+          if (data && data.profile_state && data.profile_state.character) {
+            state = data.profile_state;
+            state.character.playerId = currentAuthUser.id;
+            saveState();
+            renderAll();
+            if (!silent) { SoundEngine.play('ripple'); showToast('📥 Đã tải hồ sơ từ Cloud!', 'Dữ liệu nhân vật đã đồng bộ từ máy chủ Supabase.', 'emerald'); }
+          } else if (!silent) {
+            showToast('Chưa có bản lưu Cloud', 'Hãy bấm "☁️ Lưu lên Cloud" để tạo bản lưu đầu tiên.', 'cyan');
+          }
+        } catch (e) {
+          if (!silent) showToast('Không tải được hồ sơ Cloud', 'Kiểm tra bảng players và quyền RLS trên Supabase.', 'rose');
+        }
+      }
+
+      // --- Bước 4: Thị trường Lao động Người chơi (Player-Owned Workplaces) ---
+      function getPlayerCreatedWorkplaces() {
+        const localWps = (state && state.character && Array.isArray(state.character.myWorkplaces)) ? state.character.myWorkplaces : [];
+        const merged = [...localWps];
+        for (const r of remotePlayerWorkplaces) {
+          if (!merged.some(x => x.id === r.id)) merged.push(r);
+        }
+        return merged;
+      }
+
+      async function syncPlayerWorkplacesFromCloud(silent = false) {
+        const client = getSupabaseClient();
+        if (!client) {
+          if (!silent) showToast('Chế độ nội bộ', 'Cấu hình Supabase để tải danh sách Công ty do người chơi khác mở.', 'amber');
+          return;
+        }
+        try {
+          const { data, error } = await client.from('workplaces').select('*').not('owner_player_id', 'is', null).limit(30);
+          if (error) throw error;
+          if (Array.isArray(data)) {
+            const catLabels = { company: '🏢 Cty Người chơi', shop: '🏪 Cửa hàng Người chơi', edu: '🏫 Cơ sở Người chơi' };
+            remotePlayerWorkplaces = data.map(w => ({
+              id: w.id,
+              workplace: w.name,
+              title: 'Nhân sự Tuyển dụng (Do người chơi mở)',
+              category: w.category || 'company',
+              catLabel: catLabels[w.category] || '⭐ Do người chơi mở',
+              domain: w.sector_code || 'Đa ngành',
+              hourlyPay: Number(w.base_hourly_wage) || 25,
+              examTrack: w.req_track_id || 'leadership',
+              examCount: 4,
+              reqSkills: w.req_track_id ? { [w.req_track_id]: Math.max(1, w.req_skill_level || 1) } : {},
+              reqR: 5,
+              treasury: Number(w.treasury) || 1500,
+              isPlayerOwned: true,
+              ownerId: w.owner_player_id,
+              desc: `Đơn vị do người chơi mở • Quỹ lương hiện có ${fmtMoney(w.treasury || 1500)}.`
+            }));
+            if (!silent) { SoundEngine.play('click'); showToast('🔄 Đã tải thị trường lao động', `Tìm thấy ${remotePlayerWorkplaces.length} công ty/cửa hàng do người chơi mở.`, 'emerald'); }
+            renderLifePanel();
+          }
+        } catch (e) {
+          if (!silent) showToast('Chưa tải được workplaces', 'Hãy kiểm tra bảng workplaces trên Supabase.', 'amber');
+        }
+      }
+
+      async function createPlayerWorkplace() {
+        const ch = state.character;
+        const name = (document.getElementById('wp-name').value || '').trim();
+        const cat = document.getElementById('wp-cat').value;
+        const track = document.getElementById('wp-track').value;
+        const wage = clamp(Number(document.getElementById('wp-wage').value) || 35, 16, 150);
+
+        if (name.length < 3) { SoundEngine.play('alert'); showToast('Thiếu tên đơn vị', 'Hãy nhập tên Công ty/Cửa hàng tối thiểu 3 ký tự.', 'rose'); return; }
+        if (ch.cash < 1500) { SoundEngine.play('alert'); showToast('Chưa đủ vốn ($1,500)', 'Cần $1,500 để mở quỹ lương ban đầu.', 'rose'); return; }
+        if (ch.reputation < 15) { SoundEngine.play('alert'); showToast('Chưa đủ Uy tín', 'Cần Uy tín ≥ 15 để đăng ký giấy phép tuyển dụng.', 'rose'); return; }
+
+        ch.cash -= 1500;
+        ch.reputation = clamp(ch.reputation + 5, 0, 100);
+        const catLabels = { company: '🏢 Cty Người chơi', shop: '🏪 Cửa hàng Người chơi', edu: '🏫 Cơ sở Người chơi' };
+        const wpId = 'wp_usr_' + Date.now().toString(36);
+        const newWp = {
+          id: wpId,
+          workplace: name,
+          title: `Nhân sự (${ch.name} tuyển dụng)`,
+          category: cat,
+          catLabel: catLabels[cat] || '⭐ Do người chơi mở',
+          domain: track.toUpperCase(),
+          hourlyPay: wage,
+          examTrack: track,
+          examCount: 4,
+          reqSkills: { [track]: 1 },
+          reqR: 5,
+          treasury: 1500,
+          isPlayerOwned: true,
+          ownerId: ch.playerId,
+          desc: `Do ${ch.name} sáng lập • Quỹ lương $1,500 • Trả $${wage}/giờ cho người chơi vào làm ca.`
+        };
+        if (!Array.isArray(ch.myWorkplaces)) ch.myWorkplaces = [];
+        ch.myWorkplaces.push(newWp);
+
+        // Push to Supabase workplaces table if signed in
+        const client = getSupabaseClient();
+        if (client && currentAuthUser) {
+          try {
+            await client.from('workplaces').insert({
+              id: wpId,
+              name,
+              category: cat,
+              district_id: cat === 'edu' ? 'academy' : cat === 'shop' ? 'residential' : 'tech',
+              owner_player_id: currentAuthUser.id,
+              sector_code: track.toUpperCase(),
+              treasury: 1500,
+              base_hourly_wage: wage,
+              req_track_id: track,
+              req_skill_level: 1,
+              is_hiring: true
+            });
+          } catch (e) {}
+        }
+
+        document.getElementById('wp-name').value = '';
+        addLog('society', `🏗️ Mở đơn vị tuyển dụng: ${name}`, `Đặt lương $${wage}/giờ • Đã xuất hiện trên Thị trường Việc làm.`);
+        SoundEngine.play('ripple');
+        showToast(`🚀 Đã mở ${name}!`, `Mức lương $${wage}/giờ — người chơi khác đã có thể ứng tuyển thi vào làm.`, 'emerald');
+        renderAll();
+        saveState();
+      }
+
       function renderLeaderboardPanel() {
         const myId = state.character.playerId || 'me_local';
         const meRow = {
@@ -3365,20 +3783,87 @@
         saveState();
       }
 
-      function switchTab(tabName) {
+      const FOLDER_DEFAULTS = {
+        society: { tab: 'society', sub: 'map' },
+        personal: { tab: 'life', sub: 'daily' },
+        economy: { tab: 'butterfly', sub: 'all' },
+        community: { tab: 'leaderboard', sub: 'all' }
+      };
+
+      function switchFolder(folderName) {
+        document.querySelectorAll('.folder-btn').forEach(btn => {
+          const on = btn.dataset.folder === folderName;
+          btn.classList.toggle('tab-btn-active', on);
+          if (!on) btn.classList.add('bg-slate-900/60'); else btn.classList.remove('bg-slate-900/60');
+        });
+        document.querySelectorAll('.subtab-btn').forEach(btn => {
+          btn.classList.toggle('hidden', btn.dataset.parentFolder !== folderName);
+        });
+        const def = FOLDER_DEFAULTS[folderName] || FOLDER_DEFAULTS.society;
+        switchTab(def.tab, def.sub, folderName);
+      }
+
+      function switchTab(tabName, subView = 'all', folderOverride = null) {
+        const folderMap = { society: 'society', life: 'personal', butterfly: 'economy', world: 'economy', leaderboard: 'community', chronicle: 'community' };
+        const activeFolder = folderOverride || folderMap[tabName] || 'society';
+
+        document.querySelectorAll('.folder-btn').forEach(btn => {
+          const on = btn.dataset.folder === activeFolder;
+          btn.classList.toggle('tab-btn-active', on);
+          if (!on) btn.classList.add('bg-slate-900/60'); else btn.classList.remove('bg-slate-900/60');
+        });
+        document.querySelectorAll('.subtab-btn').forEach(btn => {
+          const inFolder = btn.dataset.parentFolder === activeFolder;
+          btn.classList.toggle('hidden', !inFolder);
+          const isMatch = inFolder && btn.dataset.tab === tabName && (subView === 'all' || btn.dataset.sub === subView || (tabName === 'life' && subView === 'all' && btn.dataset.sub === 'daily'));
+          if (inFolder) {
+            btn.className = isMatch
+              ? 'subtab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 transition shrink-0'
+              : 'subtab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-white transition shrink-0';
+          }
+        });
+
         document.querySelectorAll('.tab-panel').forEach(el => { el.classList.add('hidden'); el.classList.remove('grid'); });
         const target = document.getElementById('tab-' + tabName);
         if (target) {
           target.classList.remove('hidden');
           if (tabName !== 'chronicle') target.classList.add('grid');
         }
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-          const active = btn.dataset.tab === tabName;
-          btn.classList.toggle('tab-btn-active', active);
-          if (!active) btn.classList.add('bg-slate-900/60'); else btn.classList.remove('bg-slate-900/60');
-        });
-        if (tabName === 'society') setTimeout(resizeCityCanvas, 20);
-        else if (tabName === 'butterfly') setTimeout(resizeCanvas, 20);
+
+        // Toggle focused sub-views inside Society & Personal folders so screens stay uncluttered
+        if (tabName === 'society') {
+          const showInst = subView === 'institutions';
+          const leftCol = document.getElementById('soc-left-col');
+          const mapCard = document.getElementById('soc-sub-map-card');
+          const citCol = document.getElementById('soc-sub-citizens-col');
+          const inst1 = document.getElementById('soc-sub-inst-1');
+          const inst2 = document.getElementById('soc-sub-inst-2');
+          if (leftCol && mapCard && citCol && inst1 && inst2) {
+            leftCol.className = showInst ? 'lg:col-span-12 flex flex-col gap-4' : 'lg:col-span-7 flex flex-col gap-4';
+            mapCard.classList.toggle('hidden', showInst);
+            citCol.classList.toggle('hidden', showInst);
+            inst1.classList.toggle('hidden', !showInst);
+            inst1.classList.toggle('grid', showInst);
+            inst2.classList.toggle('hidden', !showInst);
+          }
+          if (!showInst) setTimeout(resizeCityCanvas, 20);
+        } else if (tabName === 'life') {
+          const effSub = (subView === 'academy' || subView === 'jobs') ? subView : 'daily';
+          const colDaily = document.getElementById('life-col-daily');
+          const colRight = document.getElementById('life-col-right');
+          const pAcad = document.getElementById('life-panel-academy');
+          const pJob1 = document.getElementById('life-panel-jobs-1');
+          const pJob2 = document.getElementById('life-panel-jobs-2');
+          if (colDaily && colRight && pAcad && pJob1 && pJob2) {
+            colDaily.classList.toggle('hidden', effSub !== 'daily');
+            colDaily.classList.toggle('grid', effSub === 'daily');
+            colRight.classList.toggle('hidden', effSub === 'daily');
+            colRight.classList.toggle('flex', effSub !== 'daily');
+            pAcad.classList.toggle('hidden', effSub !== 'academy');
+            pJob1.classList.toggle('hidden', effSub !== 'jobs');
+            pJob2.classList.toggle('hidden', effSub !== 'jobs');
+          }
+        } else if (tabName === 'butterfly') setTimeout(resizeCanvas, 20);
         else if (tabName === 'world') setTimeout(initOrUpdateChart, 20);
       }
 
@@ -3642,7 +4127,7 @@
 
       // --- Job Entrance Exam / Hiring Interview (Thi tuyển vào Công ty, Cửa hàng, Cơ sở giáo dục) ---
       function openJobInterviewModal(careerId) {
-        const job = CAREERS.find(x => x.id === careerId);
+        const job = [...CAREERS, ...getPlayerCreatedWorkplaces()].find(x => x.id === careerId);
         if (!job || !job.examTrack) return;
         const track = STUDY_TRACKS.find(t => t.id === job.examTrack);
         const qCount = job.examCount || 4;
@@ -3780,8 +4265,11 @@
       }
 
       function bindEvents() {
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-          btn.addEventListener('click', () => { SoundEngine.play('click'); switchTab(btn.dataset.tab); });
+        document.querySelectorAll('.folder-btn').forEach(btn => {
+          btn.addEventListener('click', () => { SoundEngine.play('click'); switchFolder(btn.dataset.folder); });
+        });
+        document.querySelectorAll('.subtab-btn').forEach(btn => {
+          btn.addEventListener('click', () => { SoundEngine.play('click'); switchTab(btn.dataset.tab, btn.dataset.sub, btn.dataset.parentFolder); });
         });
 
         document.getElementById('btn-sync-market').addEventListener('click', syncLiveRealMarket);
@@ -3797,6 +4285,54 @@
           cloudModal.classList.add('flex');
         });
         document.getElementById('btn-close-cloud').addEventListener('click', closeCloud);
+        document.getElementById('btn-create-workplace').addEventListener('click', createPlayerWorkplace);
+        document.getElementById('btn-sync-workplaces').addEventListener('click', () => syncPlayerWorkplacesFromCloud(false));
+
+        const authModal = document.getElementById('modal-auth');
+        const closeAuth = () => { authModal.classList.add('hidden'); authModal.classList.remove('flex'); };
+        document.getElementById('btn-open-auth').addEventListener('click', () => {
+          updateAuthUI();
+          authModal.classList.remove('hidden');
+          authModal.classList.add('flex');
+        });
+        document.getElementById('btn-close-auth').addEventListener('click', closeAuth);
+
+        document.getElementById('btn-auth-google').addEventListener('click', async () => {
+          const client = getSupabaseClient();
+          if (!client) { SoundEngine.play('alert'); showToast('Chưa cấu hình Supabase', 'Vào Xếp Hạng → Cấu hình Supabase để nhập URL & Anon Key trước.', 'amber'); return; }
+          try {
+            const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.href } });
+            if (error) throw error;
+          } catch (e) {
+            SoundEngine.play('alert'); showToast('Lỗi đăng nhập Google', 'Hãy bật Google Provider trong Supabase Authentication.', 'rose');
+          }
+        });
+
+        document.getElementById('btn-auth-magic').addEventListener('click', async () => {
+          const client = getSupabaseClient();
+          const email = (document.getElementById('input-auth-email').value || '').trim();
+          if (!client) { SoundEngine.play('alert'); showToast('Chưa cấu hình Supabase', 'Vào Xếp Hạng → Cấu hình Supabase trước khi gửi Magic Link.', 'amber'); return; }
+          if (!email.includes('@')) { SoundEngine.play('alert'); showToast('Email chưa hợp lệ', 'Hãy nhập đúng địa chỉ email của bạn.', 'rose'); return; }
+          try {
+            const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.href } });
+            if (error) throw error;
+            SoundEngine.play('ripple');
+            showToast('✉️ Đã gửi Magic Link!', `Kiểm tra hộp thư ${email} và bấm vào đường link để đăng nhập.`, 'emerald');
+          } catch (e) {
+            SoundEngine.play('alert'); showToast('Không gửi được Magic Link', 'Kiểm tra cấu hình Email Auth trên Supabase.', 'rose');
+          }
+        });
+
+        document.getElementById('btn-cloud-push').addEventListener('click', () => pushCloudProfile(false));
+        document.getElementById('btn-cloud-pull').addEventListener('click', () => pullCloudProfile(false));
+        document.getElementById('btn-auth-signout').addEventListener('click', async () => {
+          const client = getSupabaseClient();
+          if (client) { try { await client.auth.signOut(); } catch (e) {} }
+          currentAuthUser = null;
+          updateAuthUI();
+          closeAuth();
+          showToast('Đã đăng xuất', 'Chuyển về chế độ chơi cục bộ trên thiết bị này.', 'cyan');
+        });
         document.getElementById('btn-cancel-cloud').addEventListener('click', closeCloud);
         document.getElementById('btn-clear-cloud').addEventListener('click', () => {
           saveCloudConfig('', '');
@@ -3828,7 +4364,7 @@
           });
         });
 
-        document.getElementById('btn-quick-academy').addEventListener('click', () => { SoundEngine.play('click'); switchTab('life'); });
+        document.getElementById('btn-quick-academy').addEventListener('click', () => { SoundEngine.play('click'); switchTab('life', 'academy', 'personal'); });
         document.getElementById('btn-quick-work').addEventListener('click', () => startSimsActivity('work_shift'));
         document.getElementById('btn-stop-activity').addEventListener('click', () => {
           if (!state.character.activity) return;
@@ -3975,7 +4511,7 @@
           const btn = e.target.closest('.career-select-btn');
           if (!btn) return;
           const cid = btn.dataset.careerId;
-          const c = CAREERS.find(x => x.id === cid);
+          const c = [...CAREERS, ...getPlayerCreatedWorkplaces()].find(x => x.id === cid);
           if (!c || cid === state.character.careerId) return;
           const ok = Object.entries(c.reqSkills).every(([sid, lv]) => (state.character.skills[sid]?.lv || 0) >= lv) && state.character.reputation >= c.reqR;
           if (!ok) { SoundEngine.play('alert'); showToast('Chưa đủ chứng chỉ', 'Hãy vào Học Viện học và thi đạt đúng chứng chỉ yêu cầu trước khi ứng tuyển.', 'rose'); return; }
@@ -4033,13 +4569,44 @@
         document.getElementById('btn-new-life').addEventListener('click', () => { modal.classList.remove('hidden'); modal.classList.add('flex'); });
         document.getElementById('btn-close-modal').addEventListener('click', closeModal);
         document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
-        document.getElementById('btn-confirm-new-life').addEventListener('click', () => {
+        document.getElementById('btn-confirm-new-life').addEventListener('click', async () => {
+          const oldPlayerId = state && state.character ? state.character.playerId : null;
           const name = document.getElementById('input-char-name').value.trim() || 'Minh Khôi';
           const age = clamp(Number(document.getElementById('input-char-age').value) || 24, 18, 60);
           const region = document.getElementById('input-char-region').value;
+
+          // 1. Tự động xóa toàn bộ dữ liệu nhân vật cũ khỏi bộ nhớ trình duyệt (giữ cấu hình Supabase)
+          try {
+            const toRemove = [];
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (k && k.startsWith('chrono_economy_') && k !== CLOUD_CFG_KEY) toRemove.push(k);
+            }
+            toRemove.forEach(k => localStorage.removeItem(k));
+          } catch (e) {}
+
+          // 2. Xóa nhân vật cũ trên Supabase Bảng Xếp Hạng (nếu đang kết nối) để giải phóng dữ liệu
+          const cfg = getCloudConfig();
+          if (cfg && oldPlayerId && cfg.url.startsWith('https://')) {
+            try {
+              await fetch(`${cfg.url}/rest/v1/players_leaderboard?player_id=eq.${encodeURIComponent(oldPlayerId)}`, {
+                method: 'DELETE',
+                headers: { 'apikey': cfg.key, 'Authorization': `Bearer ${cfg.key}` }
+              });
+            } catch (e) {}
+          }
+
+          // 3. Giải phóng bộ đệm và khởi tạo nhân vật mới hoàn toàn
+          remoteLeaderboardRows = null;
+          nodeCoords = {};
           state = createDefaultState({ name, age, region });
-          saveState(); layoutGraphNodes(); renderAll(); closeModal();
-          SoundEngine.play('ripple'); showToast('Khởi đầu cuộc đời mới (3x)', `Chào mừng ${name} gia nhập xã hội thu nhỏ!`, 'emerald');
+          saveState();
+          layoutGraphNodes();
+          renderAll();
+          closeModal();
+          if (cfg) syncLeaderboardWithSupabase(true);
+          SoundEngine.play('ripple');
+          showToast('🧹 Đã xóa nhân vật cũ & tạo cuộc đời mới', `Giải phóng bộ nhớ thành công! Chào mừng ${name} khởi hành công bằng ($500).`, 'emerald');
         });
 
         window.addEventListener('keydown', (e) => {
@@ -4113,7 +4680,7 @@
         rafId = requestAnimationFrame(mainAnimLoop);
         startRealTimeEngine();
         saveState();
-        if (getCloudConfig()) syncLeaderboardWithSupabase(true);
+        if (getCloudConfig()) { syncLeaderboardWithSupabase(true); initSupabaseAuth(); }
       };
     })();
   </script>
