@@ -159,7 +159,7 @@ end$$;
 create function public.ce281_academic_state() returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=game_v23.actor(); p jsonb; begin
 select payload into p from game_v23.master_pack where id='vn-academic-v1-1.0.0';
-return jsonb_build_object('version','2.8.1','pack',p->>'pack_name','date',p->>'created_date','sources',coalesce(p->'sources','[]'::jsonb),'lesson_titles',coalesce((select jsonb_agg(jsonb_build_object('track',t.key,'title',l->>'title')) from jsonb_each(p->'academy_tracks')t cross join lateral jsonb_array_elements(t.value->'lessons')l),'[]'::jsonb),'scenarios',coalesce((select jsonb_agg(jsonb_build_object('id',e->>'id','url',e->>'source_url')) from jsonb_array_elements(p->'butterfly_events')e),'[]'::jsonb'));
+return jsonb_build_object('version','2.8.1','pack',p->>'pack_name','date',p->>'created_date','sources',coalesce(p->'sources','[]'::jsonb),'lesson_titles',coalesce((select jsonb_agg(jsonb_build_object('track',t.key,'title',l->>'title')) from jsonb_each(p->'academy_tracks')t cross join lateral jsonb_array_elements(t.value->'lessons')l),'[]'::jsonb),'scenarios',coalesce((select jsonb_agg(jsonb_build_object('id',e->>'id','url',e->>'source_url')) from jsonb_array_elements(p->'butterfly_events')e),'[]'::jsonb));
 end$$;
 revoke all on function public.ce281_academic_state() from public,anon,authenticated;
 grant execute on function public.ce281_academic_state() to authenticated;
