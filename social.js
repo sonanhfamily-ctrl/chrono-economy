@@ -5,8 +5,18 @@ const notice=(s,error=false)=>{$('notice').textContent=s;$('notice').className=e
 function valid(c){try{let u=new URL(c.url);if(u.protocol!=='https:'||u.pathname!=='/'||u.search||u.hash||u.username||u.password)return false;if(c.key.startsWith('sb_publishable_'))return true;return JSON.parse(atob(c.key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'}catch{return false}}
 const pk=()=> 'ce24.pending.'+config.url+'.'+session.user.id;
 function save(v){pending=v;try{v?localStorage.setItem(pk(),JSON.stringify(v)):localStorage.removeItem(pk())}catch{}show('retry',!!v)}
-async function connect(c){if(!valid(c))throw Error('URL/key không hợp lệ.');config={url:new URL(c.url).origin,key:c.key};localStorage.setItem('chrono_economy_supabase_cfg_v1',JSON.stringify(config));sb=window.supabase.createClient(config.url,config.key);show('config',false);let initial=true,recovered=false;sb.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY')recovered=true;if(initial)return;setTimeout(async()=>{try{if(s?.user?.id!==session?.user?.id)await authChanged(s);if(event==='PASSWORD_RECOVERY'&&s)openPassword(true)}catch(e){notice(e.message,true)}},0)});let {data,error}=await sb.auth.getSession();if(error)throw error;await authChanged(data.session);initial=false;if(data.session&&(recovered||new URLSearchParams(location.search).get('reset')==='1'))openPassword(recovered)}
-async function authChanged(s){window.CE3D?.dispose();window.CEHome.reset();home34=null;session=s;state=null;base=null;city=null;globalEconomy=null;adminState=null;society=null;vietnam=null;academic=null;release29=null;tab='dashboard';selectedRegion=null;selectedZone='all';regionSearch='';pending=null;show('retry',false);show('auth',!s);show('passwordPanel',false);show('game',false);show('mobileNav',false);show('join',false);$('account').replaceChildren();if(!s)return;let b=document.createElement('button');b.textContent='Đăng xuất';b.onclick=async()=>{await sb.auth.signOut();await authChanged(null)};let pw=document.createElement('button');pw.textContent='Mật khẩu';pw.onclick=()=>openPassword(false);$('account').append(s.user.email||'Đã đăng nhập',' ',pw,b);try{pending=JSON.parse(localStorage.getItem(pk()))}catch{}show('retry',!!pending);await refresh()}
+async function connect(c){if(!valid(c))throw Error('URL/key không hợp lệ.');config={url:new URL(c.url).origin,key:c.key};localStorage.setItem('chrono_economy_supabase_cfg_v1',JSON.stringify(config));sb=window.supabase.createClient(config.url,config.key);show('config',false);let initial=true,recovered=false;sb.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY')recovered=true;if(initial)return;setTimeout(async()=>{try{if(s?.user?.id!==session?.user?.id)await authChanged(s,event==='PASSWORD_RECOVERY');else if(event==='PASSWORD_RECOVERY'&&s)showPassword('recovery')}catch(e){notice(e.message,true)}},0)});let {data,error}=await sb.auth.getSession();if(error)throw error;try{await authChanged(data.session,recovered)}finally{initial=false;if(recovered&&session&&passwordMode!=='recovery')showPassword('recovery')}}
+async function authChanged(s,recovering=false){window.CE3D?.dispose();window.CEHome.reset();home34=null;passwordMode=null;passwordStatus=null;session=s;state=null;base=null;city=null;globalEconomy=null;adminState=null;society=null;vietnam=null;academic=null;release29=null;tab='dashboard';selectedRegion=null;selectedZone='all';regionSearch='';pending=null;show('retry',false);show('auth',!s);show('passwordPanel',false);show('game',false);show('mobileNav',false);show('join',false);$('account').replaceChildren();if(!s)return;let b=document.createElement('button');b.textContent='Đăng xuất';b.onclick=async()=>{await sb.auth.signOut();await authChanged(null)};let pw=document.createElement('button');pw.textContent='Mật khẩu';pw.onclick=()=>openPassword().catch(e=>notice(e.message,true));const reset=document.createElement('button');reset.textContent='Đặt lại qua email';reset.onclick=()=>requestPasswordReset(s.user.email);$('account').append(s.user.email||'Đã đăng nhập',' ',pw,reset,b);try{pending=JSON.parse(localStorage.getItem(pk()))}catch{}show('retry',!!pending);
+if(recovering)showPassword('recovery');
+const gameRefresh=refresh();
+const setup=async()=>{
+ if(recovering)return;
+ await getPasswordStatus(s.user.id);
+ if(session?.user.id!==s.user.id)return;
+ pw.textContent=passwordStatus?'Đổi mật khẩu':'Tạo mật khẩu';
+ if(passwordStatus===false)showPassword('setup');
+};
+await Promise.all([gameRefresh,setup()]);}
 async function refresh(){if(!session)return;let uid=session.user.id;let [{data,error},{data:core,error:coreError},{data:municipal,error:cityError},{data:globalData,error:globalError},{data:adminData},{data:socData,error:socError},{data:vnData,error:vnError},{data:acData,error:acError},{data:r29,error:e29},{data:homeData}]=await Promise.all([sb.rpc('ce24_social_state'),sb.rpc('ce23_state'),sb.rpc('ce25_state'),sb.rpc('ce26_state'),sb.rpc('ce26_admin_status'),sb.rpc('ce27_state'),sb.rpc('ce28_state'),sb.rpc('ce281_academic_state'),sb.rpc('ce29_state'),sb.rpc('ce34_home_state')]);if(uid!==session?.user?.id)return;if(error)throw Error('Không tải được Social Life. Kiểm tra migration V2.3 và 04_social.sql: '+error.message);if(coreError)throw Error(coreError.message);if(cityError)throw Error(cityError.message);if(globalError)throw Error(globalError.message);state=data;base=core;city=municipal;if(socError)throw Error(socError.message);globalEconomy=globalData;adminState=adminData;society=socData;if(vnError)throw Error(vnError.message);vietnam=vnData;if(acError)throw Error(acError.message);academic=acData;if(e29)throw Error(e29.message);release29=r29;home34=homeData;if(!selectedRegion)selectedRegion=vietnam.city;render()}
 async function action(a,p={},retry=false){if(!session||busy)return;if(pending&&!retry){notice('Hãy thử lại giao dịch chưa rõ kết quả trước.',true);return}busy=true;let req=retry?pending:{p_request:crypto.randomUUID(),p_action:a,p_payload:p};if(!req){busy=false;return}let uid=session.user.id;save(req);try{let {error}=await sb.rpc('ce23_action',req);if(uid!==session?.user?.id)return;if(error){if(/^(P0001|22|23|42)/.test(error.code||''))save(null);notice(error.message,true);return}save(null);if(a==='sl_home_position'||req.p_action==='sl_home_position')window.CEHome.clearDraft();notice('Máy chủ đã xác nhận giao dịch.');await refresh()}catch(e){notice('Không thể xác nhận kết quả: '+e.message+(pending?' · Thử lại cùng mã.':''),true)}finally{busy=false}}
 const btn=(label,a,p={},off=false)=>'<button type="button" data-act="'+esc(a)+'" data-p="'+esc(JSON.stringify(p))+'" '+(off?'disabled':'')+'>'+esc(label)+'</button>', card=(t,b)=>'<article><h2>'+esc(t)+'</h2>'+b+'</article>', row=(a,b)=>'<div class="row"><span>'+a+'</span><span>'+b+'</span></div>', list=(a,f)=>a?.length?a.map(f).join(''):'<p>Chưa có dữ liệu.</p>', passed=t=>Date.parse(t)<=Date.parse(state.server_time);
@@ -105,11 +115,102 @@ h=card('Học viện xác thực','<p>Chứng chỉ cấp 1–10: 5 câu, đạt
 }
 if(tab==='services'){let available=state.skills.filter(x=>x.level>=1);h=card('Mở dịch vụ chuyên môn','<p>Cần chứng chỉ cấp 1 đã xác thực. Giá CE$5–50. Dịch vụ là tác vụ mô phỏng, không phải tư vấn thật.</p>'+(available.length?'<form data-action="sl_service_list"><label>Chuyên ngành<select name="track">'+available.map(x=>'<option value="'+esc(x.track)+'">'+esc(tracks[x.track])+'</option>').join('')+'</select></label><label>Giá (cent, 100 cent = CE$1)<input name="price" type="number" min="500" max="5000" step="1" value="1000" required></label><button>Đăng / cập nhật</button></form>':'<p>Thi chứng chỉ tại Học viện.</p>'))+card('Chợ dịch vụ',list(state.services,s=>row(esc(tracks[s.track])+' · '+esc(s.name)+' · '+cash(s.price)+(s.active?'':' · Tạm dừng'),s.provider===state.uid?btn('Tạm dừng','sl_service_pause',{service:s.id},!s.active):btn('Đặt dịch vụ','sl_order',{service:s.id,price:s.price},!s.active))))+card('Đơn của bạn',list(state.orders,o=>{let buyer=o.buyer===state.uid,provider=o.provider===state.uid;let b='';if(o.status==='pending'){if(provider)b+=btn('Bàn giao','sl_deliver',{order:o.id},!passed(o.ready)||passed(o.deadline));if(provider||buyer&&passed(o.deadline))b+=btn('Hoàn tiền','sl_refund',{order:o.id})}if(o.status==='delivered')b+=btn('Thanh toán','sl_settle',{order:o.id},!buyer&&!(provider&&Date.parse(o.delivered)+1200000<=Date.parse(state.server_time)));return row(esc(tracks[o.track])+' · '+esc(buyer?o.provider_name:o.buyer_name)+' · '+cash(o.price)+'<br><small>'+esc({pending:'Đang thực hiện',delivered:'Đã bàn giao',paid:'Đã thanh toán',refunded:'Đã hoàn tiền'}[o.status])+' · hạn '+esc(new Date(o.deadline).toLocaleString('vi-VN'))+'</small>',b)}));}
 $('content').innerHTML=h;window.CE3D?.mount($('content'));if(tab==='home')window.CEHome.mount($('content'),state,home34,btn,action,render);if(tab==='world'&&$('vn-search'))$('vn-search').oninput=e=>{regionSearch=e.target.value;let start=e.target.selectionStart;render();let field=$('vn-search');field?.focus();field?.setSelectionRange(start,start)};if(tab==='ranking'&&$('rankMode'))$('rankMode').onchange=e=>{rankMode=e.target.value;render()};if(tab==='archive')bindArchive();if(tab==='library'&&$('libraryTrack'))$('libraryTrack').onchange=e=>{libraryTrack=e.target.value;render()}}
-let recoveryMode=false;
-function openPassword(recovery){if(!session)return;recoveryMode=recovery;$('passwordForm').reset();$('passwordTitle').textContent=recovery?'Khôi phục mật khẩu':release29?.has_password?'Đổi mật khẩu':'Đặt mật khẩu';show('passwordPanel',true);$('passwordPanel').scrollIntoView({block:'start'});}
-$('passwordCancel').onclick=()=>{if(recoveryMode){sb.auth.signOut().then(()=>authChanged(null));history.replaceState(null,'',location.pathname)}show('passwordPanel',false)};
-$('forgotPassword').onclick=async()=>{try{const email=$('login').elements.email.value.trim();if(!email)throw Error('Nhập email tài khoản.');const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/?reset=1'});if(error)throw error;notice('Nếu tài khoản hợp lệ, hãy kiểm tra email khôi phục.')}catch(e){notice(e.message,true)}};
-$('passwordForm').onsubmit=async e=>{e.preventDefault();const f=e.target,p=f.elements.newPassword.value,c=f.elements.confirmPassword.value,old=f.elements.currentPassword.value,nonce=f.elements.nonce.value.trim();const b=f.querySelector('button[type=submit]');b.disabled=true;try{if(!session)throw Error('Hãy đăng nhập lại.');if(p.length<12||new TextEncoder().encode(p).length>72||p!==c)throw Error('Mật khẩu cần ít nhất 12 ký tự, tối đa 72 byte UTF-8 và khớp xác nhận.');if(!recoveryMode&&release29?.has_password!==false){if(!old)throw Error('Nhập mật khẩu hiện tại.');const {error}=await sb.auth.signInWithPassword({email:session.user.email,password:old});if(error)throw Error('Không xác thực được mật khẩu hiện tại.')}const {error}=await sb.auth.updateUser({password:p,...(nonce?{nonce}:{})});if(error){if(error.code==='reauthentication_needed'){const x=await sb.auth.reauthenticate();if(x.error)throw x.error;throw Error('Đã yêu cầu mã xác thực. Kiểm tra email rồi nhập mã và thử lại.')}throw error}f.reset();show('passwordPanel',false);history.replaceState(null,'',location.pathname);recoveryMode=false;notice('Đã lưu mật khẩu. Hãy đăng nhập lại.');await sb.auth.signOut({scope:'global'});await authChanged(null)}catch(err){notice(err.message,true)}finally{b.disabled=false}};
+let passwordMode=null,passwordStatus=null;
+async function getPasswordStatus(uid){
+ const {data,error}=await sb.rpc('ce29_state');
+ if(session?.user.id!==uid)return;
+ if(error||typeof data?.has_password!=='boolean')throw Error('Chưa kiểm tra được trạng thái mật khẩu. Hãy thử lại hoặc yêu cầu link đặt lại.');
+ passwordStatus=data.has_password;
+}
+function showPassword(mode){
+ passwordMode=mode;
+ const form=$('passwordForm');
+ form.reset();
+ const changing=mode==='change';
+ form.elements.currentPassword.disabled=!changing;
+ form.elements.currentPassword.required=changing;
+ show('currentPasswordRow',changing);
+ show('passwordNonceRow',false);
+ form.elements.nonce.disabled=true;
+ $('passwordTitle').textContent={setup:'Tạo mật khẩu lần đầu',change:'Đổi mật khẩu',recovery:'Đặt lại mật khẩu'}[mode];
+ $('passwordHint').textContent=mode==='setup'?'Tạo mật khẩu riêng để lần sau có thể đăng nhập bằng email và mật khẩu. Bạn cũng có thể chọn Để sau.':'Mật khẩu mới cần ít nhất 12 ký tự.';
+ $('passwordCancel').textContent=mode==='setup'?'Để sau':'Hủy';
+ show('passwordPanel',true);
+ $('passwordPanel').scrollIntoView({block:'start'});
+}
+async function openPassword(){
+ if(!session)return;
+ if(passwordMode==='recovery'){showPassword('recovery');return}
+ const uid=session.user.id;
+ await getPasswordStatus(uid);
+ if(session?.user.id===uid)showPassword(passwordStatus?'change':'setup');
+}
+$('passwordCancel').onclick=async()=>{
+ if(passwordMode==='recovery'){
+  const {error}=await sb.auth.signOut({scope:'local'});
+  if(error){notice(error.message,true);return}
+  await authChanged(null);
+  history.replaceState(null,'',location.pathname);
+ }
+ show('passwordPanel',false);
+ passwordMode=null;
+};
+async function requestPasswordReset(email){
+ try{
+  if(!email)throw Error('Nhập email tài khoản.');
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/?reset=1'});
+  if(error)throw error;
+  notice('Nếu tài khoản hợp lệ, hãy mở email và bấm link đặt lại mật khẩu.');
+ }catch(error){notice(error.message,true)}
+}
+$('forgotPassword').onclick=()=>requestPasswordReset($('login').elements.email.value.trim());
+$('passwordForm').onsubmit=async e=>{
+ e.preventDefault();
+ const form=e.target,{newPassword,confirmPassword,currentPassword,nonce}=form.elements;
+ const password=newPassword.value, code=nonce.disabled?'':nonce.value.trim();
+ const button=form.querySelector('button[type=submit]');
+ const mode=passwordMode,uid=session?.user.id;
+ button.disabled=true;
+ try{
+  if(!uid||!mode)throw Error('Hãy đăng nhập lại.');
+  if(password.length<12||new TextEncoder().encode(password).length>72||password!==confirmPassword.value)
+   throw Error('Mật khẩu cần ít nhất 12 ký tự, tối đa 72 byte UTF-8 và khớp xác nhận.');
+  if(mode==='change'){
+   const {error}=await sb.auth.signInWithPassword({email:session.user.email,password:currentPassword.value});
+   if(error)throw Error('Mật khẩu hiện tại chưa đúng. Bạn có thể yêu cầu link đặt lại qua email.');
+  }else if(mode==='setup'){
+   await getPasswordStatus(uid);
+   if(passwordStatus)throw Error('Tài khoản đã có mật khẩu. Mở lại mục Mật khẩu để đổi hoặc yêu cầu link đặt lại.');
+  }
+  if(session?.user.id!==uid)return;
+  const {error}=await sb.auth.updateUser({password,...(code?{nonce:code}:{})});
+  if(error){
+   if(error.code==='reauthentication_needed'){
+    const result=await sb.auth.reauthenticate();
+    if(result.error)throw result.error;
+    nonce.disabled=false;
+    show('passwordNonceRow',true);
+    nonce.focus();
+    throw Error('Đã yêu cầu mã xác thực. Kiểm tra email rồi nhập mã và thử lại.');
+   }
+   throw error;
+  }
+  form.reset();
+  show('passwordPanel',false);
+  history.replaceState(null,'',location.pathname);
+  passwordMode=null;
+  passwordStatus=true;
+  if(mode==='setup'){
+   $('account').querySelector('button').textContent='Đổi mật khẩu';
+   notice('Đã tạo mật khẩu. Lần sau bạn có thể đăng nhập bằng email và mật khẩu.');
+  }else{
+   const signedOut=await sb.auth.signOut({scope:'global'});
+   if(signedOut.error)throw Error('Đã lưu mật khẩu. '+signedOut.error.message);
+   await authChanged(null);
+   notice('Đã lưu mật khẩu. Hãy đăng nhập lại.');
+  }
+ }catch(error){notice(error.message,true)}finally{button.disabled=false}
+};
 const LEGACY_KEY='chrono_economy_v2_cycle_fog_v8';
 function localProfile(){let raw=localStorage.getItem(LEGACY_KEY);if(!raw)throw Error('Không có bản lưu cũ tại địa chỉ web này. Nếu dùng địa chỉ Cloudflare khác, hãy xuất JSON từ địa chỉ cũ.');return JSON.parse(raw)}
 function downloadProfile(p){let blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chrono-economy-legacy.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
