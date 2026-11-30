@@ -1,0 +1,9 @@
+.ce34-home { min-width: 0; }
+.ce34-stage { min-height: 9rem; display: grid; place-items: center; overflow: hidden; border-radius: 1rem; background: #182c3c; }
+.ce34-stage canvas { width: 100%; height: clamp(270px, 52vw, 570px); display: block; touch-action: none; }
+.ce34-stage p { padding: 1rem; }
+.ce34-home-tools, .ce34-pad { display: flex; flex-wrap: wrap; gap: .35rem; }
+.ce34-pad { justify-content: center; margin-top: .5rem; }
+.ce34-pad button { min-width: 44px; min-height: 44px; touch-action: none; }
+.ce34-home-tools button[aria-pressed="true"] { background: #a7ebcc; color: #16332b; }
+.ce34-home [data-home-detail] { margin-top: .75rem; padding: .5rem; border-top: 1px solid #385567; }

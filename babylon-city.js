@@ -54,5 +54,5 @@ try{const B=await load();if(token!==generation||!host.isConnected)return;if(!B.E
 }catch(e){const active=token===generation&&host.isConnected;if(current&&current.engine===engine)dispose();else{cityAvatar?.dispose();scene?.dispose();engine?.dispose()}if(active){canvas.hidden=true;fallback.hidden=false;caption.textContent='2.5D dự phòng · '+e.message}}}
 function toggle(){preferred=!preferred;try{localStorage.setItem('ce31.3d',preferred?'on':'off')}catch{}}
 function reset(){current?.reset()}
-return {markup,mount,dispose,toggle,reset,build,setClock,setQuality,walk:()=>current?.avatar.toggle(),enter:()=>current?.avatar.enter()};
+return {markup,mount,dispose,toggle,reset,build,load,setClock,setQuality,walk:()=>current?.avatar.toggle(),enter:()=>current?.avatar.enter()};
 })();
