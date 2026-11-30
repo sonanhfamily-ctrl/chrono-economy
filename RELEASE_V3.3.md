@@ -1,0 +1,5 @@
+# V3.3 Character & Life
+
+Frontend-only upgrade to V3.2. Hanoi Babylon city has a controllable articulated low-poly player, camera-relative WASD/arrows, touch direction pad, E/proximity building interaction, approximate lot collision and map bounds, four locally saved shirt colors. Movement and appearance are local, not multiplayer positions or server progression. NPCs remain decorative; square opens existing social module. Home module shows a 2D room schematic derived from authoritative owned home and installed furniture; existing server actions handle rest, home activity, upgrades and installation. No new financial actions or database migrations. Other regions retain SVG. Existing 2.5D fallback preserved.
+
+12 mock-engine and integration checks passed, covering avatar construction, blocked/free positions, keyboard mode, cleanup, owned furniture filtering, controls and script wiring. Real WebGL, touch device and Cloudflare deployment not independently verified. Movement position resets on scene rebuild. This is not a fully navigable interior or synchronized multiplayer avatar.
