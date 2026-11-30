@@ -4,7 +4,7 @@ create schema game_legacy_archive;
 revoke all on schema game_legacy_archive from public,anon,authenticated;
 -- Preserve exact rows before retiring legacy writes. No table is dropped.
 do $$declare t record; begin for t in select tablename from pg_tables where schemaname='public' and tablename in ('players','bank_accounts','causal_events','employment_contracts','exam_attempts','ledger_transactions','macro_world_state','market_assets','market_prices','player_portfolios','player_skills','players_leaderboard','work_shifts','workplaces') loop
- execute format('create table game_legacy_archive.%I as table public.%I',t.tablename);
+ execute format('create table game_legacy_archive.%I as table public.%I',t.tablename,t.tablename);
  execute format('alter table game_legacy_archive.%I enable row level security',t.tablename);
  execute format('revoke insert,update,delete,truncate on public.%I from public,anon,authenticated',t.tablename);
  end loop; end$$;
