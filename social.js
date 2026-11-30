@@ -5,7 +5,46 @@ const notice=(s,error=false)=>{$('notice').textContent=s;$('notice').className=e
 function valid(c){try{let u=new URL(c.url);if(u.protocol!=='https:'||u.pathname!=='/'||u.search||u.hash||u.username||u.password)return false;if(c.key.startsWith('sb_publishable_'))return true;return JSON.parse(atob(c.key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'}catch{return false}}
 const pk=()=> 'ce24.pending.'+config.url+'.'+session.user.id;
 function save(v){pending=v;try{v?localStorage.setItem(pk(),JSON.stringify(v)):localStorage.removeItem(pk())}catch{}show('retry',!!v)}
-async function connect(c){if(!valid(c))throw Error('URL/key không hợp lệ.');config={url:new URL(c.url).origin,key:c.key};localStorage.setItem('chrono_economy_supabase_cfg_v1',JSON.stringify(config));sb=window.supabase.createClient(config.url,config.key);show('config',false);let initial=true,recovered=false;sb.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY')recovered=true;if(initial)return;setTimeout(async()=>{try{if(s?.user?.id!==session?.user?.id)await authChanged(s,event==='PASSWORD_RECOVERY');else if(event==='PASSWORD_RECOVERY'&&s)showPassword('recovery')}catch(e){notice(e.message,true)}},0)});let {data,error}=await sb.auth.getSession();if(error)throw error;try{await authChanged(data.session,recovered)}finally{initial=false;if(recovered&&session&&passwordMode!=='recovery')showPassword('recovery')}}
+async function connect(c){
+ if(!valid(c))throw Error('URL/key không hợp lệ.');
+ config={url:new URL(c.url).origin,key:c.key};
+ localStorage.setItem('chrono_economy_supabase_cfg_v1',JSON.stringify(config));
+ const callback=new URL(location.href);
+ const fragment=new URLSearchParams(callback.hash.slice(1));
+ const recoveryToken=fragment.get('type')==='recovery'?fragment.get('access_token'):null;
+ const callbackError=fragment.get('error_code')||callback.searchParams.get('error_code');
+ const resetRequested=callback.searchParams.get('reset')==='1'||fragment.get('type')==='recovery';
+ sb=window.supabase.createClient(config.url,config.key);
+ show('config',false);
+ let initial=true,recovered=false;
+ sb.auth.onAuthStateChange((event,s)=>{
+  if(event==='PASSWORD_RECOVERY')recovered=true;
+  if(initial)return;
+  setTimeout(async()=>{
+   try{
+    if(s?.user?.id!==session?.user?.id)await authChanged(s,event==='PASSWORD_RECOVERY');
+    else if(event==='PASSWORD_RECOVERY'&&s)showPassword('recovery');
+   }catch(error){notice(error.message,true)}
+  },0);
+ });
+ try{
+  const {data,error}=await sb.auth.getSession();
+  if(error)throw error;
+  const current=data.session;
+  const fromRecoveryLink=!!recoveryToken&&current?.access_token===recoveryToken;
+  const recovery=!!current&&!callbackError&&(recovered||fromRecoveryLink);
+  await authChanged(current,recovery);
+  if(!recovery&&(callbackError||resetRequested)){
+   notice(callbackError==='otp_expired'
+    ? 'Link trong email đã hết hạn hoặc đã được mở. Hãy yêu cầu link đặt lại mới.'
+    : 'Trang chưa nhận được phiên đặt lại mật khẩu. Hãy bấm Đặt lại qua email hoặc Quên mật khẩu để gửi link mới.',true);
+   history.replaceState(null,'',callback.pathname);
+  }
+ }finally{
+  initial=false;
+  if(recovered&&session&&!callbackError&&passwordMode!=='recovery')showPassword('recovery');
+ }
+}
 async function authChanged(s,recovering=false){window.CE3D?.dispose();window.CEHome.reset();home34=null;passwordMode=null;passwordStatus=null;session=s;state=null;base=null;city=null;globalEconomy=null;adminState=null;society=null;vietnam=null;academic=null;release29=null;tab='dashboard';selectedRegion=null;selectedZone='all';regionSearch='';pending=null;show('retry',false);show('auth',!s);show('passwordPanel',false);show('game',false);show('mobileNav',false);show('join',false);$('account').replaceChildren();if(!s)return;let b=document.createElement('button');b.textContent='Đăng xuất';b.onclick=async()=>{await sb.auth.signOut();await authChanged(null)};let pw=document.createElement('button');pw.textContent='Mật khẩu';pw.onclick=()=>openPassword().catch(e=>notice(e.message,true));const reset=document.createElement('button');reset.textContent='Đặt lại qua email';reset.onclick=()=>requestPasswordReset(s.user.email);$('account').append(s.user.email||'Đã đăng nhập',' ',pw,reset,b);try{pending=JSON.parse(localStorage.getItem(pk()))}catch{}show('retry',!!pending);
 if(recovering)showPassword('recovery');
 const gameRefresh=refresh();
@@ -158,7 +197,7 @@ $('passwordCancel').onclick=async()=>{
 async function requestPasswordReset(email){
  try{
   if(!email)throw Error('Nhập email tài khoản.');
-  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/?reset=1'});
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});
   if(error)throw error;
   notice('Nếu tài khoản hợp lệ, hãy mở email và bấm link đặt lại mật khẩu.');
  }catch(error){notice(error.message,true)}
