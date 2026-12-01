@@ -93,16 +93,22 @@ export function mines(ui){
   draw();
 }
 
+const sudokuDigits=[1,2,3,4,5,6,7,8,9];
+
+export function sudokuConflict(board,cell,n){
+  const row=Math.floor(cell/9),col=cell%9;
+  for(let k=0;k<9;k++){
+    const across=row*9+k,down=k*9+col;
+    const block=(Math.floor(row/3)*3+Math.floor(k/3))*9+Math.floor(col/3)*3+k%3;
+    if((across!==cell&&board[across]===n)||(down!==cell&&board[down]===n)||(block!==cell&&board[block]===n))return true;
+  }
+  return false;
+}
+
 export function countSudoku(board,limit=2){
   const cell=board.indexOf(0);
   if(cell<0)return 1;
-  const row=Math.floor(cell/9),col=cell%9;
-  const allowed=Array.from({length:9},(_,i)=>i+1).filter(n=>{
-    for(let k=0;k<9;k++){
-      if(board[row*9+k]===n||board[k*9+col]===n||board[(Math.floor(row/3)*3+Math.floor(k/3))*9+Math.floor(col/3)*3+k%3]===n)return false;
-    }
-    return true;
-  });
+  const allowed=sudokuDigits.filter(n=>!sudokuConflict(board,cell,n));
   let total=0;
   for(const n of allowed){
     board[cell]=n;
@@ -118,7 +124,7 @@ export function sudoku(ui){
     for(let i=list.length-1;i>0;i--){const j=ui.random(i+1);[list[i],list[j]]=[list[j],list[i]]}
     return list;
   };
-  const values=shuffle([1,2,3,4,5,6,7,8,9]);
+  const values=shuffle(sudokuDigits.slice());
   const perm=()=>shuffle([0,1,2]).flatMap(b=>shuffle([0,1,2]).map(i=>3*b+i));
   const rows=perm(),cols=perm();
   const solved=rows.flatMap(r=>cols.map(c=>values[(r*3+Math.floor(r/3)+c)%9]));
@@ -129,24 +135,34 @@ export function sudoku(ui){
     if(countSudoku(entries)!==1)entries[i]=solved[i];
     else if(++removed===38)break;
   }
-  const fixed=entries.map(Boolean), notes=entries.map(()=>new Set());
+  sudokuBoard(ui,{
+    givens:entries,
+    incorrect:(n,i)=>n!==solved[i],
+    summary:board=>({message:board.every((n,i)=>n===solved[i])?'Bạn đã giải xong!':null})
+  });
+}
+
+export function sudokuBoard(ui,{givens,entries=givens.slice(),incorrect,summary,onEdit=()=>{}}){
+  const fixed=givens.map(Boolean),notes=entries.map(()=>new Set());
   let selected=-1,pencil=false;
   function enter(n){
-    if(selected<0||fixed[selected])return;
+    if(selected<0||fixed[selected]||summary(entries).locked)return;
     if(!n){entries[selected]=0;notes[selected].clear()}
     else if(pencil){if(entries[selected])return;if(notes[selected].has(n))notes[selected].delete(n);else notes[selected].add(n)}
     else{entries[selected]=n;notes[selected].clear()}
-    draw();
+    onEdit(entries);draw();
   }
   function draw(){
-    const done=entries.every((n,i)=>n===solved[i]);
-    ui.status(done?'Bạn đã giải xong!':entries.filter(Boolean).length+'/81 ô đã điền');
-    ui.board(9,entries.map((n,i)=>({text:n||[...notes[i]].sort().join(' '),label:n||'Ô trống',
-      className:['sudoku',fixed[i]?'fixed':n?'entered':'notes',n&&!fixed[i]&&n!==solved[i]?'wrong':'',selected===i?'selected':'',i%9===2||i%9===5?'cut-right':'',Math.floor(i/9)===2||Math.floor(i/9)===5?'cut-bottom':''].join(' ')})),i=>{selected=i;draw()});
-    ui.controls([...values.slice().sort().map(n=>[String(n),()=>enter(n)]),['Xóa ô',()=>enter(0)],[pencil?'Ghi chú · Bật':'Ghi chú',()=>{pencil=!pencil;draw()}]]);
+    const {message,locked=false,actions=[]}=summary(entries);
+    ui.status(message??entries.filter(Boolean).length+'/81 ô đã điền');
+    ui.board(9,entries.map((n,i)=>({text:n||[...notes[i]].sort().join(' '),label:'Hàng '+(Math.floor(i/9)+1)+', cột '+(i%9+1)+(n?' · '+n:' · Trống'),
+      className:['sudoku',fixed[i]?'fixed':n?'entered':'notes',n&&!fixed[i]&&incorrect(n,i,entries)?'wrong':'',selected===i?'selected':'',i%9===2||i%9===5?'cut-right':'',Math.floor(i/9)===2||Math.floor(i/9)===5?'cut-bottom':''].join(' ')})),locked?null:i=>{selected=i;draw()});
+    ui.controls([...(locked?[]:[...sudokuDigits.map(n=>[String(n),()=>enter(n)]),['Xóa ô',()=>enter(0)],
+      [pencil?'Ghi chú · Bật':'Ghi chú',()=>{pencil=!pencil;draw()}]]),...actions]);
   }
   ui.keys(key=>{if(/^[1-9]$/.test(key)){enter(Number(key));return true}if(['Backspace','Delete','0'].includes(key)){enter(0);return true}return false});
   draw();
+  return draw;
 }
 
 const routes=[

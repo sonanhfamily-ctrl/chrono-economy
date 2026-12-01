@@ -6,6 +6,15 @@ const notice=(s,error=false)=>{$('notice').textContent=s;$('notice').className=e
 function valid(c){try{let u=new URL(c.url);if(u.protocol!=='https:'||u.pathname!=='/'||u.search||u.hash||u.username||u.password)return false;if(c.key.startsWith('sb_publishable_'))return true;return JSON.parse(atob(c.key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'}catch{return false}}
 const pk=()=> 'ce24.pending.'+config.url+'.'+session.user.id;
 function save(v){pending=v;try{v?localStorage.setItem(pk(),JSON.stringify(v)):localStorage.removeItem(pk())}catch{}show('retry',!!v)}
+function arcadeRoute(game){
+ if(!session||!config)return null;
+ const key='chrono.arcade.active.'+config.url+'.'+session.user.id;
+ try{
+  if(game===undefined)return sessionStorage.getItem(key);
+  if(game)sessionStorage.setItem(key,game);else sessionStorage.removeItem(key);
+ }catch{}
+ return null;
+}
 async function connect(c){
  if(!valid(c))throw Error('URL/key không hợp lệ.');
  config={url:new URL(c.url).origin,key:c.key};
@@ -46,7 +55,7 @@ async function connect(c){
   if(recovered&&session&&!callbackError&&passwordMode!=='recovery')showPassword('recovery');
  }
 }
-async function authChanged(s,recovering=false){window.CE3D?.dispose();window.CEHome.reset();stopArcade?.();home34=null;career36=null;city39=null;cityStop=null;passwordMode=null;passwordStatus=null;session=s;state=null;base=null;city=null;globalEconomy=null;adminState=null;society=null;vietnam=null;academic=null;release29=null;tab='dashboard';selectedRegion=null;selectedZone='all';regionSearch='';pending=null;show('retry',false);show('auth',!s);show('passwordPanel',false);show('game',false);show('mobileNav',false);show('join',false);$('account').replaceChildren();if(!s)return;let b=document.createElement('button');b.textContent='Đăng xuất';b.onclick=async()=>{await sb.auth.signOut();await authChanged(null)};let pw=document.createElement('button');pw.textContent='Mật khẩu';pw.onclick=()=>openPassword().catch(e=>notice(e.message,true));const reset=document.createElement('button');reset.textContent='Đặt lại qua email';reset.onclick=()=>requestPasswordReset(s.user.email);$('account').append(s.user.email||'Đã đăng nhập',' ',pw,reset,b);try{pending=JSON.parse(localStorage.getItem(pk()))}catch{}show('retry',!!pending);
+async function authChanged(s,recovering=false){window.CE3D?.dispose();window.CEHome.reset();stopArcade?.();home34=null;career36=null;city39=null;cityStop=null;passwordMode=null;passwordStatus=null;session=s;state=null;base=null;city=null;globalEconomy=null;adminState=null;society=null;vietnam=null;academic=null;release29=null;tab=!recovering&&arcadeRoute()?'arcade':'dashboard';selectedRegion=null;selectedZone='all';regionSearch='';pending=null;show('retry',false);show('auth',!s);show('passwordPanel',false);show('game',false);show('mobileNav',false);show('join',false);$('account').replaceChildren();if(!s)return;let b=document.createElement('button');b.textContent='Đăng xuất';b.onclick=async()=>{await sb.auth.signOut();await authChanged(null)};let pw=document.createElement('button');pw.textContent='Mật khẩu';pw.onclick=()=>openPassword().catch(e=>notice(e.message,true));const reset=document.createElement('button');reset.textContent='Đặt lại qua email';reset.onclick=()=>requestPasswordReset(s.user.email);$('account').append(s.user.email||'Đã đăng nhập',' ',pw,reset,b);try{pending=JSON.parse(localStorage.getItem(pk()))}catch{}show('retry',!!pending);
 if(recovering)showPassword('recovery');
 const gameRefresh=refresh();
 const setup=async()=>{
@@ -57,7 +66,7 @@ const setup=async()=>{
  if(passwordStatus===false)showPassword('setup');
 };
 await Promise.all([gameRefresh,setup()]);}
-async function refresh(){if(!session)return;let uid=session.user.id;let [{data,error},{data:core,error:coreError},{data:municipal,error:cityError},{data:globalData,error:globalError},{data:adminData},{data:socData,error:socError},{data:vnData,error:vnError},{data:acData,error:acError},{data:r29,error:e29},{data:homeData},{data:careerData},{data:cityLifeData}]=await Promise.all([sb.rpc('ce24_social_state'),sb.rpc('ce23_state'),sb.rpc('ce25_state'),sb.rpc('ce26_state'),sb.rpc('ce26_admin_status'),sb.rpc('ce27_state'),sb.rpc('ce28_state'),sb.rpc('ce281_academic_state'),sb.rpc('ce29_state'),sb.rpc('ce34_home_state'),sb.rpc('ce36_career_state'),sb.rpc('ce39_city_life_state')]);if(uid!==session?.user?.id)return;if(error)throw Error('Không tải được Social Life. Kiểm tra migration V2.3 và 04_social.sql: '+error.message);if(coreError)throw Error(coreError.message);if(cityError)throw Error(cityError.message);if(globalError)throw Error(globalError.message);state=data;base=core;city=municipal;if(socError)throw Error(socError.message);globalEconomy=globalData;adminState=adminData;society=socData;if(vnError)throw Error(vnError.message);vietnam=vnData;if(acError)throw Error(acError.message);academic=acData;if(e29)throw Error(e29.message);release29=r29;home34=homeData;career36=careerData;city39=cityLifeData;if(!selectedRegion)selectedRegion=vietnam.city;render()}
+async function refresh(){if(!session)return;let uid=session.user.id;let [{data,error},{data:core,error:coreError},{data:municipal,error:cityError},{data:globalData,error:globalError},{data:adminData},{data:socData,error:socError},{data:vnData,error:vnError},{data:acData,error:acError},{data:r29,error:e29},{data:homeData},{data:careerData},{data:cityLifeData}]=await Promise.all([sb.rpc('ce24_social_state'),sb.rpc('ce23_state'),sb.rpc('ce25_state'),sb.rpc('ce26_state'),sb.rpc('ce26_admin_status'),sb.rpc('ce27_state'),sb.rpc('ce28_state'),sb.rpc('ce281_academic_state'),sb.rpc('ce29_state'),sb.rpc('ce34_home_state'),sb.rpc('ce36_career_state'),sb.rpc('ce39_city_life_state')]);if(uid!==session?.user?.id)return;if(error)throw Error('Không tải được Social Life. Kiểm tra migration V2.3 và 04_social.sql: '+error.message);if(coreError)throw Error(coreError.message);if(cityError)throw Error(cityError.message);if(globalError)throw Error(globalError.message);state=data;base=core;city=municipal;if(socError)throw Error(socError.message);globalEconomy=globalData;adminState=adminData;society={...socData,citizens:socData?.citizens??[],scenarios:socData?.scenarios??[]};if(vnError)throw Error(vnError.message);vietnam=vnData;if(acError)throw Error(acError.message);academic=acData;if(e29)throw Error(e29.message);release29=r29;home34=homeData;career36=careerData;city39=cityLifeData;if(!selectedRegion)selectedRegion=vietnam.city;render()}
 async function action(a,p={},retry=false){if(!session||busy)return;if(pending&&!retry){notice('Hãy thử lại giao dịch chưa rõ kết quả trước.',true);return}busy=true;let req=retry?pending:{p_request:crypto.randomUUID(),p_action:a,p_payload:p};if(!req){busy=false;return}let uid=session.user.id;save(req);try{let {data:result,error}=await sb.rpc('ce23_action',req);if(uid!==session?.user?.id)return;if(error){if(/^(P0001|22|23|42)/.test(error.code||''))save(null);notice(error.message,true);return}save(null);if(req.p_action==='city_life_quest')cityStop=null;if(a==='sl_home_position'||req.p_action==='sl_home_position')window.CEHome.clearDraft();notice(req.p_action==='career_task'?'Hoàn thành công việc. Đã nhận '+cash(result?.paid)+'.':'Máy chủ đã xác nhận giao dịch.');await refresh()}catch(e){notice('Không thể xác nhận kết quả: '+e.message+(pending?' · Thử lại cùng mã.':''),true)}finally{busy=false}}
 const btn=(label,a,p={},off=false)=>'<button type="button" data-act="'+esc(a)+'" data-p="'+esc(JSON.stringify(p))+'" '+(off?'disabled':'')+'>'+esc(label)+'</button>', card=(t,b)=>'<article><h2>'+esc(t)+'</h2>'+b+'</article>', row=(a,b)=>'<div class="row"><span>'+a+'</span><span>'+b+'</span></div>', list=(a,f)=>a?.length?a.map(f).join(''):'<p>Chưa có dữ liệu.</p>', passed=t=>Date.parse(t)<=Date.parse(state.server_time);
 function careerPanel(){
@@ -82,7 +91,7 @@ function careerPanel(){
  return card('Việc làm chuyên môn','<p>Chứng chỉ Học viện mở nhiệm vụ theo ngành. Mỗi ngành trả thưởng một lần mỗi ngày game. Nếu chưa đạt, bạn có thể thử lại.</p>'+
   '<p>Thu nhập chuyên môn hôm nay <b>'+cash(earnings)+'</b></p><div class="grid">'+cards+'</div>');
 }
-function render(){stopArcade?.();stopArcade=null;document.body.classList.remove('ce32-focus');window.CE3D?.dispose();window.CEHome.dispose();show('join',!state.player);show('game',!!state.player);show('mobileNav',!!state.player);if(!state.player)return;window.CEVisual.setClock(state.server_time);window.CE3D?.setClock(state.server_time);$('mobileNav').innerHTML=[['dashboard','Trang chủ'],['world','Bản đồ'],['home','Nhà ở'],['economy','Kinh tế'],['academy','Học viện'],['ranking','Xếp hạng']].map(([k,v])=>'<button type="button" data-tab="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+window.CEUI.icon(k)+'<span>'+v+'</span></button>').join('');$('balance').textContent=state.player.name+' · '+cash(state.cash);$('clock').textContent='Ngày game '+(state.game_day+1)+' · Mùa '+(['Xuân','Hạ','Thu','Đông'][Number(base.season)-1]||'—')+' · '+new Date(state.server_time).toLocaleString('vi-VN');$('tabs').innerHTML=window.CEUI.nav(tab,adminState?.authorized);let h='',home=state.homes.find(x=>x.code===state.home),hh=state.household||{},installed=state.installed||[];
+function render(){stopArcade?.();stopArcade=null;if(tab!=='arcade')arcadeRoute(null);document.body.classList.remove('ce32-focus');window.CE3D?.dispose();window.CEHome.dispose();show('join',!state.player);show('game',!!state.player);show('mobileNav',!!state.player);if(!state.player)return;window.CEVisual.setClock(state.server_time);window.CE3D?.setClock(state.server_time);$('mobileNav').innerHTML=[['dashboard','Trang chủ'],['world','Bản đồ'],['home','Nhà ở'],['economy','Kinh tế'],['academy','Học viện'],['ranking','Xếp hạng']].map(([k,v])=>'<button type="button" data-tab="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+window.CEUI.icon(k)+'<span>'+v+'</span></button>').join('');$('balance').textContent=state.player.name+' · '+cash(state.cash);$('clock').textContent='Ngày game '+(state.game_day+1)+' · Mùa '+(['Xuân','Hạ','Thu','Đông'][Number(base.season)-1]||'—')+' · '+new Date(state.server_time).toLocaleString('vi-VN');$('tabs').innerHTML=window.CEUI.nav(tab,adminState?.authorized);let h='',home=state.homes.find(x=>x.code===state.home),hh=state.household||{},installed=state.installed||[];
 if(tab==='ranking'){
 const modes={wealth:'Tài sản tài chính ròng',education:'Tổng cấp chứng chỉ',reputation:'Uy tín',companies:'Số doanh nghiệp'};
 const rows=(release29.ranking.rows||[]).slice().sort((a,b)=>a[rankMode+'_rank']-b[rankMode+'_rank']);
@@ -182,44 +191,11 @@ if(tab==='services'){let available=state.skills.filter(x=>x.level>=1);h=card('M�
 $('content').innerHTML=h;
 if(tab==='ledger')window.CEFuture.setupLedger($('content').querySelector('.ce40-ledger'),base.ledger||[],state.player.name,cash);
 if(tab==='arcade'){
- const root=$('ce-arcade'),uid=session?.user.id;
- const requestIds=new Map();
- const online={
-  match:{
-   state:async code=>{
-    const {data,error}=await sb.rpc('ce38_match_state',{p_code:code});
-    if(error)throw error;
-    return data;
-   },
-   command:async payload=>{
-    if(session?.user.id!==uid)throw Error('Phiên đăng nhập đã đổi.');
-    const {data,error}=await sb.functions.invoke('arcade-match',{body:payload});
-    if(error){
-     let details;
-     try{details=await error.context?.json()}catch{}
-     throw Error(details?.error||'Không kết nối được máy chủ bàn chơi.');
-    }
-    return data;
-   }
-  },
-  state:async code=>{
-   const {data,error}=await sb.rpc('ce37_caro_state',{p_code:code});
-   if(error)throw error;
-   return data;
-  },
-  action:async (name,payload)=>{
-   if(session?.user.id!==uid)throw Error('Phiên đăng nhập đã đổi.');
-   const key=name+JSON.stringify(payload);
-   const request=requestIds.get(key)||crypto.randomUUID();
-   requestIds.set(key,request);
-   const {data,error}=await sb.rpc('ce23_action',{p_request:request,p_action:name,p_payload:payload});
-   if(!error||/^(P0001|22|23|42)/.test(error?.code||''))requestIds.delete(key);
-   if(error)throw error;
-   return data;
-  }
- };
- import('./arcade/index.mjs?v=3.14.0').then(module=>{
-  if(root.isConnected)stopArcade=module.mount(root,{storageKey:uid,online});
+ const root=$('ce-arcade'),uid=session?.user.id,client=sb,project=config;
+ Promise.all([import('./arcade/index.mjs?v=3.17.0'),import('./arcade/room-api.mjs')]).then(([module,{roomApi}])=>{
+  if(root.isConnected&&uid===session?.user.id)stopArcade=module.mount(root,{
+   storageKey:uid,scope:project.url,online:roomApi(client,project,uid),daily:client,season:client,initialGame:arcadeRoute(),onGame:arcadeRoute
+  });
  }).catch(()=>{root.textContent='Không tải được Khu Giải Trí. Hãy tải lại trang.'});
 }
 window.CE3D?.mount($('content'));if(tab==='home')window.CEHome.mount($('content'),state,home34,btn,action,render);if(tab==='world'&&$('vn-search'))$('vn-search').oninput=e=>{regionSearch=e.target.value;let start=e.target.selectionStart;render();let field=$('vn-search');field?.focus();field?.setSelectionRange(start,start)};if(tab==='ranking'&&$('rankMode'))$('rankMode').onchange=e=>{rankMode=e.target.value;render()};if(tab==='archive')bindArchive();if(tab==='library'&&$('libraryTrack'))$('libraryTrack').onchange=e=>{libraryTrack=e.target.value;render()}}
