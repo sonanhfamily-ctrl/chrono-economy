@@ -116,11 +116,32 @@ let elapsed=0;function light(night){scene.clearColor=night?new B.Color4(.035,.07
 let pointer=null;scene.onPointerObservable.add(info=>{if(info.type===B.PointerEventTypes.POINTERDOWN)pointer=[scene.pointerX,scene.pointerY];if(info.type===B.PointerEventTypes.POINTERUP&&pointer){const distance=Math.hypot(scene.pointerX-pointer[0],scene.pointerY-pointer[1]);pointer=null;if(distance<7){const pick=scene.pick(scene.pointerX,scene.pointerY,m=>!!m.metadata?.key);if(pick?.hit)choose(pick.pickedMesh.metadata.key)}}});
 function frame(dt,motion){if(motion)elapsed+=Math.min(dt,.05);transit.position.x=(elapsed*6+5)%68-34;for(const m of movers){const t=elapsed*.13+m.i*.17;if(m.kind==='car'){m.root.position=V(m.x+(m.i%2?.6:-.6),.3,((t%1)*68-34)*(m.i%2?1:-1));m.root.rotation.y=Math.PI/2*(m.i%2?1:-1)}else{const a=t*2*Math.PI;m.root.position=V(Math.cos(a)*5.7,.25,Math.sin(a)*5.7);m.root.rotation.y=-a}}}
 const avatar=window.CELife3D.attach(B,scene,camera,canvas,choose,box,cylinder,V,mat,data);
-function reset(){camera.alpha=-Math.PI/4;camera.beta=Math.PI/3.2;camera.radius=94;camera.setTarget(V(0,1,0))}
+function reset(){
+ const alpha=-Math.PI/4,beta=Math.PI/3.2,target=V(0,2,5);
+ const sin=Math.sin,cos=Math.cos;
+ const aspect=Math.max(.35,engine.getRenderWidth()/Math.max(1,engine.getRenderHeight()));
+ const vertical=Math.tan(camera.fov/2)*.87;
+ const horizontal=vertical*aspect;
+ const points=[[-38,-1,-38],[38,-1,-38],[-38,-1,49],[38,-1,49],
+  [-20,16,-19],[4,17,-13],[18,12,4],[-16,9,46],[38,5,44]];
+ let radius=0;
+ for(const [x,y,z] of points){
+  const dx=x-target.x,dy=y-target.y,dz=z-target.z;
+  const depth=dx*cos(alpha)*sin(beta)+dy*cos(beta)+dz*sin(alpha)*sin(beta);
+  const across=dx*sin(alpha)-dz*cos(alpha);
+  const up=-dx*cos(alpha)*cos(beta)+dy*sin(beta)-dz*sin(alpha)*cos(beta);
+  radius=Math.max(radius,depth+Math.max(Math.abs(across)/horizontal,Math.abs(up)/vertical));
+ }
+ camera.alpha=alpha;camera.beta=beta;
+ camera.setTarget(target);
+ camera.upperRadiusLimit=Math.max(155,radius*1.2);
+ camera.radius=radius;
+ camera.inertialRadiusOffset=camera.inertialAlphaOffset=camera.inertialBetaOffset=0;
+}
 return {scene,light,frame,reset,assets,avatar}
 }
 async function mount(root){const host=root.querySelector('.ce31-stage');if(!host||!preferred)return;const token=++generation;const canvas=host.querySelector('canvas'),caption=host.querySelector('.ce31-caption'),fallback=host.querySelector('.ce31-fallback');let engine,scene,cityAvatar;
-try{const B=await load();if(token!==generation||!host.isConnected)return;if(!B.Engine.isSupported())throw Error('WebGL không được hỗ trợ');canvas.hidden=false;engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});engine.setHardwareScalingLevel(quality==='low'?2:quality==='high'?1:Math.max(1,(window.devicePixelRatio||1)/1.5));const city=build(B,engine,canvas,host.dataset,key=>{host.querySelector('[data-world-tab="'+key+'"]')?.click()});scene=city.scene;cityAvatar=city.avatar;city.assets();const mode=localStorage.getItem('ce3.scene.mode')||'auto';const hour=serverHour;city.light(mode==='night'||mode==='auto'&&(hour<6||hour>=18));const motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;const observer=new ResizeObserver(()=>engine.resize());observer.observe(host);current={engine,scene,observer,reset:city.reset,avatar:city.avatar};fallback.hidden=true;caption.textContent='3D · Babylon.js';engine.resize();engine.runRenderLoop(()=>{if(!document.hidden){city.frame(engine.getDeltaTime()/1000,motion);city.avatar.frame(engine.getDeltaTime()/1000);scene.render()}});engine.onContextLostObservable.add(()=>{if(current?.engine===engine){dispose();canvas.hidden=true;fallback.hidden=false;caption.textContent='WebGL gián đoạn · đã chuyển 2.5D'}});
+try{const B=await load();if(token!==generation||!host.isConnected)return;if(!B.Engine.isSupported())throw Error('WebGL không được hỗ trợ');canvas.hidden=false;engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});engine.setHardwareScalingLevel(quality==='low'?2:quality==='high'?1:Math.max(1,(window.devicePixelRatio||1)/1.5));const city=build(B,engine,canvas,host.dataset,key=>{host.querySelector('[data-world-tab="'+key+'"]')?.click()});scene=city.scene;cityAvatar=city.avatar;city.assets();const mode=localStorage.getItem('ce3.scene.mode')||'auto';const hour=serverHour;city.light(mode==='night'||mode==='auto'&&(hour<6||hour>=18));const motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;const observer=new ResizeObserver(()=>engine.resize());observer.observe(host);current={engine,scene,observer,reset:city.reset,avatar:city.avatar};fallback.hidden=true;caption.textContent='3D · Babylon.js';engine.resize();city.reset();engine.runRenderLoop(()=>{if(!document.hidden){city.frame(engine.getDeltaTime()/1000,motion);city.avatar.frame(engine.getDeltaTime()/1000);scene.render()}});engine.onContextLostObservable.add(()=>{if(current?.engine===engine){dispose();canvas.hidden=true;fallback.hidden=false;caption.textContent='WebGL gián đoạn · đã chuyển 2.5D'}});
 }catch(e){const active=token===generation&&host.isConnected;if(current&&current.engine===engine)dispose();else{cityAvatar?.dispose();scene?.dispose();engine?.dispose()}if(active){canvas.hidden=true;fallback.hidden=false;caption.textContent='2.5D dự phòng · '+e.message}}}
 function toggle(){preferred=!preferred;try{localStorage.setItem('ce31.3d',preferred?'on':'off')}catch{}}
 function reset(){current?.reset()}
