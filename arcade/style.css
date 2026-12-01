@@ -21,3 +21,14 @@ button.ce37-cell:hover{background:#285362}
 .ce37-cell.cut-right{border-right:2px solid #9ab5bd}.ce37-cell.cut-bottom{border-bottom:2px solid #9ab5bd}
 .ce37-cell.number{background:#396573}.ce37-cell.tier2,.ce37-cell.tier3{background:#226d6b}.ce37-cell.tier4,.ce37-cell.tier5{background:#634784}.ce37-cell.tier6,.ce37-cell.tier7{background:#aa574d}.ce37-cell.tier8,.ce37-cell.tier9,.ce37-cell.tier10,.ce37-cell.tier11{background:#a57922;color:#fff9df}
 .ce37-cell.pipe0{background:#a43a58}.ce37-cell.pipe1{background:#246688}.ce37-cell.pipe2{background:#277054}.ce37-cell.pipe3{background:#865210}.ce37-cell.pipe4{background:#69409e}
+.ce38-hero{display:block;padding:clamp(1rem,4vw,2rem);border:1px solid #4b747d;border-radius:1rem;background:radial-gradient(ellipse at 95% 5%,#40677a,transparent 60%),linear-gradient(130deg,#153243,#1f4b44);color:#f0fdf9}
+.ce38-hero h2{font-size:clamp(1.8rem,5vw,3rem);margin:.2em 0}
+.ce38-hero p{margin:.35em 0}
+.ce38-section{margin:1.5rem 0 .6rem}
+.ce37-games button{display:flex;gap:.75rem;align-items:center;background:#183345;color:#f1fbff;border:1px solid #345466;border-radius:.8rem;min-height:76px}
+.ce37-games button:is(:hover,:focus-visible){background:#285064;border-color:#80e2c6}
+.ce38-symbol{display:grid;place-items:center;flex:0 0 2.5rem;aspect-ratio:1;border-radius:.55rem;background:#244e59;color:#adf1d3;font-size:1.35rem}
+.ce38-card-copy{min-width:0}.ce38-card-copy small{font-size:.8rem}
+.ce37-toolbar{border-bottom:1px solid #3a5864;margin-bottom:1rem}
+.ce37-board{box-shadow:0 4px 15px #07182055}
+.ce37-area{margin:1rem 0}.ce37-controls input{width:min(12rem,65vw)}

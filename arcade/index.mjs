@@ -26,16 +26,25 @@ export function mount(root,{storageKey='guest',online}={}){
   const stop=()=>{if(timer!==null){clearInterval(timer);timer=null}};
   const remote=['online','Cờ caro qua mã mời','2 tài khoản · Trực tuyến',
     'Tạo bàn rồi gửi mã cho bạn. Ván chơi hết theo luật bàn cờ tăng 8 Giải trí và 4 Xã hội, tối đa một lần mỗi ngày game.'];
+  const network=games.slice(1,6).map(([key,title,,help])=>['match:'+key,title,'Bàn trực tuyến · Mã mời',help]);
   function lobby(){
     revision++;stop();
-    root.replaceChildren(element('h2','Khu Giải Trí'),
-      element('p','Chọn một trò để chơi. Bàn cờ giao hữu dùng chung màn hình.'));
-    for(const [label,subset] of [['Bàn cờ',[...games.slice(0,6),...(online?[remote]:[])]],['Chơi một mình',games.slice(6)]]){
-      root.append(element('h3',label));
+    const hero=element('header','','ce38-hero');
+    hero.append(element('p','Chrono Economy'),element('h2','Khu Giải Trí'),element('p','Tạo bàn riêng mời bạn bè hoặc chọn một trò chơi nhanh.'));
+    root.replaceChildren(hero);
+    const sections=[...(online?[['Bàn trực tuyến',[remote,...network]]]:[]),
+      ['Giao hữu cùng thiết bị',games.slice(0,6)],['Chơi một mình',games.slice(6)]];
+    for(const [label,subset] of sections){
+      root.append(element('h3',label,'ce38-section'));
       const grid=element('div','','ce37-games');
       for(const game of subset){
-        const node=button(game[1],()=>open(game));
-        node.append(element('small',game[2]));
+        const node=button('',()=>open(game));
+        const key=game[0].replace('match:','');
+        const marks={online:'×',caro:'×',reversi:'◐',chess:'♞',xiangqi:'將',go:'●',race:'⚄',numberMerge:'2ⁿ',mines:'✹',sudoku:'▦',pipes:'⌁'};
+        const mark=element('span',marks[key],'ce38-symbol');mark.setAttribute('aria-hidden','true');
+        const words=element('span','','ce38-card-copy');
+        words.append(element('b',game[1]),element('small',game[2]));
+        node.append(mark,words);
         grid.append(node);
       }
       root.append(grid);
@@ -48,7 +57,7 @@ export function mount(root,{storageKey='guest',online}={}){
     const hero=element('div','','ce37-toolbar');
     const heading=element('h2',title);
     heading.tabIndex=-1;
-    hero.append(heading,button('Danh sách trò',lobby),...(key==='online'?[]:[button('Chơi lại',()=>open(game))]));
+    hero.append(heading,button('Danh sách trò',lobby),...(key==='online'||key.startsWith('match:')?[]:[button('Chơi lại',()=>open(game))]));
     const status=element('p','Đang tải…','ce37-status');
     status.setAttribute('role','status');
     const area=element('div','','ce37-area');
@@ -109,6 +118,11 @@ export function mount(root,{storageKey='guest',online}={}){
       }
     };
     try{
+      if(key.startsWith('match:')){
+        const remoteGame=await import('./match.mjs');
+        if(active())remoteGame.match(ui,online.match,key.slice(6));
+        return;
+      }
       if(key==='online'){
         const remoteGame=await import('./online.mjs');
         if(active())remoteGame.onlineCaro(ui,online);
