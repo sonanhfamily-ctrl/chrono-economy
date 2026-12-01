@@ -145,6 +145,7 @@ if(tab==='archive'){
 let legacy=city.legacy;
 h=card('Hồ sơ phiên bản cũ','<p>Dữ liệu cũ lưu trên trình duyệt có thể được sao lưu nguyên trạng vào tài khoản của bạn. Hồ sơ này không tự tăng ví, chứng chỉ hay tài sản online đã xác thực.</p>'+ (legacy?'<p>Đã lưu: '+esc(legacy.character?.name||'Nhân vật')+' · '+esc(new Date(legacy.saved_at).toLocaleString('vi-VN'))+'</p><p>Tiền mặt cũ (tự khai báo): '+esc(legacy.character?.cash??'—')+'</p><button type="button" id="archiveExport">Tải bản sao đã lưu</button>':'<p>Chưa lưu hồ sơ cũ. Kiểm tra dữ liệu trên trình duyệt hiện tại hoặc tải tệp JSON đã xuất từ bản cũ.</p><button type="button" id="archiveLocal">Lưu hồ sơ từ trình duyệt</button><button type="button" id="archiveDownload">Tải bản sao cục bộ</button><label>Hoặc chọn tệp JSON<input type="file" id="archiveFile" accept=".json,application/json"></label>')+'<small>Hãy đảm bảo bạn đang đăng nhập đúng tài khoản. Không xóa dữ liệu cục bộ sau khi nhập.</small>');
 }
+if(tab==='ledger')h=window.CEFuture.ledgerMarkup();
 if(tab==='arcade')h='<article id="ce-arcade" aria-live="off"><p>Đang tải Khu Giải Trí…</p></article>';
 if(tab==='life'){
 const labels={hunger:'No bụng',energy:'Năng lượng',fun:'Giải trí',social:'Xã hội',health:'Sức khỏe',hygiene:'Vệ sinh'};
@@ -153,7 +154,7 @@ card('Biến cố hôm nay',base.event?'<h3>'+esc(base.event.title)+'</h3><p>'+e
 card('Đơn hàng cộng đồng','<p>Giao 1 suất ăn cho thành phố, nhận CE$9,50 từ ngân sách.</p>'+btn(base.order_done?'Đã hoàn thành':'Giao suất ăn','city_order',{},!!base.order_done))+
 card('Kinh tế đô thị','<p>Doanh số 8 giờ gần đây: '+cash(base.sales_today)+'</p>'+list(base.stats,x=>row('Ngày '+(Number(x.day)+1)+' · '+Number(x.units)+' sản phẩm','Doanh số '+cash(x.gross)+' · Nhu cầu chưa đáp ứng '+Number(x.unmet))))+
 card('Xếp hạng tài sản thanh khoản',list(base.ranking,x=>row(esc(x.name),cash(x.liquid_net))))+
-card('Giao dịch gần đây',list(base.ledger,x=>row(esc(x.reason)+' · '+esc(new Date(x.created_at).toLocaleString('vi-VN')),cash(x.delta))));
+card('Giao dịch gần đây',window.CEUI.jump('ledger','Xem giao dịch và biên nhận'));
 }
 if(tab==='home'){
 const stock=(base.inventory||[]).find(i=>i.wallet==='p:'+state.uid&&i.sku==='furniture')?.qty||0;
@@ -179,6 +180,7 @@ h=card('Học viện xác thực','<p>Chứng chỉ cấp 1–10: 5 câu, đạt
 }
 if(tab==='services'){let available=state.skills.filter(x=>x.level>=1);h=card('Mở dịch vụ chuyên môn','<p>Cần chứng chỉ cấp 1 đã xác thực. Giá CE$5–50. Dịch vụ là tác vụ mô phỏng, không phải tư vấn thật.</p>'+(available.length?'<form data-action="sl_service_list"><label>Chuyên ngành<select name="track">'+available.map(x=>'<option value="'+esc(x.track)+'">'+esc(tracks[x.track])+'</option>').join('')+'</select></label><label>Giá (cent, 100 cent = CE$1)<input name="price" type="number" min="500" max="5000" step="1" value="1000" required></label><button>Đăng / cập nhật</button></form>':'<p>Thi chứng chỉ tại Học viện.</p>'))+card('Chợ dịch vụ',list(state.services,s=>row(esc(tracks[s.track])+' · '+esc(s.name)+' · '+cash(s.price)+(s.active?'':' · Tạm dừng'),s.provider===state.uid?btn('Tạm dừng','sl_service_pause',{service:s.id},!s.active):btn('Đặt dịch vụ','sl_order',{service:s.id,price:s.price},!s.active))))+card('Đơn của bạn',list(state.orders,o=>{let buyer=o.buyer===state.uid,provider=o.provider===state.uid;let b='';if(o.status==='pending'){if(provider)b+=btn('Bàn giao','sl_deliver',{order:o.id},!passed(o.ready)||passed(o.deadline));if(provider||buyer&&passed(o.deadline))b+=btn('Hoàn tiền','sl_refund',{order:o.id})}if(o.status==='delivered')b+=btn('Thanh toán','sl_settle',{order:o.id},!buyer&&!(provider&&Date.parse(o.delivered)+1200000<=Date.parse(state.server_time)));return row(esc(tracks[o.track])+' · '+esc(buyer?o.provider_name:o.buyer_name)+' · '+cash(o.price)+'<br><small>'+esc({pending:'Đang thực hiện',delivered:'Đã bàn giao',paid:'Đã thanh toán',refunded:'Đã hoàn tiền'}[o.status])+' · hạn '+esc(new Date(o.deadline).toLocaleString('vi-VN'))+'</small>',b)}));}
 $('content').innerHTML=h;
+if(tab==='ledger')window.CEFuture.setupLedger($('content').querySelector('.ce40-ledger'),base.ledger||[],state.player.name,cash);
 if(tab==='arcade'){
  const root=$('ce-arcade'),uid=session?.user.id;
  const requestIds=new Map();
