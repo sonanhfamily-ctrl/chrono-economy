@@ -1,0 +1,23 @@
+.ce37-games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.7rem}
+.ce37-games button{padding:1rem;text-align:left;margin:0}.ce37-games small{display:block;margin-top:.35rem}
+.ce37-toolbar,.ce37-controls{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+.ce37-toolbar h2{margin-right:auto}
+.ce37-status{min-height:1.6em;font-weight:700}
+.ce37-area{max-width:36rem;outline-offset:.25rem}
+.ce37-area.swipe{touch-action:none}
+.ce37-board{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:1px;background:#345468;border:2px solid #486d7e;border-radius:.45rem;overflow:hidden}
+.ce37-cell{display:grid;place-items:center;aspect-ratio:1;border:0;border-radius:0;padding:0;margin:0;min-width:0;background:#102b3a;color:#e8f8f7;font-weight:700;font-size:clamp(.78rem,3vw,1.6rem);line-height:1}
+button.ce37-cell:hover{background:#285362}
+.ce37-cell:focus-visible{outline:2px solid #f8e5a3;outline-offset:-2px;z-index:1}
+.ce37-cell.selected{box-shadow:inset 0 0 0 2px #f8e5a3}
+.ce37-cell.blue{color:#66ddfd}.ce37-cell.red{color:#ff8181}.ce37-cell.gold{color:#f9d57b}.ce37-cell.purple{color:#e5a8ff}
+.ce37-cell.open{background:#215160}.ce37-cell.danger,.ce37-cell.wrong{background:#653246}
+.ce37-cell.dark-square{background:#816952;color:#171f28}.ce37-cell.light-square{background:#e3cb9d;color:#171f28}
+.ce37-cell.chess{font-size:clamp(1.35rem,6vw,2.65rem)}
+.ce37-cell.xiangqi{background:#ad8f67;color:#162530}.ce37-cell.xiangqi.red{color:#801d34}.ce37-cell.river{border-bottom:2px solid #98d9e2}
+.ce37-cell.white-stone{color:#fff}.ce37-cell.black-stone{color:#121826;background:#bca078}
+.ce37-cell.race-blank{background:#142633}.ce37-cell.race-track{background:#204556}.ce37-cell.race-piece{background:#386576}
+.ce37-cell.sudoku.fixed{background:#2d4c5b}.ce37-cell.sudoku.entered{color:#8bebf0}.ce37-cell.sudoku.notes{font-size:clamp(.35rem,1.4vw,.72rem)}
+.ce37-cell.cut-right{border-right:2px solid #9ab5bd}.ce37-cell.cut-bottom{border-bottom:2px solid #9ab5bd}
+.ce37-cell.number{background:#396573}.ce37-cell.tier2,.ce37-cell.tier3{background:#226d6b}.ce37-cell.tier4,.ce37-cell.tier5{background:#634784}.ce37-cell.tier6,.ce37-cell.tier7{background:#aa574d}.ce37-cell.tier8,.ce37-cell.tier9,.ce37-cell.tier10,.ce37-cell.tier11{background:#a57922;color:#fff9df}
+.ce37-cell.pipe0{background:#a43a58}.ce37-cell.pipe1{background:#246688}.ce37-cell.pipe2{background:#277054}.ce37-cell.pipe3{background:#865210}.ce37-cell.pipe4{background:#69409e}
