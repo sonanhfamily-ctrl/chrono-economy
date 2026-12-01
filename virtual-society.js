@@ -53,6 +53,24 @@ s+=lot('city',4,7.15,2.2,1.85,'Thư viện','Cấp '+Number(buildings.library||0
 s+=lot('city',7.2,7.15,2.8,1.85,'Trạm y tế','Cấp '+Number(buildings.clinic||0),box(7.5,7.4,1.85,1.1,buildings.clinic?45:22,'#f2f1de','#d9e4df','#94b8b5')+tree(9.7,8.6));
 const car=(x,y,dx,dy,color,delay)=>{let a=P(x,y),b=P(x+dx,y+dy);return '<g pointer-events="none"><g><rect x="-8" y="-4" width="16" height="8" rx="3" fill="'+color+'" stroke="#243d50" stroke-width="1"/><rect x="-3" y="-3" width="7" height="5" rx="1" fill="#d6eef4"/>'+ (motion?'<animateMotion path="M'+pt(a)+' L'+pt(b)+'" dur="9s" begin="'+delay+'s" repeatCount="indefinite"/>':'<animateMotion path="M'+pt(a)+' L'+pt(a)+'" dur="1s" fill="freeze"/>')+'</g></g>'};
 s+=car(3.5,.15,0,9,'#f4bd55',0)+car(.2,6.7,9.4,0,'#e97870',-4)+car(6.7,9,0,-8.8,'#e6f0f4',-2);
+if(r.code==='haiphong'){
+ for(const x of [1.6,4.2]){
+  s+=box(x,9.25,.18,.22,57,'#edac66','#cb834e','#996646',false)+box(x+1,9.25,.18,.22,57,'#edac66','#cb834e','#996646',false);
+  s+=line(P(x,9.25,55),P(x+1.35,9.25,55),'#e6a859',6)+line(P(x+.7,9.25,54),P(x+.7,9.9,47),'#e6a859',5);
+ }
+}else if(r.code==='cantho'){
+ for(let i=0;i<6;i++){
+  const x=.4+i*1.4,y=9.25+(i%2)*.4;
+  s+=plane(x,y,.95,.26,'#885331')+box(x+.18,y,.42,.25,8,'#edca89','#a37e4c','#785a38',false)+line(P(x+.7,y),P(x+.7,y,18),'#8f6945',2);
+ }
+}else if(r.code==='hanoi'){
+ s+=plane(.6,9.25,3.2,.45,'#657d85');
+ for(let i=0;i<4;i++)s+=line(P(.6+i*.8,9.25),P(1+i*.8,9.25,12),'#54656c',3)+line(P(1+i*.8,9.25,12),P(1.4+i*.8,9.25),'#54656c',3);
+}
+for(const stop of window.CERegions.sceneStops(r.code)){
+ const [x,y]=P(5+stop.x/5,5+stop.z/5);
+ s+='<g class="vn-lot" role="button" tabindex="0" data-city-preview="'+esc(r.code)+'" data-mission-stop="'+stop.key+'" aria-label="'+esc(stop.name)+'"><title>'+esc(stop.name)+'</title><circle cx="'+x+'" cy="'+y+'" r="15" fill="#174f51" stroke="#ffcf84" stroke-width="3"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" fill="white" font-weight="bold">'+stop.number+'</text></g>';
+}
 return s+'<g pointer-events="none"><rect x="22" y="20" width="238" height="52" rx="12" fill="#10263de8"/><text x="36" y="40" fill="#a9e8dc" font-size="11" letter-spacing="2">VIRTUAL SOCIETY</text><text x="36" y="60" fill="white" font-weight="bold" font-size="17">'+esc(r.name)+'</text></g></svg>'}
 function scene(r,here,home){const svg=svgScene(r,here,home);return window.CE3D?window.CE3D.markup(r,here,home,svg):svg}
 function spark(hist){const v=(hist||[]).map(x=>Number(x.price)).filter(Number.isFinite);if(v.length<2)return '<span class="muted">—</span>';const lo=Math.min(...v),hi=Math.max(...v);return '<svg viewBox="0 0 110 32" class="ce3-spark" aria-label="Lịch sử giá"><polyline points="'+v.map((n,i)=>(i*108/(v.length-1)+1).toFixed(1)+','+(29-(n-lo)*26/Math.max(1,hi-lo)).toFixed(1)).join(' ')+'" stroke="'+(v.at(-1)>=v[0]?'#2fd9a3':'#fb8794')+'" stroke-width="2" fill="none"/></svg>'}

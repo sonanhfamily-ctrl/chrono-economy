@@ -30,6 +30,23 @@ for(const region of regions){
   const world=window.CEWorld.render(v,{selected:code,home:'studio',btn});
   assert.ok(world.includes(`data-ce31-region="${code}"`));
   assert.ok(world.includes(`data-city-preview="${code}"`));
+  const stops=window.CERegions.sceneStops(code);
+  const expected=['hanoi','haiphong','cantho'].includes(code)?3:0;
+  assert.equal(stops.length,expected);
+  assert.equal(new Set(stops.map(stop=>stop.x+','+stop.z)).size,expected);
+  for(const stop of stops){
+    const index=stop.number-1;
+    assert.equal(stop.key,['square','market','park'][index]);
+    assert.equal(stop.name,p.stops[index]);
+    const destination='data-city-preview="'+code+'" data-mission-stop="'+stop.key+'"';
+    assert.equal(world.split(destination).length-1,2,'map pin and accessible action');
+    const payloads=[];
+    window.CECityLife.render({city:code,step:index,hour:12},stop.key,(name,action,payload)=>{
+      payloads.push(payload);return name;
+    },region,regions.length);
+    assert.ok(payloads.length>0);
+    assert.ok(payloads.every(value=>value.city===code&&value.location===stop.key&&value.step===index));
+  }
   for(let step=0;step<=3;step++){
     const content=window.CECityLife.render({city:code,step,hour:12,route:'fair',progress:{}},null,btn,region,regions.length);
     assert.ok(content.includes(name)&&content.includes(p.stops[Math.min(step,2)]));
