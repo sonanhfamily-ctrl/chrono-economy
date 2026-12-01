@@ -8,7 +8,7 @@ const names=[['city','Tòa thị chính'],['academy','Học viện'],['regional'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function load(){if(window.BABYLON)return Promise.resolve(window.BABYLON);if(loading)return loading;loading=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@9.38.0/babylon.js';s.async=true;let timer=setTimeout(()=>{s.remove();reject(Error('Tải engine quá thời gian'))},12000);s.onload=()=>{clearTimeout(timer);window.BABYLON?resolve(window.BABYLON):reject(Error('Engine unavailable'))};s.onerror=()=>{clearTimeout(timer);s.remove();reject(Error('Không tải được engine'))};document.head.append(s)}).catch(e=>{loading=null;throw e});return loading}
 function setQuality(q){if(['low','medium','high'].includes(q)){quality=q;try{localStorage.setItem('ce32.quality',q)}catch{}}}
-function markup(region,here,home,svg){if(region.code!=='hanoi')return svg;return '<div class="ce31-stage" data-ce31-region="hanoi" data-home="'+esc(home)+'" data-here="'+here+'" data-park="'+Number(region.buildings?.park||0)+'" data-library="'+Number(region.buildings?.library||0)+'" data-clinic="'+Number(region.buildings?.clinic||0)+'"><div class="ce31-tools"><b>HÀ NỘI · CHARACTER & LIFE</b><button type="button" data-ce31-toggle>'+ (preferred?'2.5D':'3D')+'</button><label class="ce32-quality">Đồ họa<select data-ce32-quality>'+[['low','Thấp'],['medium','Trung bình'],['high','Cao']].map(([k,v])=>'<option value="'+k+'" '+(quality===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><button type="button" data-ce32-focus>Chế độ game</button><button type="button" data-ce31-reset>Đặt lại camera</button><button type="button" data-ce31-full>Toàn màn hình</button></div><div class="ce31-view"><div class="ce31-fallback">'+svg+'</div><canvas class="ce31-canvas" aria-label="Thành phố Hà Nội 3D" tabindex="0" hidden></canvas><div class="ce31-caption" role="status">'+(preferred?'Đang tải 3D…':'Chế độ 2.5D')+'</div></div><div class="ce31-docks">'+names.map(([k,n])=>'<button type="button" data-world-tab="'+k+'">'+n+'</button>').join('')+'</div>'+window.CELife3D.controls()+'<small>Kéo để xoay · cuộn hoặc chụm để zoom · bấm công trình để mở chức năng.</small></div>'}
+function markup(region,here,home,svg){if(region.code!=='hanoi')return svg;return '<div class="ce31-stage" data-ce31-region="hanoi" data-home="'+esc(home)+'" data-here="'+here+'" data-park="'+Number(region.buildings?.park||0)+'" data-library="'+Number(region.buildings?.library||0)+'" data-clinic="'+Number(region.buildings?.clinic||0)+'"><div class="ce31-tools"><b>HÀ NỘI · THÀNH PHỐ 3D</b><button type="button" data-ce31-toggle>'+ (preferred?'Chuyển sang 2.5D':'Chuyển sang 3D')+'</button><label class="ce32-quality">Đồ họa<select data-ce32-quality>'+[['low','Thấp'],['medium','Trung bình'],['high','Cao']].map(([k,v])=>'<option value="'+k+'" '+(quality===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><button type="button" data-ce32-focus>Chế độ game</button><button type="button" data-ce31-reset>Đặt lại camera</button><button type="button" data-ce31-full>Toàn màn hình</button></div><div class="ce31-view"><div class="ce31-fallback">'+svg+'</div><canvas class="ce31-canvas" aria-label="Thành phố Hà Nội 3D" tabindex="0" hidden></canvas><div class="ce31-caption" role="status">'+(preferred?'Đang tải 3D…':'Chế độ 2.5D')+'</div></div><div class="ce31-docks">'+names.map(([k,n])=>'<button type="button" data-world-tab="'+k+'">'+n+'</button>').join('')+'</div>'+window.CELife3D.controls()+'<small>Kéo để xoay · cuộn hoặc chụm để zoom · bấm công trình để mở chức năng.</small></div>'}
 function dispose(){generation++;if(!current)return;const c=current;current=null;c.avatar?.dispose();c.observer?.disconnect();c.engine.stopRenderLoop();c.scene.dispose();c.engine.dispose()}
 function build(B,engine,canvas,data,choose){
 const V=(x,y,z)=>new B.Vector3(x,y,z),color=h=>B.Color3.FromHexString(h);
@@ -18,19 +18,43 @@ const shadows=new B.ShadowGenerator(quality==='high'?2048:512*(quality==='medium
 const mats=new Map(),windows=[];function mat(h){if(!mats.has(h)){const m=new B.StandardMaterial(h,scene);m.diffuseColor=color(h);m.specularColor=color('#202b35');mats.set(h,m)}return mats.get(h)}
 function box(n,x,y,z,w,h,d,c,key=null,cast=true){const m=B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);m.position=V(x,y+h/2,z);m.material=mat(c);m.metadata=key?{key}:null;m.isPickable=!!key;m.receiveShadows=quality!=='low';if(cast&&quality!=='low')shadows.addShadowCaster(m);return m}
 function cylinder(n,x,y,z,h,d,c,key=null,top=d){const m=B.MeshBuilder.CreateCylinder(n,{height:h,diameterBottom:d,diameterTop:top,tessellation:10},scene);m.position=V(x,y+h/2,z);m.material=mat(c);m.metadata=key?{key}:null;m.isPickable=!!key;if(quality!=='low')shadows.addShadowCaster(m);return m}
-const grass='#73a77a',road='#4d6070',trim='#d8e2d8';
-box('base',0,-1,0,75,1,75,'#557d70',null,false);box('grass',0,0,0,74,.15,74,grass,null,false);
+const grass='#527d6d',road='#283c54',trim='#a5babc';
+box('base',0,-1,0,75,1,75,'#24394c',null,false);box('grass',0,0,0,74,.15,74,grass,null,false);
 for(const x of [-24,-8,8,24]){box('roadNS',x,.16,0,3.5,.08,74,road,null,false);box('roadEW',0,.17,x,74,.08,3.5,road,null,false);for(let i=-35;i<36;i+=3){box('mark',x,.25,i,.12,.02,1.35,'#f2e5b3',null,false);box('mark',i,.25,x,1.35,.02,.12,'#f2e5b3',null,false)}}
-box('lake',0,.18,35,70,.08,4,'#55abc5',null,false);
+// The river and its elevated line sit outside the pedestrian grid.
+box('river',0,-.68,43,76,.2,12,'#2c7295',null,false);
+box('river edge',0,.1,36.8,74,.25,.7,'#a3c5ce',null,false);
+box('elevated rail',0,4.2,42,74,.38,2.1,'#537087',null,false);
+for(let x=-32;x<=32;x+=8){
+ box('viaduct pillar',x,-.45,42,.7,4.7,.8,'#637d90',null,false);
+ box('river light',x,.36,36.7,.45,.12,.36,'#70dfdf',null,false);
+}
+const transit=new B.TransformNode('metro',scene);
+const carriage=box('metro body',0,0,0,4.5,1,1.22,'#d6e9ef',null,false);carriage.parent=transit;
+const ribbon=box('metro windows',0,.53,0,4.23,.33,1.24,'#2b536e',null,false);ribbon.parent=transit;
+transit.position=V(-32,4.57,42);
+function skyline(x,z,w,d,h,key){
+ box('plaza',x,.17,z,w+1.3,.22,d+1.3,'#71969b',key,false);
+ box('glass structure',x,.39,z,w,h,d,'#3c6683',key);
+ box('roof cap',x,h+.39,z,w+.18,.3,d+.18,'#90b9c1',key,false);
+ const bandStep=quality==='low'?4.2:2.1;
+ for(let y=2;y<h;y+=bandStep){
+  const band=box('light band',x,y,z,w+.08,.14,d+.08,'#93dce4',key,false);
+  windows.push(band);
+ }
+ box('vertical facade',x-w*.25,.48,z+d/2+.05,.2,h-.1,.08,'#8ba4b7',key,false);
+ box('roof volume',x,h+.7,z,w*.5,1.4,d*.52,'#54859a',key);
+}
+
 function tree(x,z){cylinder('trunk',x,.2,z,1.5,.26,'#806046');for(let i=0;i<3;i++){const m=B.MeshBuilder.CreateSphere('foliage',{diameter:1.65+i*.15,segments:6},scene);m.position=V(x+(i-1)*.48,2.1+i*.25,z+(i%2)*.45);m.material=mat(['#4d925a','#77ad63','#397b55'][i]);m.isPickable=false;if(quality!=='low')shadows.addShadowCaster(m)}}
 function tower(x,z,w,d,h,roof,wall,key){box('foundation',x,.16,z,w+1,.25,d+1,trim,key,false);box('building',x,.4,z,w,h,d,wall,key);box('roof',x,h+.4,z,w+.4,.35,d+.4,roof,key);for(let y=1.3;y<h;y+=quality==='low'?3.2:1.6){for(let i=-w/2+.65;i<w/2-.3;i+=1.2){windows.push(box('window',x+i,y,z-d/2-.025,.63,.7,.06,'#8bd1e5',key,false));windows.push(box('window',x+i,y,z+d/2+.025,.63,.7,.06,'#8bd1e5',key,false))}for(let i=-d/2+.6;i<d/2-.3;i+=1.2){windows.push(box('window',x+w/2+.025,y,z+i,.06,.7,.63,'#8bd1e5',key,false));windows.push(box('window',x-w/2-.025,y,z+i,.06,.7,.63,'#8bd1e5',key,false))}}}
 function lot(x,z,key){box('lot',x,.16,z,11,.12,11,'#a6c9a2',key,false);tree(x-4.5,z+4.5);tree(x+4.5,z-4.5)}
-lot(-16,-16,'city');tower(-16,-16,7,5,8,'#e6c480','#dbddd5','city');tower(-16,-16,2,2,11,'#d9aa53','#c6d1d5','city');
-lot(0,-16,'academy');tower(0,-16,7,6,7,'#a799d7','#c9bedf','academy');
+lot(-16,-16,'city');skyline(-16,-16,7,5,13,'city');
+lot(0,-16,'academy');skyline(0,-16,7,6,15,'academy');
 lot(16,-16,'regional');tower(15,-16,8,6,4.2,'#80adc0','#b7cbd2','regional');cylinder('chimney',20,.2,-18,9,1.1,'#bd8171','regional');
 lot(-16,0,'home');tower(-18,0,3.4,4.6,data.home==='house'?6:3.6,'#dd946b','#ead2ad','home');tower(-13,1,3,4,5.8,'#80b7c5','#d3e2da','home');
 lot(0,0,'society');cylinder('fountain',0,.3,0,.6,5.3,'#d2e5dc','society');cylinder('water',0,.91,0,.12,4.8,'#67c6de','society');cylinder('jet',0,1,0,2,.25,'#b8f5ff','society');
-lot(16,0,'trade');tower(14,0,4,6,3.2,'#f4b45e','#eed5a4','trade');tower(19,1,3,4,4.4,'#de927b','#efcdb5','trade');
+lot(16,0,'trade');skyline(14,0,4,6,10,'trade');tower(19,1,3,4,4.4,'#ce9264','#a9bac3','trade');
 lot(-16,16,'city');for(let i=0;i<6;i++)tree(-20+i*1.6,16+(i%2?2:-2));if(+data.park)box('park path',-16,.3,16,8,.08,1.2,'#dbc8a0','city',false);
 lot(0,16,'library');tower(0,16,6.5,5,+data.library?7:3.2,'#c2a6dd','#d9cde5','library');
 lot(16,16,'life');tower(16,16,7,5,+data.clinic?6:3,'#ebf1df','#c2d9d6','life');box('sign',16,3,13.45,1.8,.4,.1,'#e3656f','life');
@@ -42,9 +66,9 @@ async function assets(){if(!B.SceneLoader)return;try{await new Promise((resolve,
 const movers=[];function vehicle(x,z,c,i){const root=new B.TransformNode('car',scene);const body=box('car',0,0,0,i%4===0?2.4:1.35,.5,.74,c);body.parent=root;const top=box('car roof',-.1,.5,0,i%4===0?1.8:.7,.3,.65,'#a6d6e3');top.parent=root;movers.push({root,kind:'car',x,z,i})}
 for(let i=0;i<(quality==='low'?6:12);i++)vehicle(i%2?8:-8,0,['#f4bd55','#ed887e','#e5edf2'][i%3],i);
 for(let i=0;i<(quality==='low'?8:16);i++){const root=new B.TransformNode('pedestrian',scene);const body=cylinder('person',0,.2,0,.8,.35,['#e4ad65','#5695bc','#df8294'][i%3]);body.parent=root;const head=B.MeshBuilder.CreateSphere('head',{diameter:.34,segments:8},scene);head.position.y=1.18;head.material=mat('#d9b199');head.isPickable=false;head.parent=root;movers.push({root,kind:'person',i})}
-let elapsed=0;function light(night){scene.clearColor=night?new B.Color4(.025,.06,.14,1):new B.Color4(.64,.83,.91,1);ambient.intensity=night?.48:.83;sun.intensity=night?.25:1.6;sun.diffuse=color(night?'#9bb5ff':'#fff0c7');for(const m of windows){m.material=mat(night?'#ffca78':'#8bd1e5')}mat('#ffca78').emissiveColor=color('#6b421a')}
+let elapsed=0;function light(night){scene.clearColor=night?new B.Color4(.035,.07,.13,1):new B.Color4(.16,.28,.38,1);ambient.intensity=night?.65:.88;sun.intensity=night?.32:1.15;sun.diffuse=color(night?'#9bb5ff':'#fff0c7');for(const m of windows){m.material=mat(night?'#ffca78':'#8bd1e5')}mat('#ffca78').emissiveColor=color('#73502b');mat('#70dfdf').emissiveColor=color('#355c69')}
 let pointer=null;scene.onPointerObservable.add(info=>{if(info.type===B.PointerEventTypes.POINTERDOWN)pointer=[scene.pointerX,scene.pointerY];if(info.type===B.PointerEventTypes.POINTERUP&&pointer){const distance=Math.hypot(scene.pointerX-pointer[0],scene.pointerY-pointer[1]);pointer=null;if(distance<7){const pick=scene.pick(scene.pointerX,scene.pointerY,m=>!!m.metadata?.key);if(pick?.hit)choose(pick.pickedMesh.metadata.key)}}});
-function frame(dt,motion){if(motion)elapsed+=Math.min(dt,.05);for(const m of movers){const t=elapsed*.13+m.i*.17;if(m.kind==='car'){m.root.position=V(m.x+(m.i%2?.6:-.6),.3,((t%1)*68-34)*(m.i%2?1:-1));m.root.rotation.y=Math.PI/2*(m.i%2?1:-1)}else{const a=t*2*Math.PI;m.root.position=V(Math.cos(a)*5.7,.25,Math.sin(a)*5.7);m.root.rotation.y=-a}}}
+function frame(dt,motion){if(motion)elapsed+=Math.min(dt,.05);transit.position.x=(elapsed*6+5)%68-34;for(const m of movers){const t=elapsed*.13+m.i*.17;if(m.kind==='car'){m.root.position=V(m.x+(m.i%2?.6:-.6),.3,((t%1)*68-34)*(m.i%2?1:-1));m.root.rotation.y=Math.PI/2*(m.i%2?1:-1)}else{const a=t*2*Math.PI;m.root.position=V(Math.cos(a)*5.7,.25,Math.sin(a)*5.7);m.root.rotation.y=-a}}}
 const avatar=window.CELife3D.attach(B,scene,camera,canvas,choose,box,cylinder,V,mat,data);
 function reset(){camera.alpha=-Math.PI/4;camera.beta=Math.PI/3.2;camera.radius=94;camera.setTarget(V(0,1,0))}
 return {scene,light,frame,reset,assets,avatar}

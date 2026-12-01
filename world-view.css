@@ -1,0 +1,23 @@
+.vn-hero{background:linear-gradient(100deg,#102638f7,#163448bf 54%,#10283a3b),#163348 url("assets/ui/future-city.webp") center 48%/cover;border-color:#416478;padding:clamp(1rem,3vw,1.75rem);min-height:118px}
+.vn-hero h2,.vn-city-panel>h2{font-size:clamp(1.4rem,2.6vw,2.15rem)}
+.vn-hero p{color:#c2d9e9}
+.vn-current{background:#132b3ee8;border:1px solid #41687b}
+.vn-layout{grid-template-columns:minmax(230px,.9fr) minmax(0,2.7fr);gap:clamp(.7rem,1.6vw,1.15rem)}
+.vn-layout .vn-map-panel,.vn-layout .vn-city-panel{background:linear-gradient(150deg,#182f46,#101d31 67%);border:1px solid #35576b;padding:clamp(.75rem,1.35vw,1.15rem)}
+.vn-map-panel>h2{font-size:1.2rem}
+.vn-map-panel .vn-map{max-height:390px;background:radial-gradient(at 45% 38%,#163747,#0d2335 70%);border:1px solid #325065}
+.vn-map-panel .vn-directory{max-height:250px}
+.vn-map-panel .vn-directory button,.vn-map-panel .vn-filters button{min-height:38px}
+.vn-city-panel .ce31-stage{background:#0c1a2a;border-color:#4a7187;border-radius:18px;padding:clamp(.35rem,1vw,.75rem)}
+.vn-city-panel .ce31-view{border:1px solid #40576d;border-radius:12px;overflow:hidden}
+.vn-city-panel .ce31-tools b{font-size:.8rem}
+.vn-city-panel .ce31-tools button,.vn-city-panel .ce31-docks button{min-height:38px;font-size:.78rem}
+.vn-city-panel .ce31-docks{justify-content:flex-start}
+.vn-city-panel .ce33-controls{background:#172c40}
+.vn-city-panel .vn-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:1rem}
+.vn-city-panel .vn-kpis div{padding:.8rem;background:#162c45}
+.vn-city-panel .vn-kpis b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:1100px){.vn-layout{grid-template-columns:minmax(195px,.8fr) minmax(0,2fr)}}
+@media(max-width:920px){.vn-layout{grid-template-columns:1fr}.vn-map-panel .vn-map{max-height:285px}.vn-map-panel .vn-directory{max-height:170px}}
+@media(max-width:700px){.vn-city-panel .ce31-canvas{height:clamp(300px,78vw,440px)}.vn-city-panel .vn-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.vn-hero{background-position:center,65% center}}
+.ce32-focus .vn-city-panel .ce31-canvas,.vn-city-panel .ce31-stage:fullscreen .ce31-canvas{height:calc(100dvh - 200px)}
