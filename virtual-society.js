@@ -100,7 +100,7 @@ function missionCard(mission,jump,icon){
  const {step,profile,place}=mission;
  const finished=step===3;
  const cta=finished?'Xem kết quả':step===0?'Bắt đầu nhiệm vụ':'Tiếp tục nhiệm vụ';
- return `<article class="ce320-quest" aria-labelledby="ce320-quest-title">${label}
+ return `<article class="ce320-quest" aria-labelledby="ce320-quest-title">${window.CEChrono?.ring(step)??''}${label}
    <h2 id="ce320-quest-title">${esc(profile.title)}</h2>
    <p class="ce320-quest-stage">${finished?'Đã hoàn thành':'Chặng '+(step+1)+' · '+esc(place)}</p>
    <div class="ce320-quest-progress"><progress max="3" value="${step}" aria-label="Chặng đã hoàn thành"></progress><span>${step}/3 chặng</span></div>

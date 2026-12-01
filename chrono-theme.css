@@ -1,0 +1,174 @@
+/* V3.21b · Giao diện Chrono Đông Sơn.
+   Chỉ áp dụng khi <html data-theme="chrono">. Giao diện cũ: data-theme="classic".
+   data-fx="low" (Giao diện đơn giản hoặc đồ họa Thấp): tắt lưới nền, mặt trống mờ, vạch quét, làm mờ nền.
+   Quy ước độ ưu tiên:
+   - Phần tử cơ bản (button, input, a, h1…) dùng :where(:root[data-theme=chrono]) để có độ ưu tiên thấp,
+     nên các lớp riêng của Khu Giải Trí, bản đồ, cảnh 3D vẫn giữ kiểu của chúng.
+   - Thành phần cụ thể (.ce320-…, .ce-sidebar…) dùng :root[data-theme=chrono] để thắng kiểu cũ. */
+
+:root[data-theme=chrono]{
+  color-scheme:dark;
+  --bg:var(--ce-bg-0);--paper:var(--ce-bg-1);--ink:var(--ce-ink);--muted:var(--ce-ink-2);--line:var(--ce-line);
+  --accent:#1f7f6c;--accent2:var(--ce-jade);--nav:var(--ce-bg-1);--radius:var(--ce-radius);--shadow:none;
+  --hud-violet:var(--ce-violet);--hud-cyan:var(--ce-jade);
+  --shell-surface:var(--ce-bg-1);--shell-raised:var(--ce-bg-2);--shell-rule:var(--ce-line);--shell-muted:var(--ce-ink-2);
+  --shell-action:var(--ce-jade);--shell-action-ink:var(--ce-jade-ink);--shell-radius:var(--ce-radius);
+}
+
+/* Nền: lưới mảnh và mặt trống mờ ở góc trên phải */
+:root[data-theme=chrono] body{
+  color:var(--ce-ink);font-family:var(--ce-font-body);background-color:var(--ce-bg-0);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23e8b860' stroke-opacity='.10'%3E%3Ccircle cx='60' cy='60' r='58' stroke-dasharray='1 3'/%3E%3Ccircle cx='60' cy='60' r='50'/%3E%3Ccircle cx='60' cy='60' r='46' stroke-dasharray='4 2'/%3E%3Ccircle cx='60' cy='60' r='30' stroke-dasharray='1 2'/%3E%3Cpath d='M60 34L62.2 50.3L71.3 36.6L66.2 52.2L80.3 43.8L69 55.7L85.3 54.2L70 60L85.3 65.8L69 64.3L80.3 76.2L66.2 67.8L71.3 83.4L62.2 69.7L60 86L57.8 69.7L48.7 83.4L53.8 67.8L39.7 76.2L51 64.3L34.7 65.8L50 60L34.7 54.2L51 55.7L39.7 43.8L53.8 52.2L48.7 36.6L57.8 50.3Z'/%3E%3C/svg%3E"),
+    linear-gradient(#5ee8c10b 1px,transparent 1px),linear-gradient(90deg,#5ee8c10b 1px,transparent 1px),
+    radial-gradient(ellipse at 85% -10%,#1a2a5a 0,transparent 55%);
+  background-repeat:no-repeat,repeat,repeat,no-repeat;
+  background-size:min(720px,90vw) auto,48px 48px,48px 48px,auto;
+  background-position:right max(-180px,-12vw) top -220px,0 0,0 0,0 0;
+}
+:root[data-theme=chrono][data-fx=low] body{background-image:none}
+
+/* Chữ */
+:where(:root[data-theme=chrono]) :is(h1,h2,h3,legend,summary){font-family:var(--ce-font-display);letter-spacing:0}
+:where(:root[data-theme=chrono]) :is(h1,h2,h3){font-weight:700;line-height:1.25}
+:where(:root[data-theme=chrono]) a{color:var(--ce-signal)}
+:root[data-theme=chrono] #pageTitle{font-family:var(--ce-font-display);font-weight:700;letter-spacing:0}
+
+/* Thanh trên và logo mặt trống */
+.ce-drum-logo{display:none}
+:root[data-theme=chrono] .ce-drum-logo{display:block;width:100%;height:100%}
+:root[data-theme=chrono] .ce-brand-mark{display:none}
+:root[data-theme=chrono] header .brand-symbol{width:44px;height:44px;background:none;box-shadow:none;border-radius:0}
+:root[data-theme=chrono] .brand h1{font-family:var(--ce-font-display);font-weight:700;letter-spacing:.01em;color:var(--ce-ink)}
+:root[data-theme=chrono] .brand small{font-family:var(--ce-font-display);letter-spacing:.12em;color:var(--ce-ink-2)}
+:root[data-theme=chrono] body>main>header{border-bottom:1px solid var(--ce-line)}
+:root[data-theme=chrono] #account summary,:root[data-theme=chrono] .ce320-account-panel{border-radius:var(--ce-radius);border-color:var(--ce-line-strong);background:var(--ce-bg-2)}
+:root[data-theme=chrono] .ce-theme-pick{display:grid;gap:.3rem;margin:.3rem .2rem .1rem;font-size:.83rem;color:var(--ce-ink-2)}
+:root[data-theme=chrono] .ce-theme-pick select,.ce-theme-pick select{width:100%;min-height:44px}
+
+/* Khung góc vát: chỉ cho khung không bấm được, để viền tiêu điểm của nút không bị cắt */
+:root[data-theme=chrono] :is(.ce320-panel,.ce320-quest,.ce320-kpi,.ce320-hero,.ce-toolbar,.ce-sidebar,.ce3-kpi,.ce40-hero,.metric){
+  border:1px solid var(--ce-line);border-radius:0;box-shadow:none;
+  clip-path:polygon(var(--ce-cut) 0,100% 0,100% calc(100% - var(--ce-cut)),calc(100% - var(--ce-cut)) 100%,0 100%,0 var(--ce-cut));
+}
+:root[data-theme=chrono] :is(.ce320-panel,.ce320-quest,.ce-sidebar){
+  background:linear-gradient(var(--ce-jade) 0 0) top right/18px 2px no-repeat,linear-gradient(var(--ce-jade) 0 0) top right/2px 18px no-repeat,var(--ce-bg-1);
+}
+:root[data-theme=chrono] :is(.ce320-kpi,.ce-toolbar,.metric,.ce3-kpi){background:var(--ce-bg-1)}
+:where(:root[data-theme=chrono]) article{background:var(--ce-bg-1);border:1px solid var(--ce-line);border-radius:var(--ce-radius);box-shadow:none}
+
+/* Nút và ô nhập */
+:where(:root[data-theme=chrono]) :is(button,.ce-jump){
+  font-family:var(--ce-font-display);font-weight:600;letter-spacing:.01em;border-radius:var(--ce-radius);
+  border:1px solid var(--ce-line-strong);background:var(--ce-bg-3);color:var(--ce-ink);box-shadow:none;
+  transition:background-color var(--ce-fast),border-color var(--ce-fast);
+}
+:where(:root[data-theme=chrono]) :is(button,.ce-jump):hover:not(:disabled){background:#25386a;border-color:var(--ce-jade);color:var(--ce-ink)}
+:where(:root[data-theme=chrono]) :is(input,select,textarea){background:#0a1124;color:var(--ce-ink);border:1px solid var(--ce-line-strong);border-radius:var(--ce-radius)}
+:where(:root[data-theme=chrono]) :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--ce-jade);outline-offset:2px}
+:root[data-theme=chrono] :is(.ce320-quest .ce320-primary,#content .vn-quest-summary [data-city-preview],.ce40-hero-actions .ce-jump:first-child){
+  background:var(--ce-jade);border-color:var(--ce-jade);color:var(--ce-jade-ink);
+}
+:root[data-theme=chrono] :is(.ce320-quest .ce320-primary,#content .vn-quest-summary [data-city-preview],.ce40-hero-actions .ce-jump:first-child):hover:not(:disabled){background:#9af5da;border-color:#9af5da;color:var(--ce-jade-ink)}
+:root[data-theme=chrono] :is(.ce320-quest .ce320-primary,#content .vn-quest-summary [data-city-preview]):focus-visible{outline-color:var(--ce-ink)}
+@supports (corner-shape:bevel){
+  :root[data-theme=chrono] :is(.ce320-panel,.ce320-quest,.ce320-kpi,.ce320-hero,.ce-toolbar,.ce-sidebar,.ce3-kpi,.ce40-hero,.metric){clip-path:none;border-radius:var(--ce-cut) 0;corner-shape:bevel}
+  :where(:root[data-theme=chrono]) :is(button,.ce-jump){border-radius:var(--ce-cut-sm) 0;corner-shape:bevel}
+}
+
+/* Menu bên */
+:root[data-theme=chrono] .nav-group>small,:root[data-theme=chrono] #mobileTabs .nav-group>small{font-family:var(--ce-font-display);text-transform:uppercase;letter-spacing:.14em;font-size:.72rem;line-height:1.5;color:var(--ce-ink-3)}
+:root[data-theme=chrono] .ce-sidebar .nav-group button{min-height:42px;border:0;border-radius:0;background:transparent;color:var(--ce-ink-2);font-family:var(--ce-font-body);font-weight:500;corner-shape:round}
+:root[data-theme=chrono] .ce-sidebar .nav-group button:hover:not(:disabled){background:var(--ce-bg-2);color:var(--ce-ink)}
+:root[data-theme=chrono] .ce-sidebar .nav-group button[aria-current=page]{background:#5ee8c11a;color:var(--ce-ink);box-shadow:inset 2px 0 0 var(--ce-jade);font-weight:600;border:0}
+:root[data-theme=chrono] .nav-group button svg{color:var(--ce-ink-3)}
+:root[data-theme=chrono] .nav-group button[aria-current=page] svg{color:var(--ce-jade)}
+:root[data-theme=chrono] .ce-sidebar .sidebar-top{border-bottom-color:var(--ce-line)}
+
+/* Thanh công cụ: giờ máy chủ màu tím, tiền màu đồng thau */
+:root[data-theme=chrono] .ce-toolbar #clock{display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:100%;padding:1px 10px;border:1px solid #b49cff55;color:var(--ce-violet);font-family:var(--ce-font-display);font-weight:600;font-size:.82rem}
+:root[data-theme=chrono] .ce-toolbar #clock::before{content:'';flex:none;width:7px;height:7px;background:var(--ce-violet);transform:rotate(45deg)}
+:root[data-theme=chrono] .ce-toolbar #clock:empty{display:none}
+:root[data-theme=chrono] .ce320-toolbar-actions #balance{color:var(--ce-bronze);font-family:var(--ce-font-display);font-weight:700;font-size:.95rem}
+:root[data-theme=chrono] .ce320-toolbar-actions #refresh{background:transparent;border-color:var(--ce-line-strong)}
+
+/* Trang chủ: khung chào */
+:root[data-theme=chrono] .ce320-hero::before{background:linear-gradient(90deg,#070b1af2 8%,#070b1acc 40%,#070b1a33 78%),linear-gradient(0deg,#070b1acc,transparent 70%)}
+:root[data-theme=chrono] .ce320-hero h2{font-family:var(--ce-font-display);font-weight:700;letter-spacing:0;line-height:1.2;color:var(--ce-ink)}
+:root[data-theme=chrono] .ce320-residence{display:inline-flex;width:fit-content;padding:3px 10px;border:1px solid #5ee8c166;background:#070b1acc;color:var(--ce-jade);font-family:var(--ce-font-display);font-weight:600}
+:root[data-theme=chrono] :is(.ce320-hero,.ce320-home-layout,.ce320-local) .ce-jump{background:#070b1acc;border-color:var(--ce-line-strong);color:var(--ce-ink)}
+:root[data-theme=chrono]:not([data-fx=low]) .ce320-hero::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent 0,#5ee8c11f 45%,#5ee8c13d 50%,transparent 56%);transform:translateX(-100%);animation:ce-scan 1.6s var(--ce-ease) .25s 1 both}
+@keyframes ce-scan{to{transform:translateX(100%)}}
+
+/* Thẻ nhiệm vụ với vòng tiến độ mặt trống */
+.ce-ring{display:none}
+:root[data-theme=chrono] .ce320-quest-label{font-family:var(--ce-font-display);text-transform:uppercase;letter-spacing:.12em;line-height:1.5;font-size:.8rem;color:var(--ce-jade)}
+:root[data-theme=chrono] .ce320-quest-stage{color:var(--ce-ink-2)}
+:root[data-theme=chrono] .ce320-quest:has(>.ce-ring){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(14px,2vw,26px);align-items:center}
+:root[data-theme=chrono] .ce320-quest>.ce-ring{display:block;grid-row:1/span 5;width:clamp(84px,9vw,128px);height:auto}
+:root[data-theme=chrono] .ce320-quest:has(>.ce-ring)>:not(.ce-ring){grid-column:2}
+:root[data-theme=chrono] .ce320-quest:has(>.ce-ring) progress{display:none}
+
+/* Số liệu */
+:root[data-theme=chrono] .ce320-kpi-icon{border-radius:0;background:#5ee8c114;color:var(--ce-jade);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+:root[data-theme=chrono] .ce320-kpi small{color:var(--ce-ink-2)}
+:root[data-theme=chrono] .ce320-kpi strong{font-family:var(--ce-font-display);font-weight:700;letter-spacing:0;line-height:1.3}
+:root[data-theme=chrono] .ce320-kpi:nth-child(-n+2) strong{color:var(--ce-bronze)}
+:root[data-theme=chrono] .ce320-kpi:nth-child(4) strong{color:var(--ce-signal)}
+:root[data-theme=chrono] .ce320-link-grid .ce-jump{min-height:48px;background:linear-gradient(var(--ce-jade) 0 0) top right/12px 2px no-repeat,linear-gradient(var(--ce-jade) 0 0) top right/2px 12px no-repeat,var(--ce-bg-1);border-color:var(--ce-line);color:var(--ce-ink)}
+:root[data-theme=chrono] .ce320-link-grid .ce-jump:hover:not(:disabled){border-color:var(--ce-jade)}
+:root[data-theme=chrono] .ce3-ticker{border-bottom-color:var(--ce-line)}
+:root[data-theme=chrono] .ce3-ticker b{font-family:var(--ce-font-display)}
+:root[data-theme=chrono] .ce3-ticker .up{color:var(--ce-jade)}
+:root[data-theme=chrono] .ce3-ticker .down{color:var(--ce-coral)}
+:root[data-theme=chrono] .ce320-local p{color:var(--ce-ink-2)}
+
+/* Thanh tiến độ chia ô: lớp mặt nạ cắt cả rãnh và phần đã đầy theo cùng 10 ô */
+:where(:root[data-theme=chrono]) progress{
+  -webkit-appearance:none;appearance:none;height:8px;border:0;border-radius:0;background:var(--ce-track);
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%);
+  mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%);
+}
+:root[data-theme=chrono] progress::-webkit-progress-bar{background:var(--ce-track);border-radius:0}
+:root[data-theme=chrono] progress::-webkit-progress-value{background:var(--ce-jade);border-radius:0}
+:root[data-theme=chrono] progress::-moz-progress-bar{background:var(--ce-jade);border-radius:0}
+:root[data-theme=chrono] progress.mid::-webkit-progress-value{background:var(--ce-bronze)}
+:root[data-theme=chrono] progress.mid::-moz-progress-bar{background:var(--ce-bronze)}
+:root[data-theme=chrono] progress.low::-webkit-progress-value{background:var(--ce-coral)}
+:root[data-theme=chrono] progress.low::-moz-progress-bar{background:var(--ce-coral)}
+
+/* Thông báo, Menu điện thoại */
+:root[data-theme=chrono] #feedback{border-radius:var(--ce-radius)}
+:root[data-theme=chrono] #mobileMenu{border-radius:0;border-color:var(--ce-line);background:#0e1630e6;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:root[data-theme=chrono] #mobileMenu>header{background:#0e1630f2}
+:root[data-theme=chrono] #mobileTabs .nav-group button{background:var(--ce-bg-2);border-color:var(--ce-line);border-radius:0;font-family:var(--ce-font-body);font-weight:500}
+:root[data-theme=chrono] #mobileTabs button[aria-current=page]{background:#5ee8c11a;border-color:var(--ce-jade)}
+:root[data-theme=chrono] :is(#menuClose,#dismissNotice){border-radius:var(--ce-radius)}
+@media(max-width:900px){
+  :root[data-theme=chrono] #mobileNav:not([hidden]){background:#0e1630f2;border-top:1px solid var(--ce-line)}
+  :root[data-theme=chrono] #mobileNav button{border-radius:0;background:none;border:1px solid transparent;color:var(--ce-ink-2);font-family:var(--ce-font-body);font-weight:500;corner-shape:round}
+  :root[data-theme=chrono] #mobileNav button:is([aria-current=page],.ce320-menu-active){background:#5ee8c11a;border-color:transparent;box-shadow:inset 0 2px 0 var(--ce-jade);color:var(--ce-jade)}
+}
+
+/* Giao diện đơn giản và người dùng muốn giảm trong suốt: nền đặc */
+:root[data-theme=chrono][data-fx=low] :is(#mobileMenu,#mobileNav){-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--ce-bg-1)}
+@media(prefers-reduced-transparency:reduce){
+  :root[data-theme=chrono] :is(#mobileMenu,#mobileNav){-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--ce-bg-1)}
+}
+
+/* Chuyển mục: chỉ vùng nội dung trượt nhẹ và hiện dần; thanh trên và menu đứng yên */
+:root[data-theme=chrono] #content{view-transition-name:ce-content}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(ce-content){animation-duration:var(--ce-slow)}
+::view-transition-old(ce-content){animation:ce-out var(--ce-fast) ease-in both}
+::view-transition-new(ce-content){animation:ce-in var(--ce-slow) var(--ce-ease) both}
+@keyframes ce-out{to{opacity:0}}
+@keyframes ce-in{from{opacity:0;transform:translateY(8px)}}
+
+@media(prefers-reduced-motion:reduce){
+  :root[data-theme=chrono] .ce320-hero::after{display:none}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+@media(max-width:420px){
+  :root[data-theme=chrono] .ce320-quest>.ce-ring{width:72px}
+}
