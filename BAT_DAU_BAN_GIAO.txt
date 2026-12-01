@@ -1,8 +1,9 @@
-CHRONO ECONOMY V3.20 — BÀN GIAO
-Nền nâng cấp V3.19. Mã nguồn dự án gốc tại commit 2f95741fb027940041b842ab2a5adef508f90424
+CHRONO ECONOMY V3.21a — BÀN GIAO
+Nền nâng cấp V3.20. Mã nguồn dự án gốc tại commit 2f95741fb027940041b842ab2a5adef508f90424
 https://github.com/sonanhfamily-ctrl/chrono-economy
 
-1. Đọc RELEASE_V3.20.md. Dùng cơ sở dữ liệu V3.19 đã cài đến migration 29.
-2. Trên bản xem trước, mở Trang chủ để bắt đầu, tiếp tục hoặc xem kết quả nhiệm vụ địa phương.
-3. Trên điện thoại, thử thanh điều hướng dưới và Menu. Chọn một tỉnh trên Bản đồ, chuyển mục rồi quay lại.
-4. Xem Lo_Trinh_Giao_Dien_Va_34_Dia_Phuong.md để theo dõi bản V3.21 và các địa phương sẽ có cảnh chi tiết.
+1. Đọc RELEASE_V3.21a.md. Không có migration, dùng cơ sở dữ liệu V3.19 đã cài đến migration 29.
+2. Chỉ ba tệp đổi so với V3.20: babylon-city.js, babylon-city.css, index.html. Tệp V3.21a_so_voi_V3.20.patch đi kèm gói cho thấy từng dòng thay đổi.
+3. Trên bản xem trước, mở Bản đồ → Hà Nội → Xem cảnh đô thị. Thử ngày/đêm, ba mức đồ họa, nhãn trên cảnh và đi bộ vào một lô.
+4. Mở thêm Hải Phòng, Bắc Ninh, Lâm Đồng, Lai Châu, Cần Thơ để xem bộ vẽ trên các nhóm địa hình khác.
+5. Xem Lo_Trinh_Giao_Dien_Va_34_Dia_Phuong.md cho phần còn lại của V3.21.
