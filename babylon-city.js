@@ -29,7 +29,7 @@ function markup(region,here,home,svg){
   (stops?'<nav class="ce31-docks ce-mission-route" aria-label="Điểm nhiệm vụ">'+stops+'</nav>':'')+
   (enabled?window.CELife3D.controls()+'<small>Kéo để xoay · cuộn hoặc chụm để thu phóng.</small>':'')+'</div>';
 }
-function dispose(){generation++;if(!current)return;const c=current;current=null;c.labels?.replaceChildren();c.avatar?.dispose();c.observer?.disconnect();c.engine.stopRenderLoop();c.scene.dispose();c.engine.dispose()}
+function dispose(){generation++;if(!current)return;const c=current;current=null;c.cleanup?.();c.labels?.replaceChildren();c.avatar?.dispose();c.observer?.disconnect();c.engine.stopRenderLoop();c.scene.dispose();c.engine.dispose()}
 
 // Deterministic randomness per region, so a city looks the same on every visit.
 function seeded(text){let h=2166136261;for(const ch of String(text))h=Math.imul(h^ch.charCodeAt(0),16777619);let s=h>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -44,9 +44,209 @@ const kits={
 };
 const sky={day:['#5f9bd0','#a8d2ea','#f3dfb8'],night:['#0b1430','#1b2f52','#2c3f5c']};
 
+// Distinct per-province 3D landmark builders using the shared thin-instance batches.
+const regional3D={
+ hanoi:{
+  metroRail:true,water:true,
+  back({bx,lamps}){
+   const bxg=28,steel='#4b4f55';bx(bxg,1,43.5,3,.3,15,'#5d5145');
+   for(let z=37.5;z<=49.5;z+=4)bx(bxg,0,z,1.2,1,1.2,'#8d8273');
+   for(const s of[-1.4,1.4]){
+    bx(bxg+s,1.25,43.5,.16,.16,14,steel);bx(bxg+s,3.4,43.5,.16,.16,14,steel);
+    for(let z=36.5;z<=50.5;z+=2)bx(bxg+s,1.3,z,.15,2.1,.15,steel);
+    for(let z=36.5;z<50.5;z+=2){bx(bxg+s,1.3,z,.1,2.9,.1,steel,.76);bx(bxg+s,1.3,z+2,.1,2.9,.1,steel,-.76)}
+   }
+   for(let z=36.5;z<=50.5;z+=2)bx(bxg,3.4,z,2.8,.12,.12,steel);
+   lamps.push([bxg,3.6,43.5,.6,.2,.6]);
+  },
+  park({water,bx,roof}){
+   water(-16,.26,16,7,.08,6,'#3f8fa6');bx(-16,.26,16,1.6,.3,1.6,'#9a8c6a');
+   bx(-16,.56,16,.9,.9,.9,'#d9cdb2');bx(-16,1.46,16,.7,.7,.7,'#d9cdb2');bx(-16,2.16,16,.5,.5,.5,'#d9cdb2');roof(-16,2.66,16,.7,.4,.7,'#8a6a4a');
+  }
+ },
+ haiphong:{
+  water:true,
+  back({bx,roof,style}){
+   for(let i=0;i<5;i++){
+    const x=-29+i*13;bx(x,0,40,7,.4,6,'#a89068');
+    bx(x+3,.02,45,6,.55,1.9,i%2?style.facade:'#f0cc93');roof(x+3,.57,45,1.6,.6,1.2,'#e9e4d8');
+   }
+   for(const x of[-21,-8]){
+    for(const dx of[-2.6,2.6])bx(x+dx,0,38.5,.65,9,.8,'#d98c48');
+    bx(x,9,38.5,6.6,1,1.2,'#f1ab56');bx(x,9.4,41.7,.7,.7,8,'#f1ab56');
+    bx(x,6.4,45,.12,3,.12,'#414951');bx(x,6,45,2.4,.4,.5,'#d98c48');
+   }
+   bx(4,.15,46,15,1.15,3.6,'#354c64');
+   for(let i=0;i<5;i++)bx(-1+i*2.5,1.3,46,2.2,1.3,2.6,i%2?'#cb6852':'#558f99');
+  }
+ },
+ cantho:{
+  water:true,
+  back({bx,roof,crown}){
+   for(let i=0;i<7;i++){
+    const x=-24+i*7,z=42+(i%3)*2;
+    bx(x,.14,z,4.5,.5,1.35,'#875735');roof(x-.6,.72,z,1.8,.6,1.55,'#d9b572');
+    bx(x+1,.7,z,.12,3.1,.12,'#a58155');crown(x+1,3.45,z,.65,'#a5ad51');
+   }
+   bx(0,.65,39,26,.35,1.2,'#ab865d');
+   for(const x of[-12,-6,0,6,12])bx(x,.1,39,.38,.65,.38,'#77553b');
+  }
+ },
+ bacninh:{
+  water:false,
+  back({bx,roof,win,lamps,drum}){
+   // High-tech electronics cleanroom campus with glass skybridge and rooftop solar rows.
+   bx(-16,.2,44,18,5.2,7.5,'#dce6ec');bx(-16,5.4,44,18.4,.35,7.9,'#8ea4b5');
+   bx(14,.2,44,16,4.8,7.2,'#d4dfe6');bx(14,5,44,16.4,.35,7.6,'#8ea4b5');
+   for(let x=-23;x<=-9;x+=2.2)win(x,2.6,40.2,1.4,1.6,.08);
+   for(let x=8;x<=20;x+=2.2)win(x,2.4,40.3,1.4,1.5,.08);
+   // Skybridge connecting the two electronics halls.
+   bx(-1,3.2,43.5,12,1.8,2.2,'#46738c');
+   for(let x=-5.5;x<=3.5;x+=1.8){win(x,3.5,42.38,1.2,1,.08);lamps.push([x,4.9,43.5,.5,.12,.5])}
+   // Rooftop solar panels and cleanroom exhaust drums.
+   for(let i=0;i<5;i++)bx(-22+i*3,5.8,44,2.2,.18,4.6,'#244968',.28);
+   for(let i=0;i<4;i++)bx(9+i*3.2,5.4,44,2.2,.18,4.4,'#244968',.28);
+   for(const x of[-28,28]){drum(x,.2,44,2.4,4.4,'#b8c6cf');bx(x,4.6,44,2.8,.3,2.8,'#4e7a8c')}
+   // Traditional Kinh Bac Quan Ho temple gate accent on the west edge.
+   bx(-31,.2,45,5,2.2,4,'#d9c5a0');roof(-31,2.4,45,6.4,1.5,5.2,'#9b3b2c');roof(-31,3.7,45,4.2,1.1,3.4,'#b34836');
+  },
+  park({water,bx,roof}){
+   water(-16,.26,16,6.5,.08,5.4,'#3e8b82');
+   bx(-16,.3,16,2.8,1.5,2.4,'#6e3b2b');roof(-16,1.8,16,3.8,1.1,3.4,'#a83f2e');roof(-16,2.75,16,2.4,.75,2.2,'#c0503c');
+  }
+ },
+ ninhbinh:{
+  water:true,
+  back({bx,peak,roof,crown,lamps}){
+   // Trang An / Tam Coc karst peaks rising from emerald river + Bai Dinh terraced pagoda + sampans.
+   const karsts=[[-30,11,11.5,'#4b6156'],[-19,10,14,'#5a7263'],[-8,9,10.5,'#485e53'],[4,11,13.5,'#556c5d'],[16,9.5,11,'#4d6458'],[29,12,15,'#5f7466']];
+   for(const [x,w,h,c] of karsts){peak(x,0,46.5,w,h,c);peak(x-2.6,0,48.2,w*.65,h*.72,'#3e5449')}
+   // Bai Dinh tiered temple pavilion perched on eastern karst ridge.
+   bx(24,3.8,45,6.4,1.8,4.2,'#d9c9a8');roof(24,5.6,45,7.4,1.3,5,'#8e482f');
+   bx(24,6.7,45,4.2,1.5,3,'#e3d3b4');roof(24,8.2,45,5.2,1.2,3.8,'#a15538');
+   lamps.push([24,9.5,45,.6,.25,.6]);
+   // Wooden sampan boats gliding along the riverfront.
+   for(const [x,z] of[[-24,41],[-12,42.5],[2,41.2],[14,42.2]]){
+    bx(x,.14,z,4.2,.38,1.15,'#7a5132');bx(x-.5,.52,z,1.3,.35,.8,'#d9c095');crown(x+1.4,.95,z,.55,'#d9c99e');
+   }
+  },
+  park({water,bx}){
+   water(-16,.26,16,7.4,.08,5.8,'#2e8a88');
+   bx(-16,.34,16,4.2,.35,1.2,'#c7b899');bx(-16,.52,16,1.8,.35,1.2,'#d9cbb0');
+  }
+ },
+ hue:{
+  metroRail:false,water:true,
+  back({bx,roof,drum,lamps,tree}){
+   // Cau Trang Tien: six silver parabolic arch spans over the Perfume River.
+   bx(-8,1.4,43.5,38,.32,2.6,'#8d969d');
+   for(let i=0;i<=6;i++){
+    const px=-27+i*6.3;bx(px,0,43.5,1,1.4,2.8,'#9ea6ad');
+    if(i<6){
+     const cx=px+3.15;
+     for(const s of[-1.1,1.1]){
+      bx(cx-1.9,1.7,43.5+s,.18,2,.18,'#dce6ee',0,0,-.45);
+      bx(cx+1.9,1.7,43.5+s,.18,2,.18,'#dce6ee',0,0,.45);
+      bx(cx,3.4,43.5+s,3.2,.22,.22,'#edf4f8');
+     }
+     lamps.push([cx,3.65,43.5,.5,.18,.5]);
+    }
+   }
+   // Ngo Mon Imperial Gate with yellow glazed Ngu Phung roof on north bank.
+   bx(-22,.3,49,14,2.8,3.6,'#8c6252');bx(-22,3.1,49,10.5,1.8,2.8,'#a33b32');
+   roof(-22,4.9,49,12,1.6,3.8,'#dca53a');roof(-22,6.2,49,7.4,1.2,2.8,'#e8b84b');
+   for(const dx of[-3.6,0,3.6])bx(-22+dx,.3,47.15,1.4,1.9,.25,'#2a1c19');
+   // Thien Mu 7-tier octagonal pagoda overlooking the river on the east bank.
+   for(let t=0;t<7;t++){
+    const s=3.4-t*.32,y=.3+t*1.35;
+    drum(25,y,48.5,s,1.15,'#9e4b3d');drum(25,y+1.1,48.5,s+.75,.25,'#4d5955');
+   }
+   drum(25,9.8,48.5,.35,1.6,'#e8be59');lamps.push([25,11.3,48.5,.55,.28,.55]);
+   for(const x of[-6,4,14])tree(x,49.8,.95);
+  },
+  park({water,bx,roof}){
+   water(-16,.26,16,7.2,.08,5.8,'#3a8494');
+   bx(-16,.3,16,2.6,1.6,2.6,'#9e3b33');roof(-16,1.9,16,3.4,1.2,3.4,'#dca53a');
+  }
+ },
+ danang:{
+  water:true,
+  back({bx,peak,drum,lamps}){
+   // Cau Rong (Dragon Bridge): white deck with golden undulating arches and dragon head.
+   bx(-2,1.7,43.5,42,.4,3,'#e2e8ed');
+   for(let x=-20;x<=16;x+=9)bx(x,0,43.5,1.2,1.7,3,'#8e9da8');
+   for(let i=0;i<5;i++){
+    const x=-19+i*8.2,peakY=i%2===0?5.6:4.2;
+    bx(x-2.1,2,43.5,.55,peakY-1.6,.65,'#e8b339',0,0,-.58);
+    bx(x+2.1,2,43.5,.55,peakY-1.6,.65,'#e8b339',0,0,.58);
+    bx(x,peakY+.2,43.5,2.6,.65,.75,'#f3c752');
+    lamps.push([x,peakY+.9,43.5,.55,.24,.55]);
+   }
+   // Sculpted dragon head at east end of the bridge.
+   bx(19.2,4.4,43.5,2.4,2.1,1.6,'#f0bf42',0,0,-.25);bx(20.6,5.5,43.5,1.5,.9,1.1,'#ffcf59');
+   lamps.push([21.3,5.9,43.5,.65,.3,.65]);
+   // Sun Wheel coastal observation wheel on the west bank.
+   bx(-29,.3,48.5,.45,9,.45,'#d4dfe6',0,0,.22);bx(-26.5,.3,48.5,.45,9,.45,'#d4dfe6',0,0,-.22);
+   for(let a=0;a<12;a++){
+    const ang=a/12*Math.PI*2,wx=-27.75+Math.cos(ang)*3.8,wy=7.2+Math.sin(ang)*3.8;
+    bx(wx,wy,48.5,.6,.6,.55,'#e86f52');if(a%2===0)lamps.push([wx,wy,48.2,.35,.35,.25]);
+   }
+   // Ngu Hanh Son (Marble Mountains) limestone cluster at east coast.
+   peak(29,0,47.5,9,10.5,'#57736a');peak(24,0,48.5,6.5,7.2,'#6e8378');drum(29,9.2,47.5,1.4,1.2,'#d9c59b');
+  }
+ },
+ lamdong:{
+  water:true,
+  back({bx,roof,peak,crown,lamps}){
+   // Ho Xuan Huong lakefront + Quang truong Lam Vien green artichoke glass bud + arched greenhouses + Dalat pines.
+   // Artichoke & wild sunflower faceted pavilions on lakeside plaza.
+   bx(-19,.2,47,12,.4,6.5,'#d9d2c0');
+   peak(-22,.6,47,6.2,7.2,'#2f9b78');peak(-22,3.4,47,4.2,5.2,'#49ba8f');lamps.push([-22,8.4,47,.7,.35,.7]);
+   bx(-14,.6,46.8,4.6,4.2,4.2,'#e3b53c',.18,.35,.25);lamps.push([-14,4.9,46.8,.7,.3,.7]);
+   // High-tech arched greenhouses and blooming flower terraces.
+   for(let i=0;i<3;i++){
+    const gx=1+i*9.5;
+    bx(gx,.2,46.5,7.4,2.4,4.2,'#deeff0');roof(gx,2.6,46.5,7.6,1.5,4.4,'#c2e3e8');
+    bx(gx,.2,41.6,7.2,.35,2.2,i===0?'#7c9be3':i===1?'#f0c44d':'#e08ea6');
+   }
+   for(let x=-34;x<=34;x+=5.2)peak(x,0,49.8,2.4,7.2+(Math.abs(x)%3)*1.3,'#27523c');
+   for(const x of[-31,-7,29])crown(x,2.6,40.5,1.7,'#ec9bb2');
+  },
+  park({bx,roof,peak}){
+   bx(-16,.3,16,6,.25,6,'#678c56');
+   bx(-16,.55,16,3.8,1.8,2.4,'#def0f0');roof(-16,2.35,16,4,1,2.6,'#c2e3e8');
+   for(const [dx,dz] of[[-3.6,-3.2],[3.6,-3.2],[-3.6,3.2],[3.6,3.2]])peak(-16+dx,.2,16+dz,1.6,4.8,'#27523c');
+  }
+ },
+ saigon:{
+  metroRail:true,water:true,
+  back({bx,roof,drum,win,lamps}){
+   // Landmark stepped spire tower on Saigon riverside skyline.
+   bx(-23,.3,48.5,6,11,5,'#3d688a');bx(-23,11.3,48.5,4.2,5.5,3.8,'#4f7fa3');bx(-23,16.8,48.5,2.2,3.4,2.2,'#70a2c7');
+   drum(-23,20.2,48.5,.35,3.6,'#e8f6ff');lamps.push([-23,23.6,48.5,.55,.55,.55]);
+   for(let y=2;y<15;y+=2.2)win(-23,y,45.95,4.2,.9,.08);
+   // Bitexco-inspired glass tower with signature cantilevered helipad.
+   bx(-9,.3,48.5,4.8,14.5,4.2,'#2f5b7c');bx(-9,14.8,48.5,3.2,2.8,3,'#487ca3');
+   bx(-5.3,10.8,48.5,3.4,.35,1.4,'#a9becb');drum(-3.8,11.15,48.5,2.8,.28,'#cfdce4');lamps.push([-3.8,11.5,48.5,.45,.2,.45]);
+   for(let y=2;y<14;y+=2)win(-9,y,46.35,3.4,.85,.08);
+   // Ba Son white asymmetric cable-stayed bridge across Saigon River.
+   bx(12,1.6,43.5,24,.38,2.8,'#dde5ea');
+   bx(12,0,43.5,1.1,13.5,1.6,'#eef4f8',0,0,-.14);lamps.push([12.8,13.5,43.5,.55,.3,.55]);
+   for(let i=1;i<=4;i++){
+    bx(12+i*2.4,2+i*1.9,43.5,.12,6.8,.12,'#f2f7fa',0,0,.62);
+    bx(12-i*2.1,2+i*1.9,43.5,.12,6.8,.12,'#f2f7fa',0,0,-.62);
+   }
+   // Ben Thanh market clock tower silhouette on east waterfront corner.
+   bx(28,.3,48.5,7.4,3.4,4.2,'#ebe0c5');roof(28,3.7,48.5,7.8,1.5,4.6,'#b5523b');
+   bx(28,3.7,46.5,2.4,3.6,1.6,'#f1e7d0');roof(28,7.3,46.5,2.7,1,1.9,'#b5523b');drum(28,5.6,45.65,1.1,.15,'#ffffff');
+  }
+ }
+};
+
 function build(B,engine,canvas,data,choose){
 const V=(x,y,z)=>new B.Vector3(x,y,z),color=h=>B.Color3.FromHexString(h);
 const code=data.ce31Region||'hanoi',style=window.CERegions.style(code),terrain=window.CERegions.profile(code)?.terrain??'metro',kit=kits[terrain]||kits.metro;
+const regionSpec=Object.hasOwn(regional3D,code)?regional3D[code]:null;
 const hanoi=code==='hanoi',low=quality==='low',high=quality==='high',R=seeded(code),pick=a=>a[Math.floor(R()*a.length)];
 const scene=new B.Scene(engine);scene.skipPointerMovePicking=true;
 const camera=new B.ArcRotateCamera('orbit',-Math.PI/4,Math.PI/3.2,94,V(0,1,0),scene);camera.lowerRadiusLimit=24;camera.upperRadiusLimit=155;camera.lowerBetaLimit=.25;camera.upperBetaLimit=1.43;camera.wheelPrecision=35;camera.pinchPrecision=65;camera.panningSensibility=95;camera.attachControl(canvas,true);
@@ -61,9 +261,9 @@ function cylinder(n,x,y,z,h,d,c,key=null,top=d){const m=B.MeshBuilder.CreateCyli
 // ---------- Static detail as plain lists, drawn later with thin instances ----------
 const parts={};let group='main';
 const list=k=>((parts[group]??={})[k]??=[]);
-const add=(k,x,y,z,w,h,d,c,tilt=0)=>list(k).push([x,y,z,w,h,d,c,tilt]);
-const bx=(x,y,z,w,h,d,c,tilt)=>add('box',x,y,z,w,h,d,c,tilt);
-const roof=(x,y,z,w,h,d,c)=>add('prism',x,y,z,w,h,d,c);
+const add=(k,x,y,z,w,h,d,c,tilt=0,yaw=0,roll=0)=>list(k).push([x,y,z,w,h,d,c,tilt,yaw,roll]);
+const bx=(x,y,z,w,h,d,c,tilt,yaw,roll)=>add('box',x,y,z,w,h,d,c,tilt,yaw,roll);
+const roof=(x,y,z,w,h,d,c,yaw)=>add('prism',x,y,z,w,h,d,c,0,yaw||0,0);
 const crown=(x,y,z,s,c)=>add('ball',x,y,z,s,s,s,c);
 const drum=(x,y,z,w,h,c)=>add('cyl',x,y,z,w,h,w,c);
 const peak=(x,y,z,w,h,c)=>add('cone',x,y,z,w,h,w,c);
@@ -88,26 +288,20 @@ function pad(x,z,w,d,key){pads.push([x,z,w,d,key])}
 // Plinth, grass and the table under the model.
 bx(0,-3.2,6,80,3.2,90,'#3b3029');bx(0,-.4,6,78,.4,88,'#2e3c34');bx(0,0,0,75,.18,75,style.grass);
 // Back strip: river, coast or terrain behind the city.
-const waterfront=['metro','port','delta'].includes(terrain);
+const waterfront=regionSpec?Boolean(regionSpec.water):['metro','port','delta'].includes(terrain);
+const hasMetroRail=regionSpec?Boolean(regionSpec.metroRail):terrain==='metro';
 bx(0,0,36.9,75,.32,.7,style.accent);
 if(waterfront){
  water(0,.02,43.5,77,.1,12,style.water);bx(0,0,49.7,75,.4,.8,'#a9a093');
- for(let x=-34;x<=34;x+=4)tree(x,50.4,.8);
+ if(!regionSpec)for(let x=-34;x<=34;x+=4)tree(x,50.4,.8);
 }else bx(0,0,43.5,76,.2,12,style.land);
-if(terrain==='metro'){
+if(hasMetroRail){
  bx(0,4.2,42,74,.38,2.1,'#537087');
  for(let x=-32;x<=32;x+=8){bx(x,-.45,42,.7,4.65,.8,'#637d90');lamps.push([x,.25,36.7,.45,.14,.36])}
- if(hanoi){
-  // Multi-span steel truss bridge, low enough to pass under the elevated rail.
-  const bxg=28,steel='#4b4f55';bx(bxg,1,43.5,3,.3,15,'#5d5145');
-  for(let z=37.5;z<=49.5;z+=4)bx(bxg,0,z,1.2,1,1.2,'#8d8273');
-  for(const s of[-1.4,1.4]){
-   bx(bxg+s,1.25,43.5,.16,.16,14,steel);bx(bxg+s,3.4,43.5,.16,.16,14,steel);
-   for(let z=36.5;z<=50.5;z+=2)bx(bxg+s,1.3,z,.15,2.1,.15,steel);
-   for(let z=36.5;z<50.5;z+=2){bx(bxg+s,1.3,z,.1,2.9,.1,steel,.76);bx(bxg+s,1.3,z+2,.1,2.9,.1,steel,-.76)}
-  }
-  for(let z=36.5;z<=50.5;z+=2)bx(bxg,3.4,z,2.8,.12,.12,steel);
- }
+}
+const sceneCtx={bx,roof,crown,drum,peak,water,win,lamps,tree,style,kit,terrain,pick,R};
+if(regionSpec?.back){
+ regionSpec.back(sceneCtx);
 }else if(terrain==='hills'){
  for(let i=0;i<7;i++)peak(-30+i*10,0,44,11+(i%3)*2,5+(i%3)*2.5,i%2===0?style.grass:'#536d68');
  for(let i=0;i<4;i++)peak(-25+i*16,0,47,9,8+i%2*3,'#6c7f74');
@@ -116,30 +310,12 @@ if(terrain==='metro'){
  for(let i=0;i<9;i++)peak(-34+i*8.5,0,48.5,2.2,6+(i%3),'#2f5e45');
 }else if(terrain==='works'){
  for(let i=0;i<7;i++){bx(-30+i*10,0,43,8,.45,5,'#425968');bx(-31+i*10,.45,42,4,1.6,2,i%2?style.facade:style.accent);bx(-28+i*10,.45,44.5,2.5,1.2,2,pick(['#c9553f','#2f7f8a','#d9a441']))}
-}else{
+}else if(!hasMetroRail){
  for(let i=0;i<5;i++){
   const x=-29+i*13;bx(x,0,40,terrain==='port'?7:4,.4,6,'#a89068');
   bx(x+3,.02,45,terrain==='port'?6:4,.55,1.9,i%2?style.facade:'#f0cc93');roof(x+3,.57,45,1.6,.6,1.2,'#e9e4d8');
  }
  if(terrain==='port')for(let i=0;i<3;i++){bx(24+i*4,0,44,.6,7,.6,'#d9a441');bx(24+i*4,7,42.5,.5,.5,5,'#d9a441')}
-}
-// Distinct waterfront silhouettes use the same batched geometry as the city.
-if(code==='haiphong'){
- for(const x of [-21,-8]){
-  for(const dx of [-2.6,2.6])bx(x+dx,0,38.5,.65,9,.8,'#d98c48');
-  bx(x,9,38.5,6.6,1,1.2,'#f1ab56');bx(x,9.4,41.7,.7,.7,8,'#f1ab56');
-  bx(x,6.4,45,.12,3,.12,'#414951');bx(x,6,45,2.4,.4,.5,'#d98c48');
- }
- bx(4,.15,46,15,1.15,3.6,'#354c64');
- for(let i=0;i<5;i++)bx(-1+i*2.5,1.3,46,2.2,1.3,2.6,i%2?'#cb6852':'#558f99');
-}else if(code==='cantho'){
- for(let i=0;i<7;i++){
-  const x=-24+i*7,z=42+(i%3)*2;
-  bx(x,.14,z,4.5,.5,1.35,'#875735');roof(x-.6,.72,z,1.8,.6,1.55,'#d9b572');
-  bx(x+1,.7,z,.12,3.1,.12,'#a58155');crown(x+1,3.45,z,.65,'#a5ad51');
- }
- bx(0,.65,39,26,.35,1.2,'#ab865d');
- for(const x of [-12,-6,0,6,12])bx(x,.1,39,.38,.65,.38,'#77553b');
 }
 // Roads, lane marks and street lamps.
 for(const k of[-24,-8,8,24]){
@@ -152,6 +328,8 @@ for(const p of route){
  drum(p.x,.26,p.z,1.65,.3,'#c98b4e');
  box('Điểm '+p.name,p.x,.56,p.z,.35,2.3,.35,'#f9d581','quest-'+p.key);
  box('Biển '+p.name,p.x,2.6,p.z,1.85,1.25,.5,'#23857c','quest-'+p.key);
+ const hit=B.MeshBuilder.CreateBox('hit-'+p.key,{width:3.2,height:4.4,depth:3.2},scene);
+ hit.position=V(p.x,2.2,p.z);hit.visibility=0;hit.isPickable=true;hit.metadata={key:'quest-'+p.key};
 }
 // Nine lots.
 for(const l of lots){bx(l.x,.2,l.z,11,.12,11,l.key==='citylife'?'#d6ccb4':'#b9c4a7');pad(l.x,l.z,11,11,l.key)}
@@ -177,11 +355,9 @@ for(const [a,b,c] of[[-2.3,4.3,'#d9553f'],[2.3,4.3,'#2f8f86']]){bx(a,0,b,1.1,1,1
 bx(16,0,1,8.5,3.2,6,'#e7d1a5');windows(16,1,8.5,6,3.2);roof(16,3.2,1,9,2.4,6.6,pick(kit.roofs));
 for(let i=-3;i<=3;i+=2)bx(16+i,1.1,-2.6,1.6,.12,1.2,pick(['#2f8f86','#d9553f','#e1a338','#5b6fb5']));
 bx(19.5,0,-3.2,3,8,3,style.facade);windows(19.5,-3.2,3,3,8);
-// Park: lake with an islet tower in Hanoi, a ring of trees elsewhere.
-if(hanoi){
- water(-16,.26,16,7,.08,6,'#3f8fa6');bx(-16,.26,16,1.6,.3,1.6,'#9a8c6a');
- bx(-16,.56,16,.9,.9,.9,'#d9cdb2');bx(-16,1.46,16,.7,.7,.7,'#d9cdb2');bx(-16,2.16,16,.5,.5,.5,'#d9cdb2');roof(-16,2.66,16,.7,.4,.7,'#8a6a4a');
-}else bx(-16,.3,16,8,.08,1.2,'#dbc8a0');
+// Park: region centerpiece when defined, or a shaded walkway elsewhere.
+if(regionSpec?.park)regionSpec.park(sceneCtx);
+else bx(-16,.3,16,8,.08,1.2,'#dbc8a0');
 for(let a=0;a<10;a++){const t=a/10*Math.PI*2;tree(-16+Math.cos(t)*4.6,16+Math.sin(t)*4,.9)}
 if(+data.park)bx(-16,.3,19.5,8,.08,1.2,'#dbc8a0');
 // Library and clinic grow with their building level.
@@ -207,7 +383,7 @@ function shape(kind){
  return m;
 }
 const tmp=new B.Matrix();
-const compose=(it,out,i)=>{B.Matrix.ComposeToRef(V(it[3],it[4],it[5]),B.Quaternion.FromEulerAngles(it[7]||0,0,0),V(it[0],it[1],it[2]),tmp);tmp.copyToArray(out,i*16)};
+const compose=(it,out,i)=>{B.Matrix.ComposeToRef(V(it[3],it[4],it[5]),B.Quaternion.FromEulerAngles(it[7]||0,it[8]||0,it[9]||0),V(it[0],it[1],it[2]),tmp);tmp.copyToArray(out,i*16)};
 const flat=new B.StandardMaterial('flat',scene);flat.diffuseColor=color('#ffffff');flat.specularColor=color('#111111');
 const glassMat=new B.StandardMaterial('glass',scene);glassMat.specularColor=color('#5a6a78');glassMat.specularPower=64;
 const litMat=new B.StandardMaterial('lit windows',scene);litMat.specularColor=color('#000000');
@@ -241,7 +417,7 @@ scene.fogMode=B.Scene.FOGMODE_EXP2;
 
 // ---------- Moving things ----------
 let transit=null,transitWindows=null;
-if(terrain==='metro'){
+if(hasMetroRail){
  transit=new B.TransformNode('metro',scene);
  box('metro body',0,0,0,4.5,1,1.22,'#d6e9ef',null,false).parent=transit;
  transitWindows=box('metro windows',0,.53,0,4.23,.33,1.24,'#2b536e',null,false);transitWindows.parent=transit;
@@ -283,7 +459,22 @@ function light(night){
  if(!night&&glow){glow.dispose();glow=null}
 }
 
-let pointer=null;scene.onPointerObservable.add(info=>{if(info.type===B.PointerEventTypes.POINTERDOWN)pointer=[scene.pointerX,scene.pointerY];if(info.type===B.PointerEventTypes.POINTERUP&&pointer){const distance=Math.hypot(scene.pointerX-pointer[0],scene.pointerY-pointer[1]);pointer=null;if(distance<7){const pick=scene.pick(scene.pointerX,scene.pointerY,m=>!!m.metadata?.key);if(pick?.hit)choose(pick.pickedMesh.metadata.key)}}});
+let pointer=null;const touches=new Set();
+scene.onPointerObservable.add(info=>{
+ const ev=info.event,id=ev?.pointerId??0;
+ if(info.type===B.PointerEventTypes.POINTERDOWN){
+  touches.add(id);
+  pointer=touches.size===1?{id,x:scene.pointerX,y:scene.pointerY,type:ev?.pointerType||'mouse'}:null;
+ }else if(info.type===B.PointerEventTypes.POINTERUP){
+  touches.delete(id);
+  if(pointer&&pointer.id===id&&touches.size===0){
+   const limit=pointer.type==='touch'?16:8;
+   const distance=Math.hypot(scene.pointerX-pointer.x,scene.pointerY-pointer.y);
+   pointer=null;
+   if(distance<limit){const pick=scene.pick(scene.pointerX,scene.pointerY,m=>!!m.metadata?.key);if(pick?.hit)choose(pick.pickedMesh.metadata.key)}
+  }else if(touches.size===0)pointer=null;
+ }
+});
 let elapsed=0;
 function frame(dt,motion){
  if(motion)elapsed+=Math.min(dt,.05);const t=elapsed,q=B.Quaternion;
@@ -366,16 +557,26 @@ function labels(host){
  const lift=[12.5,17.5,9.5,11,5,9.5,5,+data.library?9.5:6,+data.clinic?8.5:5.5];
  const nodes=[...host.children],at=markers.map((l,i)=>V(l.x,lift[i]??4.4,l.z));
  return ()=>{
-  const w=engine.getRenderWidth(),h=engine.getRenderHeight(),vp=camera.viewport.toGlobal(w,h),tm=scene.getTransformMatrix(),scale=canvas.clientWidth/Math.max(1,w);
-  for(let i=0;i<nodes.length;i++){const p=B.Vector3.Project(at[i],B.Matrix.IdentityReadOnly,tm,vp),show=p.z>0&&p.z<1&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h;nodes[i].hidden=!show;if(show){nodes[i].style.left=(p.x*scale)+'px';nodes[i].style.top=(p.y*scale)+'px'}}
+  const w=engine.getRenderWidth(),h=engine.getRenderHeight(),vp=camera.viewport.toGlobal(w,h),tm=scene.getTransformMatrix(),scaleX=canvas.clientWidth/Math.max(1,w),scaleY=canvas.clientHeight/Math.max(1,h);
+  for(let i=0;i<nodes.length;i++){const p=B.Vector3.Project(at[i],B.Matrix.IdentityReadOnly,tm,vp),show=p.z>0&&p.z<1&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h;nodes[i].hidden=!show;if(show){nodes[i].style.left=(p.x*scaleX)+'px';nodes[i].style.top=(p.y*scaleY)+'px'}}
  };
 }
 return {scene,light,frame,reset,assets,avatar,labels}
 }
 async function mount(root){const host=root.querySelector('.ce31-stage');if(!host||!use3D(host.dataset.ce31Region))return;const token=++generation;const canvas=host.querySelector('canvas'),caption=host.querySelector('.ce31-caption'),fallback=host.querySelector('.ce31-fallback'),labelHost=host.querySelector('.ce31-labels');let engine,scene,cityAvatar;
-try{const B=await load();if(token!==generation||!host.isConnected)return;if(!B.Engine.isSupported())throw Error('WebGL không được hỗ trợ');canvas.hidden=false;engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});const dpr=window.devicePixelRatio||1;engine.setHardwareScalingLevel(quality==='low'?Math.max(1.5,dpr/1.2):quality==='high'?1/Math.min(dpr,1.5):Math.max(1,dpr/1.5));const city=build(B,engine,canvas,host.dataset,key=>{const selector=key.startsWith('quest-')?'[data-mission-stop="'+key.slice(6)+'"]':'[data-world-tab="'+key+'"]';host.querySelector('.ce31-docks '+selector)?.click()});scene=city.scene;cityAvatar=city.avatar;if(host.dataset.ce31Region==='hanoi')void city.assets();const mode=localStorage.getItem('ce3.scene.mode')||'auto';const hour=serverHour;city.light(mode==='night'||mode==='auto'&&(hour<6||hour>=18));const motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;const observer=new ResizeObserver(()=>engine.resize());observer.observe(host);current={engine,scene,observer,reset:city.reset,avatar:city.avatar,labels:labelHost};fallback.hidden=true;caption.textContent='3D · Babylon.js';engine.resize();city.reset();const place=city.labels(labelHost);engine.runRenderLoop(()=>{if(!document.hidden){const dt=engine.getDeltaTime()/1000;city.frame(dt,motion);city.avatar.frame(dt);scene.render();place()}});engine.onContextLostObservable.add(()=>{if(current?.engine===engine){dispose();canvas.hidden=true;fallback.hidden=false;caption.textContent='WebGL gián đoạn · đã chuyển 2.5D'}});
-}catch(e){const active=token===generation&&host.isConnected;if(current&&current.engine===engine)dispose();else{labelHost?.replaceChildren();cityAvatar?.dispose();scene?.dispose();engine?.dispose()}if(active){canvas.hidden=true;fallback.hidden=false;caption.textContent='2.5D dự phòng · '+e.message}}}
+const onCreationError=ev=>{ev?.preventDefault?.();fallbackTo25D('2.5D dự phòng · WebGL không khả dụng')};
+const cleanup=()=>canvas.removeEventListener('webglcontextcreationerror',onCreationError);
+function fallbackTo25D(reason){
+ cleanup();
+ const active=token===generation&&host.isConnected;
+ if(current&&current.engine===engine)dispose();
+ else{labelHost?.replaceChildren();cityAvatar?.dispose();scene?.dispose();engine?.dispose()}
+ if(active){canvas.hidden=true;fallback.hidden=false;caption.textContent=reason}
+}
+canvas.addEventListener('webglcontextcreationerror',onCreationError);
+try{const B=await load();if(token!==generation||!host.isConnected){cleanup();return}if(!B.Engine.isSupported())throw Error('WebGL không được hỗ trợ');canvas.hidden=false;engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});const dpr=window.devicePixelRatio||1;engine.setHardwareScalingLevel(quality==='low'?Math.max(1.5,dpr/1.2):quality==='high'?1/Math.min(dpr,1.5):Math.max(1,dpr/1.5));const city=build(B,engine,canvas,host.dataset,key=>{const selector=key.startsWith('quest-')?'[data-mission-stop="'+key.slice(6)+'"]':'[data-world-tab="'+key+'"]';host.querySelector('.ce31-docks '+selector)?.click()});scene=city.scene;cityAvatar=city.avatar;if(host.dataset.ce31Region==='hanoi')void city.assets();const mode=localStorage.getItem('ce3.scene.mode')||'auto';const hour=serverHour;city.light(mode==='night'||mode==='auto'&&(hour<6||hour>=18));const motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;const observer=new ResizeObserver(()=>engine.resize());observer.observe(host);current={engine,scene,observer,cleanup,reset:city.reset,avatar:city.avatar,labels:labelHost};fallback.hidden=true;caption.textContent='3D · Babylon.js';engine.resize();city.reset();const place=city.labels(labelHost);engine.runRenderLoop(()=>{if(!document.hidden){try{const dt=engine.getDeltaTime()/1000;city.frame(dt,motion);city.avatar.frame(dt);scene.render();place()}catch(err){fallbackTo25D('2.5D dự phòng · '+(err?.message||'Lỗi WebGL'))}}});engine.onContextLostObservable.add(()=>{if(current?.engine===engine)fallbackTo25D('WebGL gián đoạn · đã chuyển 2.5D')});
+}catch(e){fallbackTo25D('2.5D dự phòng · '+(e?.message||'Lỗi WebGL'))}}
 function toggle(code){preferred=!use3D(code);try{localStorage.setItem('ce31.3d',preferred?'on':'off')}catch{}}
 function reset(){current?.reset()}
-return {markup,mount,dispose,toggle,reset,build,load,setClock,setQuality,walk:()=>current?.avatar.toggle(),enter:()=>current?.avatar.enter()};
+return {markup,mount,dispose,toggle,reset,build,load,setClock,setQuality,hasScene:code=>Object.hasOwn(regional3D,code),walk:()=>current?.avatar.toggle(),enter:()=>current?.avatar.enter()};
 })();

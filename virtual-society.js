@@ -33,7 +33,8 @@ s+='<g filter="url(#'+id+'-shadow)">'+plane(-.4,-.4,10.8,10.8,night?scenery.gras
 // Roads and river are decorative, not real route distances.
 s+=plane(3.15,0,.75,10,'#526576')+plane(6.35,0,.7,10,'#526576')+plane(0,3.15,10,.75,'#526576')+plane(0,6.35,10,.7,'#526576');
 for(const k of [3.52,6.7])s+=line(P(k,0),P(k,10),'#f8eac3',1.4,'stroke-dasharray="7 8"')+line(P(0,k),P(10,k),'#f8eac3',1.4,'stroke-dasharray="7 8"');
-const waterside=['metro','port','delta'].includes(terrain);
+const waterScenes=new Set(['ninhbinh','lamdong']);
+const waterside=['metro','port','delta'].includes(terrain)||waterScenes.has(r.code);
 s+=plane(0,9.15,10,.85,waterside?scenery.water:scenery.grass);
 for(let i=0;i<7;i++){
  const left=i*1.4;
@@ -53,23 +54,79 @@ s+=lot('city',4,7.15,2.2,1.85,'Thư viện','Cấp '+Number(buildings.library||0
 s+=lot('city',7.2,7.15,2.8,1.85,'Trạm y tế','Cấp '+Number(buildings.clinic||0),box(7.5,7.4,1.85,1.1,buildings.clinic?45:22,'#f2f1de','#d9e4df','#94b8b5')+tree(9.7,8.6));
 const car=(x,y,dx,dy,color,delay)=>{let a=P(x,y),b=P(x+dx,y+dy);return '<g pointer-events="none"><g><rect x="-8" y="-4" width="16" height="8" rx="3" fill="'+color+'" stroke="#243d50" stroke-width="1"/><rect x="-3" y="-3" width="7" height="5" rx="1" fill="#d6eef4"/>'+ (motion?'<animateMotion path="M'+pt(a)+' L'+pt(b)+'" dur="9s" begin="'+delay+'s" repeatCount="indefinite"/>':'<animateMotion path="M'+pt(a)+' L'+pt(a)+'" dur="1s" fill="freeze"/>')+'</g></g>'};
 s+=car(3.5,.15,0,9,'#f4bd55',0)+car(.2,6.7,9.4,0,'#e97870',-4)+car(6.7,9,0,-8.8,'#e6f0f4',-2);
-if(r.code==='haiphong'){
- for(const x of [1.6,4.2]){
-  s+=box(x,9.25,.18,.22,57,'#edac66','#cb834e','#996646',false)+box(x+1,9.25,.18,.22,57,'#edac66','#cb834e','#996646',false);
-  s+=line(P(x,9.25,55),P(x+1.35,9.25,55),'#e6a859',6)+line(P(x+.7,9.25,54),P(x+.7,9.9,47),'#e6a859',5);
+const peak=(x,y,w,h,c)=>{const [a,b]=P(x,y);return '<polygon points="'+(a-w)+','+b+' '+a+','+(b-h)+' '+(a+w)+','+b+'" fill="'+c+'" stroke="#ffffff22"/>'};
+const regional25D={
+ hanoi:()=>{
+  let g=plane(.6,9.25,3.2,.45,'#657d85');
+  for(let i=0;i<4;i++)g+=line(P(.6+i*.8,9.25),P(1+i*.8,9.25,12),'#54656c',3)+line(P(1+i*.8,9.25,12),P(1.4+i*.8,9.25),'#54656c',3);
+  return g;
+ },
+ haiphong:()=>{
+  let g='';
+  for(const x of[1.6,4.2]){
+   g+=box(x,9.25,.18,.22,57,'#edac66','#cb834e','#996646',false)+box(x+1,9.25,.18,.22,57,'#edac66','#cb834e','#996646',false);
+   g+=line(P(x,9.25,55),P(x+1.35,9.25,55),'#e6a859',6)+line(P(x+.7,9.25,54),P(x+.7,9.9,47),'#e6a859',5);
+  }
+  return g;
+ },
+ cantho:()=>{
+  let g='';
+  for(let i=0;i<6;i++){
+   const x=.4+i*1.4,y=9.25+(i%2)*.4;
+   g+=plane(x,y,.95,.26,'#885331')+box(x+.18,y,.42,.25,8,'#edca89','#a37e4c','#785a38',false)+line(P(x+.7,y),P(x+.7,y,18),'#8f6945',2);
+  }
+  return g;
+ },
+ bacninh:()=>{
+  let g=box(1.1,9.2,2.1,.55,26,'#e2edf2','#b8cad6','#869fae',false)+box(4.8,9.2,2.1,.55,24,'#dce7ee','#aebfcb','#7c94a3',false);
+  g+=box(3.2,9.32,1.6,.3,10,'#5486a3','#3d6680','#2d4d61',false);
+  for(let i=0;i<4;i++)g+=plane(1.25+i*.46,9.25,.35,.42,'#264c6b');
+  g+=box(7.8,9.25,1.1,.5,14,'#b04230','#e0ccb0','#9c7d5e',false)+peak(8.35,9.5,24,18,'#9c3828');
+  return g;
+ },
+ ninhbinh:()=>{
+  let g='';
+  for(const [x,w,h,c] of[[1.1,26,54,'#4d675b'],[2.6,32,68,'#5b7768'],[4.4,24,48,'#476054'],[6.2,30,64,'#577363'],[8.3,28,58,'#4b6458']])g+=peak(x,9.75,w,h,c);
+  g+=box(7.8,9.3,.9,.4,18,'#a35538','#e0d2b6','#b59e7d',false);
+  for(const x of[1.6,3.7,5.4])g+=plane(x,9.35,.8,.22,'#7c5234');
+  return g;
+ },
+ hue:()=>{
+  let g=plane(.8,9.35,5.6,.38,'#939da4');
+  for(let i=0;i<6;i++){const [ax,ay]=P(.8+i*.93,9.54),[bx,by]=P(1.73+i*.93,9.54);g+='<path d="M'+ax.toFixed(1)+','+ay.toFixed(1)+' Q'+((ax+bx)/2).toFixed(1)+','+(Math.min(ay,by)-16).toFixed(1)+' '+bx.toFixed(1)+','+by.toFixed(1)+'" stroke="#e8f1f6" stroke-width="2.5" fill="none"/>'}
+  g+=box(6.7,9.22,1.4,.5,18,'#dca53a','#9e3e34','#6e2b25',false);
+  g+=box(8.6,9.25,.6,.45,38,'#a14e3d','#803b2e','#5c2a21',false)+peak(8.9,9.45,14,16,'#e8b84b');
+  return g;
+ },
+ danang:()=>{
+  let g=plane(.9,9.36,6.4,.4,'#dce5eb');
+  let d='M'+pt(P(1,9.55));
+  for(let i=0;i<4;i++){const [mx,my]=P(1.8+i*1.5,9.55,22),[ex,ey]=P(2.5+i*1.5,9.55,3);d+=' Q'+mx.toFixed(1)+','+my.toFixed(1)+' '+ex.toFixed(1)+','+ey.toFixed(1)}
+  g+='<path d="'+d+'" stroke="#f0be42" stroke-width="4.5" fill="none"/>';
+  const [hx,hy]=P(7.1,9.55,14);g+='<circle cx="'+hx.toFixed(1)+'" cy="'+hy.toFixed(1)+'" r="6" fill="#ffcf59"/>';
+  const [wx,wy]=P(.6,9.55,26);g+='<circle cx="'+wx.toFixed(1)+'" cy="'+wy.toFixed(1)+'" r="17" fill="none" stroke="#e8795d" stroke-width="2.5"/>';
+  g+=peak(8.8,9.65,26,48,'#57736a');
+  return g;
+ },
+ lamdong:()=>{
+  let g=peak(1.8,9.55,22,42,'#2f9b78')+peak(2.9,9.55,16,28,'#e3b53c');
+  for(const x of[4.1,5.7,7.3])g+=box(x,9.22,1.25,.55,16,'#d8eef0','#bddbe0','#98bfc7',false);
+  for(let i=0;i<6;i++)g+=peak(.7+i*1.75,9.85,10,24,'#27523c');
+  return g;
+ },
+ saigon:()=>{
+  let g=box(.9,9.2,.95,.55,76,'#73a8cc','#3f6d8f','#2a4c66',false)+line(P(1.35,9.45,76),P(1.35,9.45,96),'#e8f6ff',2.2);
+  g+=box(2.5,9.2,.85,.5,58,'#4f83a8','#2f5c7d','#1f3f59',false)+plane(3.2,9.32,.65,.22,'#d4e0e8');
+  g+=plane(4.5,9.38,3.2,.36,'#dde6ec')+line(P(6.1,9.55),P(6.3,9.55,48),'#eef5f9',4);
+  for(const dx of[-1.3,-.7,.7,1.3])g+=line(P(6.3,9.55,44),P(6.1+dx,9.55,4),'#f2f7fa',1.3);
+  g+=box(8.1,9.22,1.15,.5,24,'#c45b42','#efe4cc','#c7b89c',false);
+  return g;
  }
-}else if(r.code==='cantho'){
- for(let i=0;i<6;i++){
-  const x=.4+i*1.4,y=9.25+(i%2)*.4;
-  s+=plane(x,y,.95,.26,'#885331')+box(x+.18,y,.42,.25,8,'#edca89','#a37e4c','#785a38',false)+line(P(x+.7,y),P(x+.7,y,18),'#8f6945',2);
- }
-}else if(r.code==='hanoi'){
- s+=plane(.6,9.25,3.2,.45,'#657d85');
- for(let i=0;i<4;i++)s+=line(P(.6+i*.8,9.25),P(1+i*.8,9.25,12),'#54656c',3)+line(P(1+i*.8,9.25,12),P(1.4+i*.8,9.25),'#54656c',3);
-}
+};
+if(Object.hasOwn(regional25D,r.code))s+='<g data-region-landmark="'+esc(r.code)+'" pointer-events="none">'+regional25D[r.code]()+'</g>';
 for(const stop of window.CERegions.sceneStops(r.code)){
  const [x,y]=P(5+stop.x/5,5+stop.z/5);
- s+='<g class="vn-lot" role="button" tabindex="0" data-city-preview="'+esc(r.code)+'" data-mission-stop="'+stop.key+'" aria-label="'+esc(stop.name)+'"><title>'+esc(stop.name)+'</title><circle cx="'+x+'" cy="'+y+'" r="15" fill="#174f51" stroke="#ffcf84" stroke-width="3"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" fill="white" font-weight="bold">'+stop.number+'</text></g>';
+ s+='<g class="vn-lot" role="button" tabindex="0" data-city-preview="'+esc(r.code)+'" data-mission-stop="'+stop.key+'" aria-label="'+esc(stop.name)+'"><title>'+esc(stop.name)+'</title><circle cx="'+x+'" cy="'+y+'" r="28" fill="transparent"/><circle cx="'+x+'" cy="'+y+'" r="15" fill="#174f51" stroke="#ffcf84" stroke-width="3"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" fill="white" font-weight="bold">'+stop.number+'</text></g>';
 }
 return s+'<g pointer-events="none"><rect x="22" y="20" width="238" height="52" rx="12" fill="#10263de8"/><text x="36" y="40" fill="#a9e8dc" font-size="11" letter-spacing="2">VIRTUAL SOCIETY</text><text x="36" y="60" fill="white" font-weight="bold" font-size="17">'+esc(r.name)+'</text></g></svg>'}
 function scene(r,here,home){const svg=svgScene(r,here,home);return window.CE3D?window.CE3D.markup(r,here,home,svg):svg}

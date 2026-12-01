@@ -121,7 +121,13 @@ window.CERegions=(()=>{
   const routes={
     hanoi:[[-7,0],[16,7],[-16,9]],
     haiphong:[[-8,-16],[8,16],[16,-8]],
-    cantho:[[-16,23],[0,23],[16,23]]
+    cantho:[[-16,23],[0,23],[16,23]],
+    bacninh:[[8,-23],[24,-8],[8,-8]],
+    ninhbinh:[[-24,8],[-8,23],[8,23]],
+    hue:[[-8,8],[8,8],[0,23]],
+    danang:[[-8,23],[8,8],[23,23]],
+    lamdong:[[-24,-8],[-8,8],[-24,23]],
+    saigon:[[-8,-8],[24,8],[8,23]]
   };
   function sceneStops(code){
     if(!Object.hasOwn(routes,code))return [];
@@ -129,6 +135,6 @@ window.CERegions=(()=>{
       key:['square','market','park'][i],name:profiles[code].stops[i],number:i+1,x,z
     }));
   }
-  return {sceneStops,profile:code=>Object.hasOwn(profiles,code)?profiles[code]:null,
+  return {sceneStops,sceneCodes:()=>Object.keys(routes),profile:code=>Object.hasOwn(profiles,code)?profiles[code]:null,
     style:code=>terrain[Object.hasOwn(profiles,code)?profiles[code].terrain:'metro']};
 })();

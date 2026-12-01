@@ -15,7 +15,16 @@ for(const file of ['city-profiles.js','character-life.js','babylon-city.js','vir
   runInContext(read(file),context,{filename:file});
 }
 
-const titles=new Set(),terrain=new Set();
+const titles=new Set(),terrain=new Set(),landmarkArt=new Set();
+const expectedScenes=new Set(['hanoi','haiphong','cantho','bacninh','ninhbinh','hue','danang','lamdong','saigon']);
+assert.equal(window.CERegions.sceneCodes().length,expectedScenes.size);
+const blocked=(x,z)=>{
+  if(Math.abs(x)>24||Math.abs(z)>24)return true;
+  const inner=[[-16,-16],[0,-16],[16,-16],[-16,0],[0,0],[16,0],[-16,16],[0,16],[16,16]].map(([a,b])=>[a,b,5.7,5.7]);
+  const outer=[...[-32,32].flatMap(z=>[-32,-16,0,16,32].map(x=>[x,z,5.5,5.5])),...[-32,32].flatMap(x=>[-16,0,16].map(z=>[x,z,5.5,5.5]))];
+  return [...inner,...outer,[-4,13,2.5,2.5],[12,4,2.5,2.5]].some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d);
+};
+const proj25=(x,z)=>{const u=5+x/5,v=5+z/5;return [480+(u-v)*39,105+(u+v)*19]};
 const btn=(label,code,payload)=>`<button data-act="${code}" data-city="${payload.city}">${label}</button>`;
 for(const region of regions){
   const {code,name}=region;
@@ -31,9 +40,26 @@ for(const region of regions){
   assert.ok(world.includes(`data-ce31-region="${code}"`));
   assert.ok(world.includes(`data-city-preview="${code}"`));
   const stops=window.CERegions.sceneStops(code);
-  const expected=['hanoi','haiphong','cantho'].includes(code)?3:0;
-  assert.equal(stops.length,expected);
+  const hasDedicated=expectedScenes.has(code);
+  const expected=hasDedicated?3:0;
+  assert.equal(stops.length,expected,`${code} expected ${expected} stops`);
+  assert.equal(window.CE3D.hasScene(code),hasDedicated,`${code} 3D scene parity`);
   assert.equal(new Set(stops.map(stop=>stop.x+','+stop.z)).size,expected);
+  if(hasDedicated){
+    const match=world.match(new RegExp(`<g data-region-landmark="${code}"[^>]*>([\\s\\S]*?)</g>`));
+    assert.ok(match&&match[1].length>40,`${code} needs 2.5D landmark SVG`);
+    landmarkArt.add(match[1]);
+    for(let i=0;i<stops.length;i++){
+      assert.equal(blocked(stops[i].x,stops[i].z),false,`${code} stop ${i+1} (${stops[i].x},${stops[i].z}) must be walkable`);
+      for(let j=i+1;j<stops.length;j++){
+        const d3=Math.hypot(stops[i].x-stops[j].x,stops[i].z-stops[j].z);
+        assert.ok(d3>=10,`${code} stops ${i+1} & ${j+1} too close in 3D (${d3.toFixed(1)})`);
+        const [ax,ay]=proj25(stops[i].x,stops[i].z),[bx,by]=proj25(stops[j].x,stops[j].z);
+        const d2=Math.hypot(ax-bx,ay-by);
+        assert.ok(d2>=60,`${code} stops ${i+1} & ${j+1} too close in 2.5D (${d2.toFixed(1)}px)`);
+      }
+    }
+  }
   for(const stop of stops){
     const index=stop.number-1;
     assert.equal(stop.key,['square','market','park'][index]);
@@ -56,6 +82,7 @@ for(const region of regions){
   assert.ok(preview.includes('Xem trước nhiệm vụ'));
   assert.ok(!preview.includes('data-act="city_life_quest"'));
 }
+assert.equal(landmarkArt.size,expectedScenes.size,'each dedicated scene must have unique 2.5D art');
 assert.equal(titles.size,34);
 assert.equal(terrain.size,6);
-console.log('34 regional profiles, 34 map/scene destinations, and all mission screens passed');
+console.log(`34 regional profiles, ${expectedScenes.size}/34 dedicated scenes, and all mission screens passed`);
