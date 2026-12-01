@@ -33,7 +33,7 @@ s+='<g filter="url(#'+id+'-shadow)">'+plane(-.4,-.4,10.8,10.8,night?scenery.gras
 // Roads and river are decorative, not real route distances.
 s+=plane(3.15,0,.75,10,'#526576')+plane(6.35,0,.7,10,'#526576')+plane(0,3.15,10,.75,'#526576')+plane(0,6.35,10,.7,'#526576');
 for(const k of [3.52,6.7])s+=line(P(k,0),P(k,10),'#f8eac3',1.4,'stroke-dasharray="7 8"')+line(P(0,k),P(10,k),'#f8eac3',1.4,'stroke-dasharray="7 8"');
-const waterScenes=new Set(['ninhbinh','lamdong']);
+const waterScenes=new Set(['ninhbinh','lamdong','dienbien','tuyenquang','caobang','thainguyen','hungyen']);
 const waterside=['metro','port','delta'].includes(terrain)||waterScenes.has(r.code);
 s+=plane(0,9.15,10,.85,waterside?scenery.water:scenery.grass);
 for(let i=0;i<7;i++){
@@ -120,6 +120,76 @@ const regional25D={
   g+=plane(4.5,9.38,3.2,.36,'#dde6ec')+line(P(6.1,9.55),P(6.3,9.55,48),'#eef5f9',4);
   for(const dx of[-1.3,-.7,.7,1.3])g+=line(P(6.3,9.55,44),P(6.1+dx,9.55,4),'#f2f7fa',1.3);
   g+=box(8.1,9.22,1.15,.5,24,'#c45b42','#efe4cc','#c7b89c',false);
+  return g;
+ },
+ quangninh:()=>{
+  let g=peak(1.1,9.65,26,46,'#4d665c')+peak(4.1,9.65,16,38,'#62756a')+peak(4.7,9.65,15,34,'#53675d')+peak(8.6,9.65,28,50,'#4c675c');
+  for(const x of[2.2,6.4])g+=plane(x,9.38,.9,.28,'#784f32')+peak(x+.45,9.45,9,20,'#a85d38');
+  g+=line(P(6.2,9.55),P(6.2,9.55,42),'#eef4f8',3)+line(P(6.2,9.55,39),P(5,9.55,6),'#e6f0f5',1.3)+line(P(6.2,9.55,39),P(7.4,9.55,6),'#e6f0f5',1.3);
+  return g;
+ },
+ laichau:()=>{
+  let g=peak(1.6,9.75,38,66,'#465e53')+peak(4.2,9.75,42,74,'#536d5e')+peak(7.5,9.75,36,62,'#597364');
+  for(let t=0;t<4;t++)g+=plane(2.4+t*.3,9.22+t*.14,4.4-t*.5,.14,['#6b8f4d','#84a34f','#a5b554','#c4be5a'][t]);
+  g+=box(.8,9.25,.9,.45,14,'#614631','#9c7754','#6b4f39',false);
+  return g;
+ },
+ dienbien:()=>{
+  let g=peak(1.2,9.75,30,44,'#4f6e54')+peak(4.8,9.75,38,34,'#5a7d56')+peak(8.4,9.75,30,46,'#4f6e54');
+  g+=box(4.6,9.32,.42,.35,34,'#e6c36e','#b59352','#856a36',false)+plane(1.8,9.38,2.2,.32,'#7a848a');
+  for(const x of[1.1,3.2,6.5,8.2]){const [ax,ay]=P(x,9.4,12);g+='<circle cx="'+ax.toFixed(1)+'" cy="'+ay.toFixed(1)+'" r="8" fill="#f3dce6"/>'}
+  return g;
+ },
+ sonla:()=>{
+  let g='';
+  for(let i=0;i<4;i++)g+=plane(.6+i*1.2,9.25,1.05,.55,i%2?'#4f8c47':'#639e50');
+  for(const x of[1.2,2.8,4.3]){const [ax,ay]=P(x,9.45,12);g+='<circle cx="'+ax.toFixed(1)+'" cy="'+ay.toFixed(1)+'" r="7" fill="#f7eef2"/>'}
+  g+=box(6.2,9.2,2.6,.55,34,'#c7d0d4','#9fa9ad','#758085',false)+plane(6.7,9.45,.45,.4,'#64b8d1')+plane(7.6,9.45,.45,.4,'#64b8d1');
+  return g;
+ },
+ laocai:()=>{
+  let g=peak(1.8,9.75,40,74,'#4b5f5c')+peak(1.8,9.75,14,74,'#dde8ec')+peak(5.5,9.75,36,58,'#587066')+peak(8.4,9.75,34,62,'#4e665e');
+  g+=line(P(2.2,9.55,52),P(7.8,9.55,24),'#2c3840',2)+box(4.6,9.48,.48,.34,12,'#e05842','#b84330','#8a3122',false);
+  for(let t=0;t<3;t++)g+=plane(3.2+t*.4,9.24+t*.14,3.4,.14,['#d9b44a','#c7a03d','#8ca34b'][t]);
+  return g;
+ },
+ tuyenquang:()=>{
+  let g=peak(1.3,9.75,28,44,'#456952')+peak(8.4,9.75,30,48,'#456952');
+  const [bx,by]=P(2.9,9.55,20);g+='<circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="18" fill="#2e7548"/>';
+  g+=box(4.1,9.3,1.1,.45,12,'#c2a46b','#8c6b48','#634b32',false);
+  for(const [x,c] of[[1.8,'#e65c4f'],[3.7,'#f2b749'],[5.8,'#47b89c'],[7.4,'#de7c9c']]){const [ax,ay]=P(x,9.4,10);g+='<circle cx="'+ax.toFixed(1)+'" cy="'+ay.toFixed(1)+'" r="7" fill="'+c+'"/>'}
+  return g;
+ },
+ caobang:()=>{
+  let g=peak(1.2,9.75,30,56,'#476256')+peak(8.5,9.75,30,56,'#4a665a');
+  g+=box(2.5,9.25,4.6,.5,28,'#6a8072','#5f7568','#4b5e52',false);
+  for(const x of[3,4.2,5.6])g+=plane(x,9.42,.75,.42,'#e4f6fa');
+  for(const x of[2.9,5.2])g+=plane(x,9.78,.85,.18,'#b89e64');
+  return g;
+ },
+ langson:()=>{
+  let g=peak(1.2,9.75,28,48,'#5c6f64')+peak(8.6,9.75,28,50,'#52665c');
+  g+=box(3.3,9.22,.55,.5,30,'#e3dfd3','#c7c2b6','#9c978c',false)+box(5.8,9.22,.55,.5,30,'#e3dfd3','#c7c2b6','#9c978c',false);
+  g+=box(3.1,9.22,3.4,.52,10,'#2f6f78','#d6d2c5','#a8a498',false);
+  for(let i=0;i<4;i++)g+=box(1.6+i*1.9,9.52,.9,.32,9,['#cb5a46','#2f7c8a','#d9a441','#4d7a58'][i],'#354d59','#243640',false);
+  return g;
+ },
+ thainguyen:()=>{
+  let g=peak(1.4,9.7,30,34,'#4b8546')+peak(3.2,9.7,26,28,'#5d994f');
+  g+=box(4.8,9.32,.8,.45,14,'#e6ddc8','#c4baa4','#9e9582',false);
+  g+=box(6.5,9.2,2.4,.55,24,'#54788c','#cfd8de','#94a5b0',false);
+  return g;
+ },
+ phutho:()=>{
+  let g=peak(1.5,9.75,30,38,'#51784e')+peak(4.9,9.75,38,52,'#51784e')+peak(8.3,9.75,30,40,'#51784e');
+  g+=box(4.2,9.25,1.4,.5,18,'#9e3c2c','#c99a6b','#9c724c',false)+peak(4.9,9.48,22,22,'#b34836');
+  for(const x of[2.2,3.1,6.8,7.7]){const [ax,ay]=P(x,9.45,16);g+=line(P(x,9.45),[ax,ay],'#785e46',2.5)+'<circle cx="'+ax.toFixed(1)+'" cy="'+ay.toFixed(1)+'" r="8" fill="#3c7d4b"/>'}
+  return g;
+ },
+ hungyen:()=>{
+  let g=box(1.1,9.22,2,.52,18,'#a34332','#d9c59e','#ad9a76',false)+peak(2.1,9.48,28,18,'#b84e3b');
+  for(const x of[4.1,5.1]){const [ax,ay]=P(x,9.5,14);g+='<circle cx="'+ax.toFixed(1)+'" cy="'+ay.toFixed(1)+'" r="11" fill="#3d854b"/><circle cx="'+(ax+4).toFixed(1)+'" cy="'+(ay+2).toFixed(1)+'" r="3" fill="#d9a54a"/>'}
+  g+=box(6.6,9.2,2.3,.55,22,'#4e7a8c','#d8e2e8','#9eb0bd',false);
   return g;
  }
 };

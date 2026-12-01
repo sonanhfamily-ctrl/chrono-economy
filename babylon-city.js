@@ -240,6 +240,176 @@ const regional3D={
    bx(28,.3,48.5,7.4,3.4,4.2,'#ebe0c5');roof(28,3.7,48.5,7.8,1.5,4.6,'#b5523b');
    bx(28,3.7,46.5,2.4,3.6,1.6,'#f1e7d0');roof(28,7.3,46.5,2.7,1,1.9,'#b5523b');drum(28,5.6,45.65,1.1,.15,'#ffffff');
   }
+ },
+ quangninh:{
+  water:true,
+  back({bx,peak,roof,lamps}){
+   // Ha Long Bay limestone islets including iconic Hon Trong Mai (Fighting Cocks).
+   const isles=[[-30,9.5,11,'#4d665c'],[-18,7.5,9,'#587368'],[18,10,12.5,'#4c675c'],[30,8.5,9.5,'#5c786d']];
+   for(const [x,w,h,c] of isles)peak(x,0,46.5,w,h,c);
+   // Hon Trong Mai twin leaning rocks rising from the bay.
+   bx(-3.8,0,45.5,2.6,6.8,2.6,'#62756a',0,0,-.22);bx(-1.2,0,45.5,2.6,6.2,2.6,'#53675d',0,0,.22);
+   // Traditional brown-sail bay cruise junks.
+   for(const [x,z] of[[-22,41.5],[6,41.2],[21,42]]){
+    bx(x,.15,z,5.6,.65,1.8,'#784f32');roof(x-.5,.8,z,2.4,.9,1.5,'#e6d5b8');
+    bx(x+1.3,.8,z,.14,4.4,.14,'#4d3623');bx(x+1.3,1.9,z,.1,2.6,2.1,'#a85d38',0,.4,0);
+   }
+   // Bai Chay high cable-stayed bridge span at east bay edge.
+   bx(10,3.2,48.5,22,.35,2.2,'#d9e3e8');bx(10,0,48.5,1.1,12.5,1.3,'#eef4f8');lamps.push([10,12.8,48.5,.5,.3,.5]);
+   for(const dx of[-6,-3,3,6])bx(10+dx,3.4,48.5,.12,6.4,.12,'#e6f0f5',0,0,dx<0?-.55:.55);
+  }
+ },
+ laichau:{
+  water:false,
+  back({bx,peak,roof,lamps}){
+   // Hoang Lien / O Quy Ho misty high mountain pass + terraced rice fields + wooden stilt houses.
+   for(const [x,w,h,c] of[[-28,15,15,'#465e53'],[-12,16,17.5,'#536d5e'],[6,14,14.5,'#445c50'],[24,15,16,'#597364']])peak(x,0,48,w,h,c);
+   // Stepped golden-green highland terraces along the valley flank.
+   for(let t=0;t<4;t++)bx(-10+t*4,.2+t*.55,41.5+t*1.4,28-t*3,.55,1.5,['#6b8f4d','#84a34f','#a5b554','#c4be5a'][t]);
+   // Winding O Quy Ho mountain pass ribbon.
+   bx(21,2.4,44.5,14,.28,1.5,'#9ea69c',.18,.32,-.14);lamps.push([21,3.2,44.5,.45,.2,.45]);
+   // Highland timber stilt houses.
+   for(const x of[-28,-19]){
+    bx(x,.2,41.5,4.2,1.2,3,'#6b4f39');bx(x,1.4,41.5,4.4,1.6,3.2,'#9c7754');roof(x,3,41.5,4.8,1.3,3.6,'#614631');
+   }
+  }
+ },
+ dienbien:{
+  water:true,
+  back({bx,peak,drum,crown,lamps}){
+   // Muong Thanh green valley ring + D1 Victory Hill monument + Muong Thanh steel bridge + white Ban blossoms.
+   for(const [x,w,h] of[[-30,13,10],[-18,12,8.5],[16,12,9],[29,14,11]])peak(x,0,48.5,w,h,'#4f6e54');
+   // Hill D1 terraced mound and victory monument spire.
+   peak(0,0,47.5,16,5.5,'#5a7d56');bx(0,5.2,47.5,5.2,.5,4.2,'#dcd4c2');
+   bx(0,5.7,47.5,1.8,4.6,1.4,'#b59352');drum(0,10.3,47.5,.8,1.2,'#e6c36e');lamps.push([0,11.6,47.5,.6,.3,.6]);
+   // Muong Thanh iron arch bridge across Nam Rom river.
+   bx(-12,1.2,43.5,14,.3,2.4,'#7a848a');
+   for(let dx=-5;dx<=5;dx+=2.5)bx(-12+dx,1.5,43.5,.16,1.7,2.4,'#59656c');
+   bx(-12,3.1,43.5,12,.2,2.4,'#6d7a82');
+   // White-pink Hoa Ban trees along the valley promenade.
+   for(let x=-30;x<=30;x+=7.5){bx(x,.2,40,.24,1.6,.24,'#6b503e');crown(x,2.3,40,1.7,'#f3dce6')}
+  }
+ },
+ sonla:{
+  water:false,
+  back({bx,peak,water,crown,lamps}){
+   // Moc Chau heart-shaped tea hills + blooming plum orchards + hydroelectric stepped dam.
+   for(let i=0;i<5;i++)bx(-24+i*7,.2+(i%2)*.5,44,6.4,1.2+(i%3)*.6,7.2,i%2?'#4f8c47':'#639e50');
+   for(let i=0;i<4;i++){bx(-20+i*6.5,.4,41,.24,1.4,.24,'#6e503d');crown(-20+i*6.5,2.2,41,1.65,'#f7eef2')}
+   // Stepped hydropower dam wall with turquoise reservoir & spillway on the east flank.
+   bx(18,.2,46,20,7.5,4.2,'#9fa9ad');bx(18,7.7,46,20.4,.4,4.5,'#c7d0d4');
+   for(const dx of[-5,0,5])bx(18+dx,.2,43.6,2.8,6.5,.5,'#64b8d1',.28);
+   water(18,.15,40.5,20,.1,4.6,'#3a8ba6');
+   peak(29,0,49,11,11,'#4d6b57');lamps.push([18,8.3,46,.6,.25,.6]);
+  }
+ },
+ laocai:{
+  water:false,
+  back({bx,peak,roof,lamps}){
+   // Fansipan cloud-piercing summit + cable car towers & wire + golden Sa Pa terraces + highland market gate.
+   peak(-22,0,48,16,17.5,'#4b5f5c');peak(-22,13.5,48,5,4.2,'#dde8ec');
+   peak(-6,0,48.5,14,13,'#587066');peak(14,0,48,15,14.5,'#4e665e');
+   // Cable car pylon towers and suspended cabin wire across the ridge.
+   for(const [tx,ty] of[[-16,9.5],[4,7.5],[22,5.5]]){bx(tx,.2,45,.55,ty,.55,'#c9d4d9');bx(tx,ty,45,2.6,.3,.4,'#d96248')}
+   bx(-6,8.5,45,20,.12,.12,'#2c3840',0,0,-.1);bx(13,6.5,45,18,.12,.12,'#2c3840',0,0,-.11);
+   bx(-6,7.4,45,1.8,1.3,1.2,'#e05842');lamps.push([-6,7.8,44.3,.5,.3,.2]);
+   // Golden terraced rice slopes + highland market pavilion.
+   for(let t=0;t<3;t++)bx(4,.2+t*.45,40.5+t*1.1,24-t*3,.45,1.2,['#d9b44a','#c7a03d','#8ca34b'][t]);
+   bx(26,.2,41.5,7,2.4,3.4,'#cbb792');roof(26,2.6,41.5,7.8,1.4,4,'#5c4e46');
+  }
+ },
+ tuyenquang:{
+  water:true,
+  back({bx,peak,roof,crown,lamps}){
+   // Lo River green valley + Tan Trao heritage banyan tree & thatched communal house + Thanh Tuyen warm festival lanterns.
+   for(const [x,w,h] of[[-29,12,10.5],[-15,11,8.5],[14,12,9.5],[28,13,11.5]])peak(x,0,48.5,w,h,'#456952');
+   // Giant ancient banyan tree & Tan Trao pavilion on riverbank.
+   bx(-16,.3,47,1.4,3.6,1.4,'#5e4431');crown(-16,4.8,47,5.2,'#2e7548');crown(-13.5,4.2,47,3.4,'#3c8a55');
+   bx(-6,.3,47.5,5.2,1.8,3.6,'#8c6b48');roof(-6,2.1,47.5,6.4,1.6,4.4,'#c2a46b');
+   // Iconic Thanh Tuyen glowing festival lantern floats along the riverside promenade.
+   const lanternColors=['#e65c4f','#f2b749','#47b89c','#de7c9c','#63a8e6'];
+   for(let i=0;i<5;i++){
+    const lx=-20+i*10;
+    bx(lx,.2,41.2,2.4,.5,1.6,'#4d3c32');crown(lx,1.9,41.2,2.1,lanternColors[i]);
+    lamps.push([lx,2.1,40.1,.7,.5,.3]);
+   }
+  }
+ },
+ caobang:{
+  water:true,
+  back({bx,peak,water,lamps}){
+   // Ban Gioc 3-tier foaming waterfall cascading between dramatic limestone cliffs + bamboo rafts on Quay Son river.
+   for(const [x,w,h,c] of[[-28,13,14,'#476256'],[-18,10,11,'#547062'],[20,12,13.5,'#4a665a'],[30,11,12,'#587366']])peak(x,0,47.5,w,h,c);
+   // Three-tiered limestone waterfall ledge and foaming white cascades.
+   bx(0,.3,48,26,6.8,4.2,'#5f7568');bx(0,.3,45.8,22,4.2,2.8,'#6a8072');bx(0,.3,44,18,2,2,'#748a7c');
+   for(const [wx,w,h,z] of[[-8,4.4,6.7,45.7],[-2,5.6,6.7,45.7],[5,4.8,6.7,45.7],[-5,4,4.1,44.2],[2,5.2,4.1,44.2],[8,3.5,2.2,42.8]]){
+    bx(wx,.2,z,w,h,.4,'#e4f6fa',.16);
+   }
+   water(0,.14,41.5,28,.12,4.5,'#39a3a8');
+   // Bamboo sightseeing rafts floating near the falls.
+   for(const x of[-14,0,12])bx(x,.16,40.4,4.2,.24,1.2,'#b89e64');
+   lamps.push([0,7.2,47.5,.8,.25,.6]);
+  }
+ },
+ langson:{
+  water:false,
+  back({bx,peak,roof,lamps}){
+   // International border gate monumental arch + cross-border container logistics yard + Mac Dynasty mountain wall.
+   peak(-27,0,48,13,12,'#5c6f64');peak(27,0,48,13,13,'#52665c');
+   bx(-27,5.2,46.5,8,1.5,1.2,'#9c9482'); // Mac Dynasty mountain rampart
+   // Monumental border gate arch spanning the central corridor.
+   bx(-8,.2,45,3.2,6.8,3.6,'#e3dfd3');bx(8,.2,45,3.2,6.8,3.6,'#e3dfd3');
+   bx(0,6.2,45,21,2.2,4,'#d6d2c5');roof(0,8.4,45,22,1.6,4.5,'#2f6f78');
+   lamps.push([0,8.7,42.8,2,.4,.3]);
+   // Cross-border logistics containers neatly arrayed in waiting lanes.
+   const colors=['#cb5a46','#2f7c8a','#d9a441','#4d7a58'];
+   for(let i=0;i<6;i++)bx(-20+i*8,.2,40.5,4.2,1.6,2.1,colors[i%colors.length]);
+  }
+ },
+ thainguyen:{
+  water:true,
+  back({bx,peak,win,lamps}){
+   // Tan Cuong undulating tea hills + Nui Coc emerald lake + metallurgy/tech campus.
+   for(const [x,w,h] of[[-28,12,7.5],[-17,11,6.2],[-7,10,5.5]]){
+    peak(x,0,47.5,w,h,'#4b8546');bx(x,.2,43.5,8.5,.6,3,'#5d994f');
+   }
+   // Lakefront pavilion island on Ho Nui Coc.
+   bx(5,.2,44.5,6,.5,4.5,'#6b8c58');bx(5,.7,44.5,3,2.2,2.4,'#e6ddc8');
+   // Industrial tech & university complex on the eastern bank.
+   bx(22,.2,46.5,16,4.5,5.5,'#cfd8de');for(let x=16;x<=28;x+=2.4)win(x,2.3,43.7,1.4,1.4,.08);
+   bx(22,4.7,46.5,16.4,.35,5.9,'#54788c');lamps.push([22,5.3,46.5,1.2,.25,.5]);
+  }
+ },
+ phutho:{
+  water:false,
+  back({bx,peak,roof,crown,lamps}){
+   // Mid-land rounded Nghia Linh hills + Hung Temple Tam Quan red-tiled gate & stone steps + palm forest.
+   for(const [x,w,h] of[[-26,15,9],[0,18,12.5],[26,15,9.5]])peak(x,0,48,w,h,'#51784e');
+   // Stone ceremonial stairway ascending to Tam Quan gate.
+   for(let s=0;s<5;s++)bx(0,.2+s*.55,40.5+s*1.1,5.5,.55,1.2,'#c9bfa8');
+   bx(0,3.2,46,8.4,2.4,2.8,'#c99a6b');roof(0,5.6,46,9.4,1.6,3.6,'#9e3c2c');
+   bx(0,6.8,46,4.8,1.5,2.2,'#d9af7e');roof(0,8.3,46,5.8,1.2,2.8,'#b34836');
+   lamps.push([0,9.6,46,.6,.25,.6]);
+   // Iconic Phu Tho fan-palm grove flanking the midland hills.
+   for(const x of[-28,-22,-16,16,22,28]){
+    bx(x,.2,41.5,.28,3.6,.28,'#785e46');crown(x,4.2,41.5,2.2,'#3c7d4b');
+   }
+  }
+ },
+ hungyen:{
+  water:true,
+  back({bx,roof,crown,win,lamps}){
+   // Pho Hien Crescent Lake + Xich Dang Temple of Literature + Longan orchards + clean auxiliary industry halls.
+   // Xich Dang Temple of Literature red-tile gate & courtyard on lakeside.
+   bx(-19,.25,47,12,2.4,4.2,'#d9c59e');roof(-19,2.65,47,13,1.5,4.8,'#a34332');
+   bx(-19,3.8,47,6,1.6,2.8,'#e5d3ae');roof(-19,5.4,47,7,1.2,3.4,'#b84e3b');
+   lamps.push([-19,6.7,47,.6,.25,.6]);
+   // Lush Longan (nhan long) fruit trees lining the crescent lake bank.
+   for(const x of[-6,0,6]){bx(x,.2,47.5,.35,1.8,.35,'#6b4d38');crown(x,2.8,47.5,2.7,'#3d854b');crown(x+.8,2.5,46.6,.7,'#d9a54a')}
+   // Modern auxiliary manufacturing hall on the east bank.
+   bx(21,.2,46.5,14,4,5.4,'#d8e2e8');roof(21,4.2,46.5,14.4,1.3,5.8,'#4e7a8c');
+   for(let x=16;x<=26;x+=2.5)win(x,2.1,43.75,1.4,1.3,.08);
+  }
  }
 };
 
