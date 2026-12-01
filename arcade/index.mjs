@@ -92,12 +92,13 @@ export function mount(root,{storageKey='guest',scope='',online,daily,season,init
     root.replaceChildren(hero,bar,summary,grid);
     paint();
   }
-  async function open(game,resume=false){
+  async function open(game,resume=false,openCode=null){
     stop();
     const token=revision,active=()=>token===revision&&root.isConnected;
     const [key,title,mode,help]=game;
     const rankedGame=key==='caro:season';
-    const remoteGame=key==='online'||key.startsWith('match:')||rankedGame;
+    const inviteGame=key==='online'||key.startsWith('match:');
+    const remoteGame=inviteGame||rankedGame;
     const dailyGame=key.startsWith('daily:');
     onGame?.(remoteGame||dailyGame?key:null);
     const hero=element('div','','ce37-toolbar');
@@ -126,7 +127,7 @@ export function mount(root,{storageKey='guest',scope='',online,daily,season,init
       boardPanel.append(boardHeader,feedback,area);
     }else boardPanel.append(status,area);
     if(!dailyGame)sidePanel.append(element('small',mode),element('p',help),controls,caption);
-    if(rankedGame)sidePanel.append(details);
+    if(remoteGame)sidePanel.append(details);
     layout.append(boardPanel,sidePanel);
     root.classList.add('ce43-playing');
     root.replaceChildren(hero,layout);
@@ -138,7 +139,7 @@ export function mount(root,{storageKey='guest',scope='',online,daily,season,init
     const prefix='chrono.arcade.'+scope+'.'+storageKey+'.';
     let joinInput=null,joinButton=null;
     const ui={
-      active,
+      active,openCode,
       join:run=>{
         const form=element('form','','ce37-controls'),label=element('label','Mã bàn ');
         joinInput=element('input');joinInput.required=true;joinInput.maxLength=14;
@@ -223,7 +224,7 @@ export function mount(root,{storageKey='guest',scope='',online,daily,season,init
     };
     try{
       if(rankedGame){
-        const module=await import('./caro-season.mjs?v=3.17.0');
+        const module=await import('./caro-season.mjs?v=3.18.0');
         if(active())disposeGame=module.caroSeason(ui,season,online,details);
         return;
       }
@@ -232,14 +233,22 @@ export function mount(root,{storageKey='guest',scope='',online,daily,season,init
         if(active())disposeGame=module.dailyChallenge(ui,daily,key.slice(6),{settings,details});
         return;
       }
-      if(key.startsWith('match:')){
-        const module=await import('./match.mjs?v=3.16.1');
-        if(active())disposeGame=module.match(ui,online,key.slice(6),resume);
-        return;
-      }
-      if(key==='online'){
-        const module=await import('./online.mjs?v=3.17.0');
-        if(active())disposeGame=module.onlineCaro(ui,online,resume);
+      if(inviteGame){
+        const [module,{mountRoomList}]=await Promise.all([
+          key==='online'?import('./online.mjs?v=3.18.0'):import('./match.mjs?v=3.18.0'),
+          import('./room-list.mjs?v=3.18.0')
+        ]);
+        if(!active())return;
+        const rooms=mountRoomList(ui,online,details,entry=>{
+          const route=entry.game==='caro'?'online':'match:'+entry.game;
+          const target=onlineGames.find(item=>item[0]===route);
+          if(target&&active())void open(target,true,entry.code);
+        });
+        ui.showRooms=rooms.show;ui.openRooms=rooms.open;
+        let disposeRoom;
+        disposeGame=()=>{disposeRoom?.();rooms.dispose();};
+        const resumeRoom=resume&&!rooms.hasPending;
+        disposeRoom=key==='online'?module.onlineCaro(ui,online,resumeRoom):module.match(ui,online,key.slice(6),resumeRoom);
         return;
       }
       const library=await (games.indexOf(game)<6?import('./boards.mjs?v=3.16.1'):import('./puzzles.mjs?v=3.16.0'));

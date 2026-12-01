@@ -5,10 +5,31 @@ const connectionLabels={
   idle:'Chưa vào bàn', connecting:'Đang đồng bộ…', ready:'Đã đồng bộ',
   sending:'Đang gửi thao tác…', offline:'Mất kết nối', retrying:'Kết nối gián đoạn', auth:'Cần đăng nhập lại'
 };
+const exitLabels={left:'Đã rời bàn chờ.',closed:'Đã đóng bàn. Bạn có thể tạo bàn mới.',
+  resigned:'Đã đầu hàng và thoát bàn.',ended:'Đã rời bàn đã kết thúc.'};
+
+export function confirmRoomExit({waiting,owned,seats}){
+  if(waiting)return confirm(owned?'Đóng bàn chờ và giải phóng chỗ tạo bàn?':'Rời bàn chờ này?');
+  return confirm(seats===2?'Thoát sẽ tính bạn thua ván này. Tiếp tục thoát?':'Thoát sẽ đóng ván cho tất cả người chơi. Tiếp tục thoát?');
+}
+
+export function roomExitMessage(kind){return exitLabels[kind]||'Đã thoát bàn.';}
 
 function sameView(a,b){
   return a?.code===b.code&&a.version===b.version&&a.joined===b.joined&&
     a.state.winner===b.state.winner&&a.expired===b.expired;
+}
+
+function roomStatus({state,seat,joined,seats,expired},invite,colors){
+  if(expired&&(invite||state.winner===null))return 'Bàn đã hết hạn.';
+  if(state.winner>=0&&state.winner!==null)return colors[state.winner]+' thắng!';
+  if(state.winner<0){
+    if(joined<seats)return 'Bàn chờ đã đóng.';
+    if(seats>2)return 'Bàn đã đóng.';
+    return invite?'Hòa hoặc bàn đã đóng.':'Ván hòa.';
+  }
+  if(joined<seats)return 'Chờ người chơi · '+joined+'/'+seats;
+  return state.turn===seat?'Đến lượt bạn · '+colors[seat]:'Đến lượt '+colors[state.turn];
 }
 
 export async function withinDeadline(task,run){
@@ -28,9 +49,9 @@ export function roomSession(ui,api,{game,key,colors,draw,resume,assignedCode}){
   const activeKey=key+'.active',pendingKey=key+'.pending';
   if(!resume)ui.writeTab(activeKey,null);
   let pending=ui.readTab(pendingKey);
-  if(typeof pending?.id!=='string'||!['create','join','move','close'].includes(pending.action))pending=null;
-  const previous=pending&&['move','close'].includes(pending.action)?pending.code:
-    resume?(ui.readTab(activeKey)??ui.read(key)):null;
+  if(typeof pending?.id!=='string'||!['create','join','move','close','exit'].includes(pending.action))pending=null;
+  const previous=codePattern.test(pending?.code)?pending.code:ui.openCode??
+    (resume?(ui.readTab(activeKey)??ui.read(key)):null);
   if(assignedCode&&pending?.code!==assignedCode){pending=null;ui.writeTab(pendingKey,null);}
   let room=assignedCode||(codePattern.test(previous)?previous:null);
   let view=null, reading=null, sending=null, timer=null, failures=0, feedback='';
@@ -42,16 +63,16 @@ export function roomSession(ui,api,{game,key,colors,draw,resume,assignedCode}){
   function paint(){
     if(!ui.active())return;
     ui.connection(phase,connectionLabels[phase]);
-    if(invite)ui.lockJoin(!available());
+    if(invite){
+      ui.lockJoin(!available());
+      ui.showRooms?.(!room||Boolean(terminal()),!available());
+    }
     ui.feedback(feedback||(!sending&&pending?'Chưa xác nhận thao tác. Hãy thử gửi lại.':''));
     const controls=[];
     if(view){
-      const {state,seat,joined,seats,expired}=view;
+      const {state,seat,joined,seats}=view;
       const canWrite=available()&&phase==='ready'&&!terminal();
-      ui.status(expired&&(invite||state.winner===null)?'Bàn đã hết hạn.':state.winner!==null?
-        (state.winner<0?(invite?'Hòa hoặc bàn đã đóng.':'Ván hòa.'):colors[state.winner]+' thắng!'):
-        joined<seats?'Chờ người chơi · '+joined+'/'+seats:
-        state.turn===seat?'Đến lượt bạn · '+colors[seat]:'Đến lượt '+colors[state.turn]);
+      ui.status(roomStatus(view,invite,colors));
       const play=canWrite&&joined===seats&&state.turn===seat?
         move=>start('move',{code:room,version:view.version,move}):null;
       const {actions=[],detail=''}=draw(view,play,paint);
@@ -62,8 +83,13 @@ export function roomSession(ui,api,{game,key,colors,draw,resume,assignedCode}){
         try{await navigator.clipboard.writeText(code);message='Đã sao chép mã '+code}catch{}
         if(room===code&&!pending)ui.feedback(message);
       }]);
-      if(!terminal())controls.push([joined<seats?'Rời và đóng bàn':seats===2?'Đầu hàng':'Đóng ván',()=>{
-        if(available()&&phase==='ready'&&confirm(invite?'Kết thúc bàn hiện tại?':'Đầu hàng ván tính điểm này?'))start('close',{code:room,version:view.version});
+      if(invite)controls.push(['Thoát bàn',()=>{
+        if(terminal()&&!pending&&!sending){forgetRoom('Đã thoát bàn.');paint();return;}
+        const waiting=joined<seats;
+        if(canWrite&&confirmRoomExit({waiting,owned:seat===0,seats}))start('exit',{code,waiting});
+      },Boolean(sending||pending)||(!terminal()&&!canWrite)]);
+      else if(!terminal())controls.push(['Đầu hàng',()=>{
+        if(canWrite&&confirm('Đầu hàng ván tính điểm này?'))start('close',{code,version:view.version});
       },!canWrite]);
       controls.push(...actions);
     }else{
@@ -176,6 +202,12 @@ export function roomSession(ui,api,{game,key,colors,draw,resume,assignedCode}){
       });
       if(sending!==task||!ui.active())return;
       if(!codePattern.test(next?.code))throw Error('Thiếu mã bàn trong phản hồi.');
+      if(request.action==='exit'){
+        setPending(null);
+        failures=0;
+        forgetRoom(roomExitMessage(next.kind));
+        return;
+      }
       if(next.state)adopt(next);
       else{
         if(room!==next.code)view=null;
@@ -193,6 +225,10 @@ export function roomSession(ui,api,{game,key,colors,draw,resume,assignedCode}){
         feedback=error.message;
         phase=room?'connecting':'idle';
         refresh=true;
+        if(request.action==='create'&&/đã có 3 bàn mở/i.test(error.message)){
+          feedback='Bạn đã có 3 bàn mở. Đóng bàn cũ trong Bàn của tôi rồi thử lại.';
+          ui.openRooms?.();
+        }
       }else{
         failed(error);
         if(error?.auth)feedback=error.message;

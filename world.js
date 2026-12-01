@@ -37,18 +37,51 @@ function scene(region,here,home){
  svg+=lot('academy','Học viện',186,155,'#617c9b',iso(178,155,52,38,34,'#accbe2')+iso(198,140,20,20,20,'#e1bc83'), '10 chuyên ngành');
  svg+=lot('regional','Xưởng địa phương',534,155,theme,iso(520,160,65,48,28,theme,'#58757b')+iso(550,130,10,10,34,'#9db4c4')+iso(572,147,10,10,26,'#9db4c4'), String(region.workshop?.qty??0)+' sản phẩm');
  svg+=lot('home','Khu dân cư',105,236,'#628b78',iso(75,236,40,36,homeHeight,'#f2bd82','#bc8b71')+iso(120,222,32,28,29,'#c7dceb')+tree(46,248)+tree(151,248), here?'Nhà của bạn':'Khu nhà mô phỏng');
- svg+=lot('society','Quảng trường',360,213,'#659571',tree(307,224)+tree(408,226)+'<ellipse cx="360" cy="239" rx="32" ry="14" fill="#8acfe3"/><ellipse cx="360" cy="236" rx="15" ry="7" fill="#c2edf2"/><path d="M360 235v-23" stroke="#d4f4fa" stroke-width="4"/>',String(region.npcs)+' NPC · '+String(region.residents)+' người chơi');
+ svg+=lot('citylife','Quảng trường',360,213,'#659571',tree(307,224)+tree(408,226)+'<ellipse cx="360" cy="239" rx="32" ry="14" fill="#8acfe3"/><ellipse cx="360" cy="236" rx="15" ry="7" fill="#c2edf2"/><path d="M360 235v-23" stroke="#d4f4fa" stroke-width="4"/>',String(region.npcs)+' NPC · '+String(region.residents)+' người chơi');
  svg+=lot('trade','Chợ & logistics',615,236,'#a58565',iso(586,230,44,37,22,'#e6ad72')+iso(630,215,35,35,18,'#d8cf83')+iso(620,260,18,18,12,'#8bc4dd'), 'Giao thương liên vùng');
  svg+=lot('city','Công viên · Y tế',244,303,'#6b9d70',tree(200,312)+tree(244,299)+tree(285,310)+(project.clinic?iso(252,310,35,29,27,'#e8e5d7'):'')+(project.park?'<ellipse cx="244" cy="325" rx="23" ry="10" fill="#83c9e2"/>':''), 'Cấp '+Number(project.park||0)+' / '+Number(project.clinic||0));
  svg+=lot('city','Thư viện',476,303,'#71849d',iso(465,309,55,42,project.library?39:16,project.library?'#c8b6e8':'#8c9aa9'), 'Cấp '+Number(project.library||0));
  return svg+'</svg>';
 }
-function render(v,{selected,zone='all',regionSearch='',home,btn,card}){
- const regions=v.regions||[],r=regions.find(x=>x.code===selected)||regions.find(x=>x.code===v.city)||regions[0];if(!r)return '<p>Chưa có dữ liệu bản đồ.</p>';
- const current=r.code===v.city,ws=r.workshop||{},search=regionSearch.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
- const filtered=regions.filter(x=>(zone==='all'||x.zone===zone)&&x.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').includes(search));
- const buy='<form data-action="vn_buy" data-extra="'+esc(JSON.stringify({city:r.code,price:ws.price}))+'"><label>Số lượng<input type="number" name="qty" min="1" max="'+Math.min(10,Number(ws.qty))+'" value="1" required></label><button>Mua từ xưởng địa phương</button></form>';
- return '<section class="vn-hero"><div><h2>Khám phá Việt Nam</h2><p>34 tỉnh, thành · '+regions.reduce((a,x)=>a+Number(x.npcs||0),0)+' NPC · 34 xưởng địa phương</p></div><div class="vn-current">Nơi cư trú: <b>'+esc(regions.find(x=>x.code===v.city)?.name||v.city)+'</b></div></section><section class="vn-layout"><article class="vn-map-panel"><h2>Bản đồ toàn quốc</h2><div class="vn-filters">'+[['all','Toàn quốc'],...Object.entries(zones)].map(([k,l])=>'<button data-zone="'+k+'" aria-pressed="'+(zone===k)+'">'+esc(l)+'</button>').join('')+'</div>'+map(regions,r.code,v.city,zone)+'<div class="vn-legend"><span>● Miền Bắc</span><span>● Miền Trung</span><span>● Miền Nam</span></div><p class="vn-note">Điểm tọa độ đại diện gần đúng; không phải bản đồ hành chính hoặc đường biên chính thức. Vòng trắng nét đứt = nơi cư trú.</p><details open><summary>Chọn địa phương</summary><label>Tìm tỉnh, thành<input id="vn-search" placeholder="Ví dụ: Đà Nẵng" value="'+esc(regionSearch)+'"></label><div class="vn-directory">'+filtered.map(x=>'<button data-region="'+esc(x.code)+'" aria-pressed="'+(r.code===x.code)+'"><i style="background:'+colors[x.zone]+'"></i>'+esc(x.name)+(x.code===v.city?' ★':'')+'</button>').join('')+'</div></details></article><article class="vn-city-panel"><h2>'+esc(r.name)+'</h2><p>'+esc(r.kind==='city'?'Thành phố trực thuộc Trung ương':'Tỉnh')+' · '+esc(zones[r.zone])+' · '+esc(r.theme)+'</p>'+(window.CEVisual?window.CEVisual.controls():'')+scene(r,current,home)+'<p class="vn-note">Chạm công trình để mở chức năng · Mua hàng tại nơi cư trú.</p><div class="vn-kpis"><div><small>Ngân sách</small><b>'+money(r.budget)+'</b></div><div><small>Người chơi</small><b>'+Number(r.residents)+'</b></div><div><small>NPC</small><b>'+Number(r.npcs)+'</b></div><div><small>Doanh nghiệp người chơi</small><b>'+Number(r.companies)+'</b></div></div><p>'+(current?'Bạn đang cư trú tại đây.':btn('Chuyển cư trú · CE$10','city_move',{city:r.code}))+'</p><div id="vn-workshop"><h3>Xưởng '+esc(kinds[r.sector])+'</h3><p>'+esc(ws.name)+' · '+money(ws.price)+' / đơn vị · '+Number(ws.qty)+'/'+Number(ws.capacity)+' tồn kho</p><p>Quỹ vận hành: '+money(ws.capital)+'</p>'+(current&&ws.qty>0?buy:current?'<p>Chưa có hàng; xưởng sản xuất tự động mỗi ngày game.</p>':'<p>Chỉ cư dân địa phương được mua hàng.</p>')+'</div><h3>Hoạt động gần đây</h3>'+((r.activity||[]).map(a=>'<p class="vn-log">'+esc({produce:'Sản xuất',npc_buy:'NPC mua hàng',player_buy:'Người chơi mua hàng'}[a.kind]||a.kind)+' × '+Number(a.qty)+' · '+money(a.amount)+'</p>').join('')||'<p>Chưa có hoạt động.</p>')+'</article></section>';
+const fold=s=>String(s??'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+const aliases={saigon:'sai gon tphcm tp hcm ho chi minh hcm'};
+function directory(v,{selected,zone='all',regionSearch=''}){
+ const query=fold(regionSearch);
+ const list=v.regions.filter(region=>(zone==='all'||region.zone===zone)&&
+   fold(region.name+' '+region.code+' '+(aliases[region.code]||'')).includes(query));
+ const items=list.map(region=>'<button type="button" data-region="'+esc(region.code)+'" aria-pressed="'+(region.code===selected)+'">'+
+   '<i aria-hidden="true" style="background:'+colors[region.zone]+'"></i><span>'+esc(region.name)+'</span>'+
+   (region.code===v.city?'<small>Nơi cư trú</small>':'')+'</button>').join('');
+ return {items:items||'<p class="vn-empty">Thử tên khác hoặc chọn Toàn quốc.</p>',count:list.length+' địa phương'};
 }
-return {render,map,scene};
+function filterDirectory(root,v,filters){
+ const {items,count}=directory(v,filters);
+ root.querySelector('[data-vn-directory]').innerHTML=items;
+ root.querySelector('[data-vn-count]').textContent=count;
+}
+function render(v,{selected,zone='all',regionSearch='',home,btn,cityLife}){
+ const regions=v.regions||[],resident=regions.find(r=>r.code===v.city);
+ const r=regions.find(x=>x.code===selected)||resident||regions[0];
+ if(!r)return '<p>Chưa có dữ liệu bản đồ.</p>';
+ const current=r.code===v.city,ws=r.workshop||{},profile=window.CERegions.profile(r.code),style=window.CERegions.style(r.code);
+ const progress=cityLife?.progress?.[r.code]??(current?cityLife:null);
+ const {items,count}=directory(v,{selected:r.code,zone,regionSearch});
+ const preview=profile?'<button type="button" data-city-preview="'+esc(r.code)+'">'+(current?'Mở nhiệm vụ':'Xem nhiệm vụ')+'</button>':'';
+ const summary=profile?'<div class="vn-quest-summary"><div><small class="vn-detail-label">Nhiệm vụ địa phương</small><h3>'+esc(profile.title)+'</h3><p>'+([null,'Đã hoàn thành 1/3 chặng','Đã hoàn thành 2/3 chặng','Đã hoàn thành'][progress?.step]||'Ba chặng · Hai phương án')+'</p></div>'+preview+'</div>':'';
+ const buy='<form data-action="vn_buy" data-extra="'+esc(JSON.stringify({city:r.code,price:ws.price}))+'"><label>Số lượng<input type="number" name="qty" min="1" max="'+Math.min(10,Number(ws.qty))+'" value="1" required></label><button>Mua từ xưởng địa phương</button></form>';
+ const facilities='<div class="vn-kpis"><div><small>Ngân sách</small><b>'+money(r.budget)+'</b></div><div><small>Người chơi</small><b>'+Number(r.residents)+'</b></div><div><small>NPC</small><b>'+Number(r.npcs)+'</b></div><div><small>Doanh nghiệp người chơi</small><b>'+Number(r.companies)+'</b></div></div>';
+ const activity=(r.activity||[]).map(a=>'<p class="vn-log">'+esc({produce:'Sản xuất',npc_buy:'NPC mua hàng',player_buy:'Người chơi mua hàng'}[a.kind]||a.kind)+' × '+Number(a.qty)+' · '+money(a.amount)+'</p>').join('');
+ return '<section class="vn-hero"><div><h2>Bản đồ Việt Nam</h2><p>'+regions.length+' địa phương · '+regions.reduce((sum,x)=>sum+Number(x.npcs||0),0)+' NPC</p></div>'+
+   '<button type="button" class="vn-current" data-view-region="'+esc(v.city)+'">Nơi cư trú <b>'+esc(resident?.name||v.city)+'</b></button></section>'+
+   '<section class="vn-layout"><article class="vn-map-panel"><h2>Chọn địa phương</h2><label>Tìm tỉnh, thành<input id="vn-search" type="search" maxlength="80" autocomplete="off" placeholder="Ví dụ Đà Nẵng" value="'+esc(regionSearch)+'"></label>'+
+   '<div class="vn-filters" aria-label="Lọc theo miền">'+[['all','Toàn quốc'],...Object.entries(zones)].map(([k,l])=>'<button type="button" data-zone="'+k+'" aria-pressed="'+(zone===k)+'">'+esc(l)+'</button>').join('')+'</div>'+
+   '<p class="vn-directory-count" data-vn-count role="status">'+count+'</p><div data-vn-directory class="vn-directory">'+items+'</div>'+
+   '<details class="vn-map-detail"'+(window.matchMedia('(max-width:700px)').matches?'':' open')+'><summary>Sơ đồ vị trí</summary>'+map(regions,r.code,v.city,zone)+'<p class="vn-note">Điểm đại diện gần đúng. Vòng trắng nét đứt đánh dấu nơi cư trú.</p></details></article>'+
+   '<article class="vn-city-panel" style="--local-accent:'+style.accent+'"><header class="vn-local-header"><div><p class="vn-detail-label">'+esc(zones[r.zone])+' · '+(current?'Nơi cư trú':esc(style.name))+'</p>'+
+   '<h2 tabindex="-1" id="vn-region-heading">'+esc(r.name)+'</h2><p>'+esc(r.theme)+'</p></div>'+(current?'':btn('Chuyển cư trú · CE$10','city_move',{city:r.code}))+'</header>'+
+   summary+(window.CEVisual?window.CEVisual.controls():'')+scene(r,current,home)+facilities+
+   '<div class="vn-data-grid"><section id="vn-workshop"><h3>Xưởng '+esc(kinds[r.sector])+'</h3><p>'+esc(ws.name)+' · '+money(ws.price)+' / đơn vị · '+Number(ws.qty)+'/'+Number(ws.capacity)+' tồn kho</p><p>Quỹ vận hành '+money(ws.capital)+'</p>'+(current&&ws.qty>0?buy:current?'<p>Chưa có hàng. Xưởng sản xuất mỗi ngày game.</p>':'<p>Cư dân địa phương có thể mua hàng tại xưởng.</p>')+'</section>'+
+   '<section><h3>Hoạt động gần đây</h3>'+(activity||'<p>Chưa có hoạt động.</p>')+'</section></div></article></section>';
+}
+return {render,map,scene,filterDirectory};
 })();

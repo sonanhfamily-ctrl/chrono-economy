@@ -1,4 +1,11 @@
 const actions={create:'caro_create',join:'caro_join',move:'caro_move',close:'caro_leave'};
+const messages={
+  ROOM_CHANGED:'Bàn đã đổi trạng thái. Hãy kiểm tra lại trước khi thoát.',
+  ROOM_UNAVAILABLE:'Không còn bàn này trong danh sách của bạn.',
+  ROOM_BAD_REQUEST:'Thông tin bàn không hợp lệ.',
+  REQUEST_CONFLICT:'Mã thao tác đã được dùng cho yêu cầu khác.',
+  PGRST202:'Máy chủ cần migration 28 để quản lý bàn.'
+};
 
 function requestError(message, {rejected=false, auth=false}={}){
   return Object.assign(new Error(message),{rejected,auth});
@@ -9,14 +16,20 @@ function rpcError(error,status){
     return requestError('Hãy đăng nhập lại bằng tài khoản đã xác minh.',{auth:true});
   }
   const rejected=/^(P0001|22|23)/.test(error.code||'');
-  return requestError(rejected?error.message:'Máy chủ bàn chơi chưa phản hồi.',{rejected});
+  return requestError(messages[error.message]||messages[error.code]||
+    (rejected?error.message:'Máy chủ bàn chơi chưa phản hồi.'),{rejected});
 }
 
 export function roomApi(client,{url,key},uid){
   return {
+    async rooms(signal){
+      const {data,error,status}=await client.rpc('ce46_arcade_rooms').abortSignal(signal);
+      if(error)throw rpcError(error,status);
+      return data;
+    },
     async state(game,code,signal){
       const isCaro=game==='caro';
-      const {data,error,status}=await client.rpc(isCaro?'ce37_caro_state':'ce38_match_state',{p_code:code}).abortSignal(signal);
+      const {data,error,status}=await client.rpc('ce46_arcade_state',{p_game:game,p_code:code}).abortSignal(signal);
       if(error)throw rpcError(error,status);
       if(!data)return null;
       if(!isCaro){
@@ -34,6 +47,14 @@ export function roomApi(client,{url,key},uid){
       if(signal.aborted)throw signal.reason;
       if(authError?.status===0)throw requestError('Chưa kiểm tra được phiên đăng nhập.');
       if(session?.user.id!==uid)throw requestError('Hãy đăng nhập lại để gửi thao tác.',{auth:true});
+
+      if(action==='exit'){
+        const {data,error,status}=await client.rpc('ce46_arcade_exit',{
+          p_request:id,p_game:game,p_code:payload.code,p_waiting:payload.waiting
+        }).abortSignal(signal);
+        if(error)throw rpcError(error,status);
+        return data;
+      }
 
       if(game==='caro'){
         const p=action==='create'?{}:action==='move'?
@@ -55,6 +76,9 @@ export function roomApi(client,{url,key},uid){
         const auth=response.status===401||response.status===403;
         const rejected=[400,405,409,413,422].includes(response.status);
         throw requestError(data.error||'Máy chủ bàn chơi chưa phản hồi.',{rejected,auth});
+      }
+      if(data===null&&action==='join'){
+        throw requestError('Lượt vào bàn trước đã hết hiệu lực. Nhập mã để vào lại.',{rejected:true});
       }
       return data;
     }

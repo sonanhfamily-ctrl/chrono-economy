@@ -74,3 +74,11 @@ button.ce37-cell:hover{background:#285362}
 .ce317-table th,.ce317-table td{padding:.35rem .2rem;text-align:right;border-bottom:1px solid #535775}
 .ce317-table :is(th,td):nth-child(2){text-align:left;overflow-wrap:anywhere}
 .ce317-table .ce317-mine{background:#244946;color:#e8fffa;font-weight:700}
+.ce318-rooms{border-top:1px solid #535775;padding-top:.75rem}
+.ce318-rooms summary{cursor:pointer;color:#bcf1e7;font-weight:700}
+.ce318-room-status{margin:.5rem 0;color:#f0dcab;font-size:.83rem}
+.ce318-room-status:empty,.ce318-room-list:empty{display:none}
+.ce318-room-list{display:grid;gap:.5rem;list-style:none;padding:0;margin:.6rem 0}
+.ce318-room{padding:.55rem .65rem;border:1px solid #535775;border-radius:.55rem;background:#1d2943}
+.ce318-room p{margin:.2rem 0 .45rem;color:#d5d0ea;font-size:.79rem;overflow-wrap:anywhere}
+.ce318-room .ce37-controls button{min-height:32px;padding:.28rem .55rem;margin:0;font-size:.82rem}
