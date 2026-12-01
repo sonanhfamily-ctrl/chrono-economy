@@ -545,6 +545,109 @@ const regional3D={
    }
    bx(12,8.3,43,28,.12,.12,'#cbd8e0');
   }
+ },
+ dongnai:{
+  water:true,
+  back({bx,roof,drum,win,lamps,tree}){
+   // Modern lotus-inspired airport terminal & air-traffic control tower + long industrial logistics halls + Dong Nai riverbank.
+   bx(-16,.3,47.5,20,3.2,6,'#d8e2e8');roof(-16,3.5,47.5,21,1.6,6.4,'#8aa5b5');
+   for(let x=-24;x<=-8;x+=3.2)win(x,1.7,44.45,1.8,1.2,.08);
+   // Lotus-petal control tower rising beside the aviation & logistics hub.
+   drum(2,.3,47.5,2.6,10.5,'#e6edf0');drum(2,10.8,47.5,5.2,1.8,'#4e8099');drum(2,12.6,47.5,6,.45,'#f2f7fa');
+   lamps.push([2,13.2,47.5,.8,.3,.8]);
+   // Logistics terminal bays and riverside green belt.
+   bx(21,.3,46.5,16,3.6,5.2,'#cfd8dc');roof(21,3.9,46.5,16.4,1.3,5.6,'#54798c');
+   for(const x of[-31,11,32])tree(x,49.5,1.05);
+  }
+ },
+ tayninh:{
+  water:true,
+  back({bx,peak,roof,drum,lamps}){
+   // Ba Den solitary mountain towering above the plain & Dau Tieng Lake + cable car + ornate white Holy See twin-tower gate.
+   peak(-16,0,47.5,22,17.5,'#4f7054');peak(-16,13.5,47.5,6.5,4,'#698769');
+   bx(-28,.3,43,1.2,4.5,1.2,'#c7d4da');bx(-16,12.8,47.5,2.8,1.8,2.4,'#e8e0cc');
+   bx(-22,8.4,45.2,14,.14,.14,'#38454d',0,0,.55);lamps.push([-16,15,47.5,.6,.3,.6]);
+   // Twin white-and-gold ceremonial towers inspired by Tay Ninh Holy See on the east plain.
+   bx(16,.3,47.5,14,3.8,5,'#f3ece0');roof(16,4.1,47.5,14.6,1.6,5.4,'#e6b655');
+   for(const dx of[-4.5,4.5]){
+    bx(16+dx,3.8,46,2.8,5.8,2.8,'#f7f1e6');roof(16+dx,9.6,46,3.2,1.8,3.2,'#d99c3f');
+    lamps.push([16+dx,11.5,46,.5,.25,.5]);
+   }
+   drum(16,5.8,47.5,3.2,2.4,'#e8d9be');
+  }
+ },
+ dongthap:{
+  water:true,
+  back({bx,roof,crown,lamps}){
+   // Vast pink lotus lagoon of Dong Thap Muoi + wooden canal footbridge + raised Sa Dec flower beds & crane watchtower.
+   for(let i=0;i<9;i++){
+    const lx=-28+i*7,lz=41.5+(i%2)*2.6;
+    bx(lx,.14,lz,2.6,.12,2.4,'#3e8a52');crown(lx,.65,lz,.95,'#f28eb0');
+   }
+   // Timber canal footbridge spanning the lotus water.
+   bx(-4,.7,43.5,20,.26,1.2,'#9c7149');
+   for(const x of[-12,-4,4])bx(x,.1,43.5,.34,.7,1.2,'#704f32');
+   // Sa Dec elevated flower trellis decks & crane observatory hut.
+   for(const [x,c] of[[14,'#f0c44d'],[20,'#eb7a94'],[26,'#c78be0']]){
+    bx(x,.2,46.5,4.6,1.2,3.4,'#8f6b47');bx(x,1.4,46.5,4.8,.45,3.6,c);
+   }
+   bx(-24,.3,48,3.8,4.6,3.8,'#7c5a3c');roof(-24,4.9,48,4.8,1.5,4.8,'#b5945c');lamps.push([-24,6.5,48,.5,.25,.5]);
+  }
+ },
+ vinhlong:{
+  water:true,
+  back({bx,peak,drum,crown,lamps}){
+   // Mang Thit iconic brick-red beehive pottery kilns along Co Chien River + My Thuan cable-stayed bridge + fruit boats.
+   for(let i=0;i<5;i++){
+    const kx=-28+i*6.5;
+    drum(kx,.2,47.5,4.2,2.6,'#b85239');peak(kx,2.8,47.5,4.1,4.8,'#a3432c');
+    lamps.push([kx,7.8,47.5,.45,.2,.45]);
+   }
+   // My Thuan twin-pylon cable-stayed bridge across the river on the east side.
+   bx(16,1.8,43.5,28,.38,2.6,'#dce5eb');
+   for(const px of[8,24]){
+    bx(px,0,43.5,1,12.5,1.8,'#eef4f8');lamps.push([px,12.8,43.5,.5,.3,.5]);
+    for(const dx of[-5,-2.5,2.5,5])bx(px+dx,2.2,43.5,.11,6.4,.11,'#edf4f8',0,0,dx<0?-.55:.55);
+   }
+   // Orchard boats loaded with tropical fruit along the quay.
+   for(const x of[-18,-6]){bx(x,.16,41.5,4.8,.45,1.4,'#7c5132');crown(x,.9,41.5,1.1,'#e69b42')}
+  }
+ },
+ angiang:{
+  water:true,
+  back({bx,peak,roof,crown,lamps}){
+   // Seven Mountains (That Son) hills + tall round-crown sugar palm (thot not) trees + patchwork Ta Pa paddies + colorful floating raft houses.
+   for(const [x,w,h] of[[-26,13,9.5],[-12,11,7.8],[2,12,8.5]])peak(x,0,48.5,w,h,'#517353');
+   // Iconic tall slender sugar palms silhouetted above rice fields.
+   for(const x of[-30,-21,-13,-4,5]){
+    bx(x,.2,46.8,.28,5.6,.28,'#755c44');crown(x,6.2,46.8,2,'#367847');
+   }
+   // Colorful floating fish-farm raft houses along Hau River on the east side.
+   const roofs=['#d95c48','#2f8d9c','#e3b344','#5e73b8'];
+   for(let i=0;i<4;i++){
+    const rx=12+i*5.8,rz=42+(i%2)*2.4;
+    bx(rx,.16,rz,4.4,1.5,2.8,'#e8e0cf');roof(rx,1.66,rz,4.8,1,3.2,roofs[i]);
+    lamps.push([rx,2.8,rz,.4,.2,.4]);
+   }
+  }
+ },
+ camau:{
+  water:true,
+  back({bx,roof,drum,crown,lamps}){
+   // Iconic Ca Mau Cape Ship-Prow monument with white sail + national GPS coordinate landmark + mangrove stilt forest + southern watchtower.
+   // Mangrove stilt forest on west & east coastal mudflats.
+   for(const x of[-30,-25,-20,-15,24,29]){
+    bx(x,.1,46.5,.24,2.2,.24,'#5c4736',.25);bx(x+.5,.1,46.2,.22,2,.22,'#5c4736',-.25);
+    crown(x,3.1,46.5,2.5,'#265e41');
+   }
+   // Cape Ca Mau Ship-Prow (Mui Tau) monument pointing seaward with towering white sail.
+   bx(0,.3,44.5,14,1.8,4.6,'#d9d2c2');bx(6.8,.5,44.5,4.2,1.6,2.8,'#e6dfd0',0,0,.18);
+   bx(-1,2.1,44.5,.45,9.5,.45,'#c7d0d6');bx(1.8,2.8,44.5,5.2,7.2,.35,'#f4f7f9',0,0,-.18);
+   lamps.push([-1,11.8,44.5,.6,.3,.6]);
+   // National Coordinate Marker GPS 0001 plinth & southern sea watchtower.
+   bx(-10,.3,48,3.6,3.2,3.6,'#c4533e');drum(-10,3.5,48,1.8,.8,'#f2c95c');
+   bx(16,.3,48,3.2,6.4,3.2,'#d4dce0');roof(16,6.7,48,4.2,1.4,4.2,'#2f7a85');lamps.push([16,8.2,48,.55,.25,.55]);
+  }
  }
 };
 

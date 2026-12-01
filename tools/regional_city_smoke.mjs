@@ -16,12 +16,9 @@ for(const file of ['city-profiles.js','character-life.js','babylon-city.js','vir
 }
 
 const titles=new Set(),terrain=new Set(),landmarkArt=new Set();
-const expectedScenes=new Set([
-  'hanoi','haiphong','cantho','bacninh','ninhbinh','hue','danang','lamdong','saigon',
-  'quangninh','laichau','dienbien','sonla','laocai','tuyenquang','caobang','langson','thainguyen','phutho','hungyen',
-  'thanhhoa','nghean','hatinh','quangtri','quangngai','gialai','daklak','khanhhoa'
-]);
-assert.equal(window.CERegions.sceneCodes().length,expectedScenes.size);
+const expectedScenes=new Set(regions.map(r=>r.code));
+assert.equal(expectedScenes.size,34);
+assert.equal(window.CERegions.sceneCodes().length,34);
 const blocked=(x,z)=>{
   if(Math.abs(x)>24||Math.abs(z)>24)return true;
   const inner=[[-16,-16],[0,-16],[16,-16],[-16,0],[0,0],[16,0],[-16,16],[0,16],[16,16]].map(([a,b])=>[a,b,5.7,5.7]);

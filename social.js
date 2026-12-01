@@ -180,7 +180,7 @@ async function action(a,p={},retry=false,button=null){
  if(!session||busy)return;
  if(pending&&!retry){notice('Hãy thử lại giao dịch chưa rõ kết quả trước.',true);return;}
  const req=retry?pending:{p_request:crypto.randomUUID(),p_action:a,p_payload:p};
- if(!req)return;
+ if(!req?.p_request||!req?.p_action){if(retry)save(null);return;}
  busy=req;save(req);
  if(!retry)show('retry',false);
  const restore=waitingOn(button);
@@ -193,6 +193,7 @@ async function action(a,p={},retry=false,button=null){
   }
   save(null);
   if(['city_life_quest','city_move'].includes(req.p_action))cityStop=null;
+  if(req.p_action==='city_move')cityPreview=null;
   if(req.p_action==='sl_home_position')window.CEHome.clearDraft();
   const message=req.p_action==='city_life_quest'?(result?.step===3?'Đã hoàn thành nhiệm vụ địa phương.':'Đã lưu tiến độ nhiệm vụ.'):
     req.p_action==='career_task'?'Hoàn thành công việc. Đã nhận '+cash(result?.paid)+'.':

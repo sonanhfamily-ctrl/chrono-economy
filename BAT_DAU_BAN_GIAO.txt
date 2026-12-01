@@ -1,9 +1,11 @@
-CHRONO ECONOMY V3.21b — BÀN GIAO
-Nền nâng cấp V3.21a (nhánh release-v321a). Mã nguồn dự án gốc tại
-https://github.com/sonanhfamily-ctrl/chrono-economy
+CHRONO ECONOMY V3.23 — BÀN GIAO TOÀN QUỐC 34/34 CẢNH
+Nền nâng cấp: V3.21c → V3.21 (9/34) → V3.22 (28/34) → V3.23 (34/34).
+Mã nguồn dự án gốc tại https://github.com/sonanhfamily-ctrl/chrono-economy
 
-1. Đọc RELEASE_V3.21b.md. Không có migration, dùng cơ sở dữ liệu V3.19 đã cài đến migration 29.
-2. Tệp mới: ce-tokens.css, chrono-theme.css, chrono-ui.js. Tệp sửa: index.html, social.js, virtual-society.js.
-3. Trên bản xem trước, mở Trang chủ và đổi vài mục. Vào Tài khoản → Giao diện để thử Chrono Đông Sơn, Giao diện đơn giản và Giao diện cũ.
-4. Trên điện thoại, mở Menu và thanh điều hướng dưới. Thử thêm khi bật giảm chuyển động trong hệ điều hành.
-5. Chạy node tools/chrono_ui_smoke.mjs, node tools/regional_city_smoke.mjs và node tools/arcade_board_smoke.mjs trước khi phát hành.
+1. Đọc RELEASE_V3.21.md, RELEASE_V3.22.md và RELEASE_V3.23.md. Không có migration mới, dùng cơ sở dữ liệu V3.19 đến migration 29_regional_city_life.sql.
+2. Chạy bộ kiểm thử trước phát hành:
+   - node tools/regional_city_smoke.mjs (xác nhận đủ 34/34 cảnh riêng 3D và 2.5D)
+   - node tools/chrono_ui_smoke.mjs
+   - node tools/arcade_board_smoke.mjs
+3. Trên Supabase staging, chạy supabase/REGIONAL_CITY_LIFE_STAGING_SMOKE.sql với tài khoản thử đã xác minh để xác nhận giữ nguyên tiến độ khi quay lại nơi cư trú cũ và chỉ nhận thưởng một lần khi gửi lại thao tác sau mất mạng.
+4. Trên nhánh xem trước Cloudflare Pages, kiểm tra trên máy tính và điện thoại (chuột, cảm ứng, chuyển 2.5D/3D và dự phòng 2.5D khi WebGL lỗi). Khi đạt, phát hành vào main và xác nhận nhãn V3.23.

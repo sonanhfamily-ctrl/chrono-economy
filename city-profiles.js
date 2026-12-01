@@ -146,7 +146,13 @@ window.CERegions=(()=>{
     quangngai:[[-16,23],[8,8],[24,23]],
     gialai:[[-24,-8],[0,-23],[24,-8]],
     daklak:[[-8,-23],[8,8],[-24,16]],
-    khanhhoa:[[-24,23],[0,8],[24,23]]
+    khanhhoa:[[-24,23],[0,8],[24,23]],
+    dongnai:[[8,-23],[24,-8],[24,16]],
+    tayninh:[[-24,-23],[0,-8],[16,-23]],
+    dongthap:[[-24,23],[-8,8],[8,23]],
+    vinhlong:[[-16,8],[8,23],[24,8]],
+    angiang:[[-24,0],[-8,23],[16,8]],
+    camau:[[-24,23],[0,23],[24,23]]
   };
   function sceneStops(code){
     if(!Object.hasOwn(routes,code))return [];

@@ -33,7 +33,7 @@ s+='<g filter="url(#'+id+'-shadow)">'+plane(-.4,-.4,10.8,10.8,night?scenery.gras
 // Roads and river are decorative, not real route distances.
 s+=plane(3.15,0,.75,10,'#526576')+plane(6.35,0,.7,10,'#526576')+plane(0,3.15,10,.75,'#526576')+plane(0,6.35,10,.7,'#526576');
 for(const k of [3.52,6.7])s+=line(P(k,0),P(k,10),'#f8eac3',1.4,'stroke-dasharray="7 8"')+line(P(0,k),P(10,k),'#f8eac3',1.4,'stroke-dasharray="7 8"');
-const waterScenes=new Set(['ninhbinh','lamdong','dienbien','tuyenquang','caobang','thainguyen','hungyen','thanhhoa','quangtri','gialai','daklak']);
+const waterScenes=new Set(['ninhbinh','lamdong','dienbien','tuyenquang','caobang','thainguyen','hungyen','thanhhoa','quangtri','gialai','daklak','dongnai']);
 const waterside=['metro','port','delta'].includes(terrain)||waterScenes.has(r.code);
 s+=plane(0,9.15,10,.85,waterside?scenery.water:scenery.grass);
 for(let i=0;i<7;i++){
@@ -245,6 +245,45 @@ const regional25D={
   for(const x of[3.1,4.2,5.3]){const [ax,ay]=P(x,9.55,14);g+=line(P(x,9.55),[ax,ay],'#856547',2)+'<circle cx="'+ax.toFixed(1)+'" cy="'+ay.toFixed(1)+'" r="7" fill="#438f54"/>'}
   for(const x of[6.5,8.2])g+=line(P(x,9.5),P(x,9.5,38),'#eef4f8',3);
   g+=line(P(6.5,9.5,36),P(8.2,9.5,36),'#cbd8e0',1.6);
+  return g;
+ },
+ dongnai:()=>{
+  let g=box(.9,9.22,2.8,.52,18,'#8aa5b5','#d8e2e8','#9eb0bd',false)+box(4.7,9.22,.58,.48,52,'#f2f7fa','#e6edf0','#4e8099',false);
+  g+=box(6.6,9.22,2.4,.52,20,'#54798c','#cfd8dc','#93a6b0',false);
+  return g;
+ },
+ tayninh:()=>{
+  let g=peak(2.5,9.75,44,72,'#4f7054')+line(P(1,9.55,12),P(2.5,9.65,64),'#38454d',1.8);
+  g+=box(6,9.22,.65,.48,40,'#d99c3f','#f7f1e6','#c9bfa8',false)+box(7.8,9.22,.65,.48,40,'#d99c3f','#f7f1e6','#c9bfa8',false);
+  g+=box(6.5,9.25,1.4,.45,18,'#e6b655','#f3ece0','#c7bea8',false);
+  return g;
+ },
+ dongthap:()=>{
+  let g='';
+  for(const x of[1,2.2,3.4,4.6,5.8]){const [ax,ay]=P(x,9.5,4);g+='<ellipse cx="'+ax.toFixed(1)+'" cy="'+ay.toFixed(1)+'" rx="12" ry="5" fill="#3e8a52"/><circle cx="'+ax.toFixed(1)+'" cy="'+(ay-4).toFixed(1)+'" r="5" fill="#f28eb0"/>'}
+  g+=plane(2.4,9.32,2.6,.22,'#9c7149')+box(7,9.25,1.6,.48,14,'#eb7a94','#8f6b47','#694e33',false);
+  return g;
+ },
+ vinhlong:()=>{
+  let g='';
+  for(const x of[1,2.2,3.4])g+=box(x,9.25,.75,.5,14,'#b85239','#a3432c','#752e1e',false)+peak(x+.38,9.48,12,24,'#a3432c');
+  g+=plane(5.2,9.38,3.6,.34,'#dce5eb');
+  for(const x of[6.1,7.9])g+=line(P(x,9.55),P(x,9.55,44),'#eef4f8',3.2)+line(P(x,9.55,40),P(x-.9,9.55,4),'#edf4f8',1.2)+line(P(x,9.55,40),P(x+.9,9.55,4),'#edf4f8',1.2);
+  return g;
+ },
+ angiang:()=>{
+  let g=peak(1.6,9.75,32,48,'#517353')+peak(3.4,9.75,26,38,'#517353');
+  for(const x of[1.2,2.5,3.8,4.9]){const [ax,ay]=P(x,9.45,28);g+=line(P(x,9.45),[ax,ay],'#755c44',2.2)+'<circle cx="'+ax.toFixed(1)+'" cy="'+ay.toFixed(1)+'" r="7" fill="#367847"/>'}
+  for(const [x,c] of[[6.1,'#d95c48'],[7.2,'#2f8d9c'],[8.3,'#e3b344']])g+=box(x,9.35,.85,.45,11,c,'#e8e0cf','#bfb6a4',false);
+  return g;
+ },
+ camau:()=>{
+  let g='';
+  for(const x of[.9,1.9,8.4]){const [ax,ay]=P(x,9.55,14);g+=line(P(x,9.55),[ax,ay],'#5c4736',2.5)+'<circle cx="'+ax.toFixed(1)+'" cy="'+ay.toFixed(1)+'" r="10" fill="#265e41"/>'}
+  g+=plane(3.5,9.38,2.6,.42,'#d9d2c2')+line(P(4.6,9.55),P(4.6,9.55,44),'#c7d0d6',3);
+  const [s1,s2]=P(4.6,9.55,42),[s3,s4]=P(5.9,9.55,10),[s5,s6]=P(4.6,9.55,10);
+  g+='<polygon points="'+s1.toFixed(1)+','+s2.toFixed(1)+' '+s3.toFixed(1)+','+s4.toFixed(1)+' '+s5.toFixed(1)+','+s6.toFixed(1)+'" fill="#f4f7f9"/>';
+  g+=box(6.7,9.25,.85,.48,26,'#2f7a85','#d4dce0','#9aa7ad',false);
   return g;
  }
 };
