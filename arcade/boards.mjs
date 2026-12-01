@@ -1,3 +1,7 @@
+import {raceBoard,raceColors,raceIndex,xiangqiBoard} from './board-layout.mjs';
+
+export {raceIndex};
+
 const directions=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
 const axis=[[1,0],[0,1],[1,1],[-1,1]];
 const blue='Xanh', red='Đỏ';
@@ -160,9 +164,6 @@ export async function chess(ui){
 }
 
 const back='rnbakabnr';
-const han={r:'車',n:'馬',b:'象',a:'士',k:'將',c:'炮',p:'卒'};
-const redHan={...han,b:'相',a:'仕',k:'帥',p:'兵'};
-const cnNames={r:'Xe',n:'Mã',b:'Tượng',a:'Sĩ',k:'Tướng',c:'Pháo',p:'Tốt'};
 export function setupChinese(){
   const board=Array(90).fill(null);
   for(const side of [1,-1]){
@@ -223,26 +224,11 @@ export function xiangqi(ui){
   }
   function draw(){
     ui.status(end||'Đến lượt '+name(side)+(attacked(board,side)?' · Đang bị chiếu':''));
-    ui.board(9,board.map((p,i)=>({text:p?(p.side===1?redHan:han)[p.type]:chosen>=0&&chineseMove(board,chosen,i,side)?'·':'',
-      className:'xiangqi '+(p?.side===1?'red':p?'black-stone':'')+(i===chosen?' selected':'')+(Math.floor(i/9)===4?' river':''),
-      label:p?cnNames[p.type]+' '+name(p.side):'Ô trống'})),pick);
+    xiangqiBoard(ui,board,chosen,i=>chosen>=0&&chineseMove(board,chosen,i,side),end?null:pick);
   }
   draw();
 }
 
-const raceColors=['Xanh','Đỏ','Vàng','Tím'], raceClasses=['blue','red','gold','purple'];
-const ring=Array.from({length:52},(_,i)=>{
-  if(i<13)return i;
-  if(i<26)return (i-13)*14+13;
-  if(i<39)return 13*14+39-i;
-  return (52-i)*14;
-});
-export const raceIndex=(side,progress)=>{
-  if(progress<0||progress>=57)return -1;
-  if(progress<52)return ring[(side*13+progress)%52];
-  const lane=progress-51;
-  return [14*lane+1,14+13-lane,13*14+12-14*lane,12*14+lane][side];
-};
 export function race(ui){
   let count=0,side=0,die=0,last=0,finished=false,pieces=[];
   function init(n){count=n;side=0;die=0;last=0;finished=false;pieces=Array.from({length:n},()=>Array(4).fill(-1));draw()}
@@ -272,26 +258,15 @@ export function race(ui){
     else nextTurn(die===6);
   }
   function draw(){
+    const choices=valid();
     ui.status(!count?'Chọn số người chơi':finished?raceColors[side]+' đưa đủ 4 quân về đích!':
-      'Đến lượt '+raceColors[side]+(die?' · '+die+(valid().length?' · Chọn quân':' · Hết nước đi'):last?' · Lần gieo trước: '+last:''));
+      'Đến lượt '+raceColors[side]+(die?' · '+die+(choices.length?' · Chọn quân':' · Hết nước đi'):last?' · Lần gieo trước: '+last:''));
     if(!count){ui.controls([2,3,4].map(n=>[n+' người',()=>init(n)]));return}
-    const cells=Array.from({length:196},(_,i)=>({text:ring.includes(i)?'·':'',className:ring.includes(i)?'race-track':'race-blank',label:'Ô '+(i+1)}));
-    for(let s=0;s<count;s++){
-      cells[ring[s*13]]={text:'◆',className:'race-track '+raceClasses[s],label:'Cửa ra '+raceColors[s]};
-      for(let progress=52;progress<57;progress++)cells[raceIndex(s,progress)]={text:'·',className:'race-track '+raceClasses[s],label:'Đường về '+raceColors[s]};
-    }
-    const placed=new Map();
-    for(let s=0;s<count;s++)pieces[s].forEach((p,j)=>{
-      const i=raceIndex(s,p);
-      if(i<0)return;
-      cells[i]={text:String(j+1),className:'race-piece '+raceClasses[s],label:raceColors[s]+' quân '+(j+1)};
-      if(s===side)placed.set(i,j);
-    });
-    ui.board(14,cells,i=>{if(placed.has(i))move(placed.get(i))});
+    raceBoard(ui,pieces,side,choices,choices.length?move:null);
     const summary=pieces.map((items,s)=>raceColors[s]+': '+items.filter(p=>p===57).length+'/4 về đích').join(' · ');
     ui.caption(summary);
     ui.controls(finished?[]:!die?[['Gieo xúc xắc',()=>{last=die=ui.random(6)+1;draw()}]]:
-      valid().length?valid().map(i=>['Đi quân '+(i+1)+(pieces[side][i]<0?' · Ra quân':''),()=>move(i)]):
+      choices.length?choices.map(i=>['Đi quân '+(i+1)+(pieces[side][i]<0?' · Ra quân':''),()=>move(i)]):
       [['Bỏ lượt',()=>nextTurn(false)]]);
   }
   draw();

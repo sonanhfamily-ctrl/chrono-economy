@@ -1,0 +1,9 @@
+CHRONO ECONOMY V3.17 — BÀN GIAO
+Nền nâng cấp V3.16.1. Mã nguồn dự án gốc tại commit 2f95741fb027940041b842ab2a5adef508f90424
+Kho dự án https://github.com/sonanhfamily-ctrl/chrono-economy
+
+1. Đọc RELEASE_V3.17.md để xem luật điểm, kết quả và hướng dẫn triển khai.
+2. Trên Supabase staging, áp dụng migration 27 rồi phát hành giao diện ở nhánh xem trước. Mở mùa theo câu SQL trong ghi chú phát hành khi sẵn sàng thí điểm.
+3. Dùng hai tài khoản đã xác minh, có nhân vật. Chạy CARO_SEASON_STAGING_SMOKE.sql khi hàng chờ staging trống rồi thử trên hai trình duyệt.
+4. Mở Khu Giải Trí → Bàn trực tuyến → Caro theo mùa. Chọn Ghép bàn, thử hủy, tải lại và xem Bảng điểm mùa sau khi hoàn thành ván.
+5. Xem ROADMAP_ARCADE.md để theo dõi ngưỡng thí điểm và mốc V3.18.
