@@ -7,3 +7,6 @@
 .ce34-pad button { min-width: 44px; min-height: 44px; touch-action: none; }
 .ce34-home-tools button[aria-pressed="true"] { background: #a7ebcc; color: #16332b; }
 .ce34-home [data-home-detail] { margin-top: .75rem; padding: .5rem; border-top: 1px solid #385567; }
+.ce35-routines section { min-width: 0; border: 1px solid #386474; border-radius: .75rem; padding: .75rem; }
+.ce35-routines h3 { margin: 0; font-size: 1rem; }
+.ce35-routines section small { display: block; margin-top: .3rem; }

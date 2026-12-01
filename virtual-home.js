@@ -96,6 +96,7 @@ window.CEHome = (() => {
       panel.innerHTML='<h3>'+esc(item.name)+'</h3><p>'+esc(item.description)+'</p>'+use+
         (waiting?'<small> Dùng lại sau '+esc(new Date(ready).toLocaleTimeString('vi-VN'))+'. Làm mới để cập nhật.</small>':'')+
         (['computer','shelf'].includes(item.code)?'<button type="button" data-tab="academy">Mở Học viện</button>':'')+
+        (Array.isArray(data?.routines)&&!draft&&data.layout.some(p=>p.code===item.code)?btn('Về vị trí mặc định','sl_home_position_reset',{code:item.code}):'')+
         (data?(draft?'<div class="ce34-home-tools">'+[['left','←'],['right','→'],['up','↑'],['down','↓'],['turn','Xoay 90°'],['floor','Chuyển tầng'],['save','Lưu vị trí'],['cancel','Hủy']].filter(([key])=>key!=='floor'||plans[state.home]?.length>1).map(([key,label])=>'<button type="button" data-home-edit="'+key+'" '+(key==='save'&&invalid?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+(invalid?'Ô đã có đồ hoặc nằm ở lối vào.':'Ô '+(draft.x+1)+', '+(draft.z+1)+' · tầng '+(draft.floor+1)+' · '+draft.turn*90+'°')+'</p>':'<button type="button" data-home-edit="start">Sắp xếp đồ</button>'):'');
     }
     function select(code) {
@@ -400,6 +401,36 @@ window.CEHome = (() => {
       status.textContent='Không mở được 3D. Bạn có thể dùng danh sách thiết bị bên dưới. '+error.message;
     });
   }
+  function routines(state, base, data, btn) {
+    if (!Array.isArray(data?.routines)) return '';
+    const completed = new Set(data.routines);
+    const partner = state.npcs?.find(person => person.id === state.household?.partner);
+    const household = !!state.household?.partner;
+    const meal = (base.inventory || []).some(item =>
+      item.wallet === 'p:' + state.uid && item.sku === 'meal' && item.qty > 0);
+    const resting = Date.parse(base.life?.resting_until) > Date.parse(state.server_time);
+    const activities = [
+      ['tidy', 'Dọn dẹp nhà', state.installed.includes('washer') ? '+18 vệ sinh với máy giặt' : '+10 vệ sinh', ''],
+      ['meal', household ? 'Ăn cùng gia đình' : 'Dùng bữa tại nhà',
+        household ? '1 suất ăn · +30 no bụng · +12 xã hội' : '1 suất ăn · +30 no bụng',
+        meal ? '' : 'Cần 1 suất ăn trong túi đồ'],
+      ['movie', 'Xem phim cùng gia đình', '+16 giải trí · +8 xã hội',
+        !household ? 'Cần có bạn đời' : !state.installed.includes('tv') ? 'Cần lắp tivi' : '']
+    ];
+    const cards = activities.map(([code, title, effect, requirement]) => {
+      const done = completed.has(code);
+      const status = done ? 'Đã hoàn thành hôm nay' :
+        resting ? 'Đang nghỉ ngơi' : requirement;
+      return '<section><h3>' + title + '</h3><p>' + effect + '</p>' +
+        btn(done ? 'Đã xong' : 'Thực hiện', 'sl_home_routine', {code}, !!status) +
+        (status ? '<small>' + status + '</small>' : '') + '</section>';
+    }).join('');
+    return '<article class="ce35-routines"><h2>Sinh hoạt hôm nay</h2><p>' +
+      (partner ? 'Sống cùng ' + esc(partner.name) + ' · ' + Number(state.household.children || 0) + ' con · ' : '') +
+      completed.size + '/3 hoạt động hoàn thành trong ngày game.</p><div class="grid">' + cards + '</div>' +
+      (!meal && !completed.has('meal') ? '<button type="button" data-tab="economy">Tìm suất ăn ở chợ</button>' : '') +
+      '</article>';
+  }
   function clearDraft(){draft=null}
-  return {markup,mount,dispose,reset,clearDraft,plans};
+  return {markup,mount,dispose,reset,clearDraft,plans,routines};
 })();
