@@ -4,7 +4,7 @@ let quality='medium';try{quality=localStorage.getItem('ce32.quality')||'medium'}
 let current=null, loading=null, generation=0, preferred=true, serverHour=(new Date().getUTCHours()+7)%24;
 function setClock(value){const t=new Date(value);if(Number.isFinite(t.getTime()))serverHour=(t.getUTCHours()+7)%24}
 try{preferred=localStorage.getItem('ce31.3d')!=='off'}catch{}
-const names=[['city','Tòa thị chính'],['academy','Học viện'],['regional','Xưởng sản xuất'],['home','Nhà ở'],['society','Quảng trường'],['trade','Chợ & logistics'],['city','Công viên'],['library','Thư viện'],['life','Trạm y tế']];
+const names=[['city','Tòa thị chính'],['academy','Học viện'],['regional','Xưởng sản xuất'],['home','Nhà ở'],['citylife','Quảng trường'],['trade','Chợ & logistics'],['city','Công viên'],['library','Thư viện'],['life','Trạm y tế']];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function load(){if(window.BABYLON)return Promise.resolve(window.BABYLON);if(loading)return loading;loading=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@9.38.0/babylon.js';s.async=true;let timer=setTimeout(()=>{s.remove();reject(Error('Tải engine quá thời gian'))},12000);s.onload=()=>{clearTimeout(timer);window.BABYLON?resolve(window.BABYLON):reject(Error('Engine unavailable'))};s.onerror=()=>{clearTimeout(timer);s.remove();reject(Error('Không tải được engine'))};document.head.append(s)}).catch(e=>{loading=null;throw e});return loading}
 function setQuality(q){if(['low','medium','high'].includes(q)){quality=q;try{localStorage.setItem('ce32.quality',q)}catch{}}}
