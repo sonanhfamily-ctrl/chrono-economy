@@ -218,7 +218,7 @@ if(tab==='arcade'){
    return data;
   }
  };
- import('./arcade/index.mjs?v=3.13.0').then(module=>{
+ import('./arcade/index.mjs?v=3.14.0').then(module=>{
   if(root.isConnected)stopArcade=module.mount(root,{storageKey:uid,online});
  }).catch(()=>{root.textContent='Không tải được Khu Giải Trí. Hãy tải lại trang.'});
 }

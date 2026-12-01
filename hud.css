@@ -50,8 +50,6 @@ header .brand-symbol{background:linear-gradient(145deg,#b19cf9,#72edd5);color:#1
 .ce43-game-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,13.75rem),1fr))}
 .ce43-game-grid button{min-height:84px;background:linear-gradient(140deg,#222b49,#151d33);border-color:#4b5275}
 .ce43-game-grid button:hover:not(:disabled){background:#333e60;border-color:#a78ce7}
-.ce43-game-grid .ce38-symbol{background:#353457;color:#dfcaff}
-.ce43-game-grid button:is([data-game=chess],[data-game=go],[data-game=numberMerge]) .ce38-symbol{background:#224651;color:#a1f5e3}
 .ce43-game-arrow{margin-left:auto;color:#b5a4e1;font-size:1.2rem}
 .ce43-game-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.43fr);gap:1rem;align-items:start}
 .ce43-board-panel,.ce43-game-panel{min-width:0;padding:clamp(.65rem,2vw,1.1rem);border:1px solid #484e70;border-radius:13px;background:#151f35}
@@ -70,6 +68,9 @@ header .brand-symbol{background:linear-gradient(145deg,#b19cf9,#72edd5);color:#1
  .ce43-arcade-filters button{font-size:.86rem;padding:.48rem .55rem}
  .ce43-game-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.7rem),1fr))}
  .ce43-game-grid button{min-height:70px;padding:.5rem;gap:.45rem}
- .ce43-game-grid .ce38-symbol{flex-basis:1.95rem;font-size:1.1rem}
  .ce43-game-arrow{display:none}
 }
+
+.arcade-game-icon{display:block;width:3.25rem;height:3.25rem;flex:none}
+.ce37-toolbar .arcade-game-icon{width:2.5rem;height:2.5rem}
+@media(max-width:700px){.ce43-game-grid .arcade-game-icon{width:2.4rem;height:2.4rem}}

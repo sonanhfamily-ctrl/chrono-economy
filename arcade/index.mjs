@@ -32,7 +32,14 @@ export function mount(root,{storageKey='guest',online}={}){
     ['local','Cùng thiết bị',games.slice(0,6)],
     ['solo','Chơi một mình',games.slice(6)]
   ];
-  const marks={online:'×',caro:'×',reversi:'◐',chess:'♞',xiangqi:'將',go:'●',race:'⚄',numberMerge:'2ⁿ',mines:'✹',sudoku:'▦',pipes:'⌁'};
+  function gameIcon(key){
+    const icon=element('img','','arcade-game-icon');
+    const name=key==='online'?'caro':key.replace('match:','');
+    icon.src=new URL('../assets/ui/games/'+name+'.svg',import.meta.url).href;
+    icon.alt='';
+    icon.width=52;icon.height=52;
+    return icon;
+  }
   const fold=value=>value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d');
   let mode=sections[0][0],query='';
   function lobby(){
@@ -64,11 +71,9 @@ export function mount(root,{storageKey='guest',online}={}){
         const node=button('',()=>open(game));
         const key=game[0].replace('match:','');
         node.dataset.game=key;
-        const mark=element('span',marks[key],'ce38-symbol');
-        mark.setAttribute('aria-hidden','true');
         const words=element('span','','ce38-card-copy');
         words.append(element('b',game[1]),element('small',game[2]));
-        node.append(mark,words,element('span','›','ce43-game-arrow'));
+        node.append(gameIcon(key),words,element('span','›','ce43-game-arrow'));
         return node;
       }));
       if(!matches.length)grid.append(element('p','Không tìm thấy trò trong chế độ này.'));
@@ -86,7 +91,7 @@ export function mount(root,{storageKey='guest',online}={}){
     const hero=element('div','','ce37-toolbar');
     const heading=element('h2',title);
     heading.tabIndex=-1;
-    hero.append(heading,button('Danh sách trò',lobby),...(key==='online'||key.startsWith('match:')?[]:[button('Chơi lại',()=>open(game))]));
+    hero.append(gameIcon(key),heading,button('Danh sách trò',lobby),...(key==='online'||key.startsWith('match:')?[]:[button('Chơi lại',()=>open(game))]));
     const status=element('p','Đang tải…','ce37-status');
     status.setAttribute('role','status');
     const area=element('div','','ce37-area');
