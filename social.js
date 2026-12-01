@@ -182,6 +182,23 @@ if(tab==='arcade'){
  const root=$('ce-arcade'),uid=session?.user.id;
  const requestIds=new Map();
  const online={
+  match:{
+   state:async code=>{
+    const {data,error}=await sb.rpc('ce38_match_state',{p_code:code});
+    if(error)throw error;
+    return data;
+   },
+   command:async payload=>{
+    if(session?.user.id!==uid)throw Error('Phiên đăng nhập đã đổi.');
+    const {data,error}=await sb.functions.invoke('arcade-match',{body:payload});
+    if(error){
+     let details;
+     try{details=await error.context?.json()}catch{}
+     throw Error(details?.error||'Không kết nối được máy chủ bàn chơi.');
+    }
+    return data;
+   }
+  },
   state:async code=>{
    const {data,error}=await sb.rpc('ce37_caro_state',{p_code:code});
    if(error)throw error;

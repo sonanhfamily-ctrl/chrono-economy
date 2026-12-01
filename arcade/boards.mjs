@@ -163,7 +163,7 @@ const back='rnbakabnr';
 const han={r:'車',n:'馬',b:'象',a:'士',k:'將',c:'炮',p:'卒'};
 const redHan={...han,b:'相',a:'仕',k:'帥',p:'兵'};
 const cnNames={r:'Xe',n:'Mã',b:'Tượng',a:'Sĩ',k:'Tướng',c:'Pháo',p:'Tốt'};
-function setupChinese(){
+export function setupChinese(){
   const board=Array(90).fill(null);
   for(const side of [1,-1]){
     const home=n=>side===1?9-n:n;
@@ -237,7 +237,7 @@ const ring=Array.from({length:52},(_,i)=>{
   if(i<39)return 13*14+39-i;
   return (52-i)*14;
 });
-const raceIndex=(side,progress)=>{
+export const raceIndex=(side,progress)=>{
   if(progress<0||progress>=57)return -1;
   if(progress<52)return ring[(side*13+progress)%52];
   const lane=progress-51;
