@@ -52,8 +52,16 @@ function lot(x,z,key){box('lot',x,.16,z,11,.12,11,'#a6c9a2',key,false);tree(x-4.
 lot(-16,-16,'city');skyline(-16,-16,7,5,13,'city');
 lot(0,-16,'academy');skyline(0,-16,7,6,15,'academy');
 lot(16,-16,'regional');tower(15,-16,8,6,4.2,'#80adc0','#b7cbd2','regional');cylinder('chimney',20,.2,-18,9,1.1,'#bd8171','regional');
-lot(-16,0,'home');tower(-18,0,3.4,4.6,data.home==='house'?6:3.6,'#dd946b','#ead2ad','home');tower(-13,1,3,4,5.8,'#80b7c5','#d3e2da','home');
-lot(0,0,'society');cylinder('fountain',0,.3,0,.6,5.3,'#d2e5dc','society');cylinder('water',0,.91,0,.12,4.8,'#67c6de','society');cylinder('jet',0,1,0,2,.25,'#b8f5ff','society');
+lot(-16,0,'home');
+const houseMeshStart=scene.meshes.length;
+tower(-18,0,3.4,4.6,data.home==='house'?6:3.6,'#dd946b','#ead2ad','home');tower(-13,1,3,4,5.8,'#80b7c5','#d3e2da','home');
+const homeFallback=scene.meshes.slice(houseMeshStart);
+lot(0,0,'citylife');
+const plazaFallback=[
+ cylinder('fountain',0,.3,0,.6,5.3,'#d2e5dc','citylife'),
+ cylinder('water',0,.91,0,.12,4.8,'#67c6de','citylife'),
+ cylinder('jet',0,1,0,2,.25,'#b8f5ff','citylife')
+];
 lot(16,0,'trade');skyline(14,0,4,6,10,'trade');tower(19,1,3,4,4.4,'#ce9264','#a9bac3','trade');
 lot(-16,16,'city');for(let i=0;i<6;i++)tree(-20+i*1.6,16+(i%2?2:-2));if(+data.park)box('park path',-16,.3,16,8,.08,1.2,'#dbc8a0','city',false);
 lot(0,16,'library');tower(0,16,6.5,5,+data.library?7:3.2,'#c2a6dd','#d9cde5','library');
@@ -62,11 +70,49 @@ lot(16,16,'life');tower(16,16,7,5,+data.clinic?6:3,'#ebf1df','#c2d9d6','life');b
 const outer=[];for(const z of [-32,32])for(const x of [-32,-16,0,16,32])outer.push([x,z]);for(const x of [-32,32])for(const z of [-16,0,16])outer.push([x,z]);
 for(const [i,[x,z]] of outer.entries()){let key=i%3===1?'home':'trade';box('sidewalk',x,.16,z,10,.14,10,'#c8c7b5',key,false);tower(x-2,z,3,4,3+(i%4)*1.4,['#c87656','#547f91','#b8a36f'][i%3],['#e4d5b8','#a8c5cd','#e9e3cc'][i%3],key);if(i%2===0)tower(x+2,z+1,3,3,3.2,'#b16f52','#d6c6a6',key);tree(x+3,z-3)}
 for(let i=-32;i<=32;i+=8){box('lamp pole',i,.2,9.8,.13,3,.13,'#43545b',null,false);box('lamp',i,3.2,9.8,.55,.18,.4,'#ffdf94',null,false)}
-async function assets(){if(!B.SceneLoader)return;try{await new Promise((resolve,reject)=>{if(B.SceneLoader.IsPluginForExtensionAvailable('.gltf'))return resolve();const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/babylonjs-loaders@9.38.0/babylonjs.loaders.min.js';script.onload=resolve;script.onerror=reject;document.head.append(script)});if(scene.isDisposed)return;for(const [file,x,z,key] of [['townhouse.gltf',-4,13,'home'],['shop.gltf',12,4,'trade']]){const result=await B.SceneLoader.ImportMeshAsync('', 'assets/models/',file,scene);if(scene.isDisposed)return;const root=new B.TransformNode('asset-'+file,scene);for(const m of result.meshes){if(!m.parent)m.parent=root;m.metadata={key};m.isPickable=true;if(quality!=='low')shadows.addShadowCaster(m)}root.position=V(x,.3,z)}}catch(e){/* optional assets do not block gameplay */}}
+async function assets(){
+ if(!B.SceneLoader)return;
+ try{
+  await new Promise((resolve,reject)=>{
+   if(B.SceneLoader.IsPluginForExtensionAvailable('.glb'))return resolve();
+   const script=document.createElement('script');
+   script.src='https://cdn.jsdelivr.net/npm/babylonjs-loaders@9.38.0/babylonjs.loaders.min.js';
+   script.onload=resolve;script.onerror=reject;document.head.append(script);
+  });
+ }catch{return}
+ if(scene.isDisposed)return;
+ const props=[
+  ['riverfront/metro-station.glb',-8,.02,42,null,[]],
+  ['riverfront/townhouses.glb',-16,.2,0,'home',homeFallback],
+  ['riverfront/riverside-plaza.glb',0,.28,0,'citylife',plazaFallback],
+  ['townhouse.gltf',-4,.3,13,'home',[]],
+  ['shop.gltf',12,.3,4,'trade',[]]
+ ];
+ await Promise.allSettled(props.map(async ([file,x,y,z,key,fallback])=>{
+  const slash=file.lastIndexOf('/')+1;
+  const result=await B.SceneLoader.ImportMeshAsync('', 'assets/models/'+file.slice(0,slash),file.slice(slash),scene);
+  if(scene.isDisposed)return;
+  const root=new B.TransformNode('asset-'+file,scene);
+  root.position=V(x,y,z);
+  for(const mesh of result.meshes){
+   if(!mesh.parent)mesh.parent=root;
+   const visible=mesh.getTotalVertices()>0;
+   mesh.metadata=key&&visible?{key}:null;
+   mesh.isPickable=!!mesh.metadata;
+   if(visible&&quality!=='low'){
+    mesh.receiveShadows=true;
+    shadows.addShadowCaster(mesh);
+   }
+  }
+  if(result.meshes.some(mesh=>mesh.getTotalVertices()>0)){
+   for(const mesh of fallback){shadows.removeShadowCaster(mesh);mesh.dispose()}
+  }
+ }));
+}
 const movers=[];function vehicle(x,z,c,i){const root=new B.TransformNode('car',scene);const body=box('car',0,0,0,i%4===0?2.4:1.35,.5,.74,c);body.parent=root;const top=box('car roof',-.1,.5,0,i%4===0?1.8:.7,.3,.65,'#a6d6e3');top.parent=root;movers.push({root,kind:'car',x,z,i})}
 for(let i=0;i<(quality==='low'?6:12);i++)vehicle(i%2?8:-8,0,['#f4bd55','#ed887e','#e5edf2'][i%3],i);
 for(let i=0;i<(quality==='low'?8:16);i++){const root=new B.TransformNode('pedestrian',scene);const body=cylinder('person',0,.2,0,.8,.35,['#e4ad65','#5695bc','#df8294'][i%3]);body.parent=root;const head=B.MeshBuilder.CreateSphere('head',{diameter:.34,segments:8},scene);head.position.y=1.18;head.material=mat('#d9b199');head.isPickable=false;head.parent=root;movers.push({root,kind:'person',i})}
-let elapsed=0;function light(night){scene.clearColor=night?new B.Color4(.035,.07,.13,1):new B.Color4(.16,.28,.38,1);ambient.intensity=night?.65:.88;sun.intensity=night?.32:1.15;sun.diffuse=color(night?'#9bb5ff':'#fff0c7');for(const m of windows){m.material=mat(night?'#ffca78':'#8bd1e5')}mat('#ffca78').emissiveColor=color('#73502b');mat('#70dfdf').emissiveColor=color('#355c69')}
+let elapsed=0;function light(night){scene.clearColor=night?new B.Color4(.035,.07,.13,1):new B.Color4(.16,.28,.38,1);ambient.intensity=night?.65:.88;sun.intensity=night?.32:1.15;sun.diffuse=color(night?'#9bb5ff':'#fff0c7');for(const m of windows){if(m.isDisposed())continue;m.material=mat(night?'#ffca78':'#8bd1e5')}mat('#ffca78').emissiveColor=color('#73502b');mat('#70dfdf').emissiveColor=color('#355c69')}
 let pointer=null;scene.onPointerObservable.add(info=>{if(info.type===B.PointerEventTypes.POINTERDOWN)pointer=[scene.pointerX,scene.pointerY];if(info.type===B.PointerEventTypes.POINTERUP&&pointer){const distance=Math.hypot(scene.pointerX-pointer[0],scene.pointerY-pointer[1]);pointer=null;if(distance<7){const pick=scene.pick(scene.pointerX,scene.pointerY,m=>!!m.metadata?.key);if(pick?.hit)choose(pick.pickedMesh.metadata.key)}}});
 function frame(dt,motion){if(motion)elapsed+=Math.min(dt,.05);transit.position.x=(elapsed*6+5)%68-34;for(const m of movers){const t=elapsed*.13+m.i*.17;if(m.kind==='car'){m.root.position=V(m.x+(m.i%2?.6:-.6),.3,((t%1)*68-34)*(m.i%2?1:-1));m.root.rotation.y=Math.PI/2*(m.i%2?1:-1)}else{const a=t*2*Math.PI;m.root.position=V(Math.cos(a)*5.7,.25,Math.sin(a)*5.7);m.root.rotation.y=-a}}}
 const avatar=window.CELife3D.attach(B,scene,camera,canvas,choose,box,cylinder,V,mat,data);
