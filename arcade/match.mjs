@@ -1,7 +1,7 @@
 import {chessState,raceChoices} from './match-rules.mjs';
 import {chineseMove,flips} from './boards.mjs';
 import {raceBoard,raceColors,xiangqiBoard} from './board-layout.mjs';
-import {roomSession} from './room-session.mjs';
+import {roomSession} from './room-session.mjs?v=3.18.0';
 const names={
  chess:['Trắng','Đen'],xiangqi:['Đỏ','Đen'],go:['Đen','Trắng'],
  reversi:['Xanh','Đỏ'],race:raceColors

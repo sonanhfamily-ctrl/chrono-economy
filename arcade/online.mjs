@@ -1,4 +1,4 @@
-import {roomSession} from './room-session.mjs?v=3.17.0';
+import {roomSession} from './room-session.mjs?v=3.18.0';
 
 export function onlineCaro(ui,api,resume,assignment){
   const colors=['Xanh','Đỏ'];

@@ -6,18 +6,48 @@
 .vn-layout .vn-map-panel,.vn-layout .vn-city-panel{background:linear-gradient(150deg,#182f46,#101d31 67%);border:1px solid #35576b;padding:clamp(.75rem,1.35vw,1.15rem)}
 .vn-map-panel>h2{font-size:1.2rem}
 .vn-map-panel .vn-map{max-height:390px;background:radial-gradient(at 45% 38%,#163747,#0d2335 70%);border:1px solid #325065}
-.vn-map-panel .vn-directory{max-height:250px}
-.vn-map-panel .vn-directory button,.vn-map-panel .vn-filters button{min-height:38px}
 .vn-city-panel .ce31-stage{background:#0c1a2a;border-color:#4a7187;border-radius:18px;padding:clamp(.35rem,1vw,.75rem)}
 .vn-city-panel .ce31-view{border:1px solid #40576d;border-radius:12px;overflow:hidden}
 .vn-city-panel .ce31-tools b{font-size:.8rem}
-.vn-city-panel .ce31-tools button,.vn-city-panel .ce31-docks button{min-height:38px;font-size:.78rem}
+.vn-city-panel .ce31-tools button,.vn-city-panel .ce31-docks button{min-height:44px;font-size:.78rem}
 .vn-city-panel .ce31-docks{justify-content:flex-start}
 .vn-city-panel .ce33-controls{background:#172c40}
 .vn-city-panel .vn-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:1rem}
 .vn-city-panel .vn-kpis div{padding:.8rem;background:#162c45}
 .vn-city-panel .vn-kpis b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media(max-width:1100px){.vn-layout{grid-template-columns:minmax(195px,.8fr) minmax(0,2fr)}}
-@media(max-width:920px){.vn-layout{grid-template-columns:1fr}.vn-map-panel .vn-map{max-height:285px}.vn-map-panel .vn-directory{max-height:170px}}
+@media(max-width:920px){.vn-layout{grid-template-columns:1fr}.vn-map-panel .vn-map{max-height:285px}}
 @media(max-width:700px){.vn-city-panel .ce31-canvas{height:clamp(300px,78vw,440px)}.vn-city-panel .vn-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.vn-hero{background-position:center,65% center}}
 .ce32-focus .vn-city-panel .ce31-canvas,.vn-city-panel .ce31-stage:fullscreen .ce31-canvas{height:calc(100dvh - 200px)}
+
+.vn-hero .vn-current{min-height:44px;margin:0;display:grid;gap:.18rem;text-align:left;font-size:.76rem;color:#c0d5e3}
+.vn-hero .vn-current b{color:#eaf9f5;font-size:.96rem}
+.vn-map-panel>h2,.vn-local-header h2{margin:.1rem 0 .55rem}
+.vn-map-panel input{margin-top:.32rem}
+.vn-map-panel .vn-filters{display:flex;flex-wrap:wrap;gap:.35rem;margin:.65rem 0}
+.vn-map-panel .vn-filters button{margin:0;min-height:44px;font-size:.82rem}
+.vn-directory-count{font-size:.83rem;color:#bacddb;margin:.45rem 0}
+.vn-map-panel .vn-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:.28rem;max-height:15rem}
+.vn-map-panel .vn-directory button{display:flex;flex-wrap:wrap;gap:.28rem;align-content:center;align-items:center;min-height:44px;margin:0;padding:.45rem .48rem}
+.vn-directory button span{min-width:0;overflow-wrap:anywhere}
+.vn-directory button small{flex-basis:100%;color:#b8e9e6;font-size:.66rem}
+.vn-empty{grid-column:1/-1;margin:.3rem 0;color:#c4d5e3}
+.vn-map-detail{margin-top:.85rem;border-top:1px solid #3b586d;padding-top:.7rem}
+.vn-map-detail summary{cursor:pointer;color:#c4e4e4;font-weight:700;margin-bottom:.55rem}
+.vn-local-header{display:flex;align-items:end;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.vn-local-header p,.vn-quest-summary h3,.vn-quest-summary p{margin:0}
+.vn-local-header h2{font-size:clamp(1.65rem,3.7vw,2.55rem);letter-spacing:-.03em;scroll-margin-top:16px}
+.vn-detail-label{color:var(--local-accent,#94ddd9);font-weight:700;font-size:.82rem}
+.vn-quest-summary{display:flex;align-items:center;justify-content:space-between;gap:.6rem 1rem;flex-wrap:wrap;margin:.95rem 0;padding:.85rem;border:1px solid #4a6c80;border-radius:.75rem;background:linear-gradient(100deg,#20384a,#192b47);border-left:3px solid var(--local-accent,#94ddd9)}
+.vn-quest-summary h3{margin:.24rem 0;font-size:1.06rem}
+.vn-quest-summary p{color:#c4d5e3;font-size:.82rem}
+.vn-local-header button,.vn-quest-summary button{margin:0;min-height:44px}
+.vn-data-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;margin-top:.8rem}
+.vn-data-grid section{min-width:0;padding:.7rem .85rem;border:1px solid #385970;border-radius:.7rem;background:#142842}
+.vn-data-grid h3{margin:.15rem 0 .65rem}
+.vn-map-panel button:focus-visible,.vn-city-panel button:focus-visible,.ce39-city button:focus-visible{outline:2px solid #b7faf0;outline-offset:2px}
+@media(max-width:450px){
+  .vn-map-panel .vn-directory{max-height:11.5rem}
+  .vn-local-header button{width:100%}
+  .vn-quest-summary button{width:100%}
+}

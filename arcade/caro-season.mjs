@@ -1,5 +1,5 @@
-import {withinDeadline} from './room-session.mjs?v=3.17.0';
-import {onlineCaro} from './online.mjs?v=3.17.0';
+import {withinDeadline} from './room-session.mjs?v=3.18.0';
+import {onlineCaro} from './online.mjs?v=3.18.0';
 
 const stamp=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const results={playing:'Đang thi đấu',win:'Thắng · +3 điểm',draw:'Hòa · +1 điểm',loss:'Thua · 0 điểm',expired:'Hết hạn · 0 điểm'};

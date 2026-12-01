@@ -1,8 +1,21 @@
 'use strict';
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), cash=n=>'CE$ '+(Number(n||0)/100).toLocaleString('vi-VN',{minimumFractionDigits:2}), show=(id,b)=>$(id).hidden=!b, fd=f=>Object.fromEntries(new FormData(f)), tracks={finance:'Tài chính',tech:'Công nghệ',green:'Kinh tế xanh',leadership:'Lãnh đạo',health:'Sức khỏe',policy:'Chính sách',marketing:'Marketing',law:'Pháp chế',manufacturing:'Sản xuất',hospitality:'Du lịch & khách sạn'};
 let stopArcade;
-let sb,config,session,state,base,city,globalEconomy,adminState,society,vietnam,academic,release29,home34,career36,city39,cityStop=null,rankMode='wealth',selectedRegion=null,selectedZone='all',regionSearch='',libraryTrack='finance',districtFilter='all',tab='dashboard',busy=false,pending=null;
-const notice=(s,error=false)=>{$('notice').textContent=s;$('notice').className=error?'error':''};
+let sb,config,session,state,base,city,globalEconomy,adminState,society,vietnam,academic,release29,home34,career36,city39,cityStop=null,cityPreview=null,rankMode='wealth',selectedRegion=null,selectedZone='all',regionSearch='',libraryTrack='finance',districtFilter='all',tab='dashboard',busy=null,pending=null;
+let loadVersion=0,noticeTimer;
+function notice(message='',error=false,transient=false){
+ clearTimeout(noticeTimer);
+ $('feedback').dataset.tone=error?'error':'success';
+ $('notice').className=error?'error':'';
+ show('feedback',Boolean(message));
+ $('notice').textContent=message;
+ if(transient&&message)noticeTimer=setTimeout(()=>notice(),5000);
+}
+function startup(message='',retry=false){
+ show('startup',Boolean(message));
+ $('startupMessage').textContent=message;
+ show('retryStartup',retry);
+}
 function valid(c){try{let u=new URL(c.url);if(u.protocol!=='https:'||u.pathname!=='/'||u.search||u.hash||u.username||u.password)return false;if(c.key.startsWith('sb_publishable_'))return true;return JSON.parse(atob(c.key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'}catch{return false}}
 const pk=()=> 'ce24.pending.'+config.url+'.'+session.user.id;
 function save(v){pending=v;try{v?localStorage.setItem(pk(),JSON.stringify(v)):localStorage.removeItem(pk())}catch{}show('retry',!!v)}
@@ -55,19 +68,144 @@ async function connect(c){
   if(recovered&&session&&!callbackError&&passwordMode!=='recovery')showPassword('recovery');
  }
 }
-async function authChanged(s,recovering=false){window.CE3D?.dispose();window.CEHome.reset();stopArcade?.();home34=null;career36=null;city39=null;cityStop=null;passwordMode=null;passwordStatus=null;session=s;state=null;base=null;city=null;globalEconomy=null;adminState=null;society=null;vietnam=null;academic=null;release29=null;tab=!recovering&&arcadeRoute()?'arcade':'dashboard';selectedRegion=null;selectedZone='all';regionSearch='';pending=null;show('retry',false);show('auth',!s);show('passwordPanel',false);show('game',false);show('mobileNav',false);show('join',false);$('account').replaceChildren();if(!s)return;let b=document.createElement('button');b.textContent='Đăng xuất';b.onclick=async()=>{await sb.auth.signOut();await authChanged(null)};let pw=document.createElement('button');pw.textContent='Mật khẩu';pw.onclick=()=>openPassword().catch(e=>notice(e.message,true));const reset=document.createElement('button');reset.textContent='Đặt lại qua email';reset.onclick=()=>requestPasswordReset(s.user.email);$('account').append(s.user.email||'Đã đăng nhập',' ',pw,reset,b);try{pending=JSON.parse(localStorage.getItem(pk()))}catch{}show('retry',!!pending);
-if(recovering)showPassword('recovery');
-const gameRefresh=refresh();
-const setup=async()=>{
- if(recovering)return;
- await getPasswordStatus(s.user.id);
- if(session?.user.id!==s.user.id)return;
- pw.textContent=passwordStatus?'Đổi mật khẩu':'Tạo mật khẩu';
- if(passwordStatus===false)showPassword('setup');
-};
-await Promise.all([gameRefresh,setup()]);}
-async function refresh(){if(!session)return;let uid=session.user.id;let [{data,error},{data:core,error:coreError},{data:municipal,error:cityError},{data:globalData,error:globalError},{data:adminData},{data:socData,error:socError},{data:vnData,error:vnError},{data:acData,error:acError},{data:r29,error:e29},{data:homeData},{data:careerData},{data:cityLifeData}]=await Promise.all([sb.rpc('ce24_social_state'),sb.rpc('ce23_state'),sb.rpc('ce25_state'),sb.rpc('ce26_state'),sb.rpc('ce26_admin_status'),sb.rpc('ce27_state'),sb.rpc('ce28_state'),sb.rpc('ce281_academic_state'),sb.rpc('ce29_state'),sb.rpc('ce34_home_state'),sb.rpc('ce36_career_state'),sb.rpc('ce39_city_life_state')]);if(uid!==session?.user?.id)return;if(error)throw Error('Không tải được Social Life. Kiểm tra migration V2.3 và 04_social.sql: '+error.message);if(coreError)throw Error(coreError.message);if(cityError)throw Error(cityError.message);if(globalError)throw Error(globalError.message);state=data;base=core;city=municipal;if(socError)throw Error(socError.message);globalEconomy=globalData;adminState=adminData;society={...socData,citizens:socData?.citizens??[],scenarios:socData?.scenarios??[]};if(vnError)throw Error(vnError.message);vietnam=vnData;if(acError)throw Error(acError.message);academic=acData;if(e29)throw Error(e29.message);release29=r29;home34=homeData;career36=careerData;city39=cityLifeData;if(!selectedRegion)selectedRegion=vietnam.city;render()}
-async function action(a,p={},retry=false){if(!session||busy)return;if(pending&&!retry){notice('Hãy thử lại giao dịch chưa rõ kết quả trước.',true);return}busy=true;let req=retry?pending:{p_request:crypto.randomUUID(),p_action:a,p_payload:p};if(!req){busy=false;return}let uid=session.user.id;save(req);try{let {data:result,error}=await sb.rpc('ce23_action',req);if(uid!==session?.user?.id)return;if(error){if(/^(P0001|22|23|42)/.test(error.code||''))save(null);notice(error.message,true);return}save(null);if(req.p_action==='city_life_quest')cityStop=null;if(a==='sl_home_position'||req.p_action==='sl_home_position')window.CEHome.clearDraft();notice(req.p_action==='career_task'?'Hoàn thành công việc. Đã nhận '+cash(result?.paid)+'.':'Máy chủ đã xác nhận giao dịch.');await refresh()}catch(e){notice('Không thể xác nhận kết quả: '+e.message+(pending?' · Thử lại cùng mã.':''),true)}finally{busy=false}}
+const mapZones=['all','north','central','south'];
+const mapKey=()=> 'chrono.world.view.'+config.url+'.'+session.user.id;
+function readMapView(){
+ selectedRegion=null;selectedZone='all';regionSearch='';
+ if(!session)return;
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(mapKey()));
+  if(typeof saved?.region==='string')selectedRegion=saved.region;
+  if(mapZones.includes(saved?.zone))selectedZone=saved.zone;
+  if(typeof saved?.search==='string')regionSearch=saved.search.slice(0,80);
+ }catch{}
+}
+function saveMapView(){
+ try{sessionStorage.setItem(mapKey(),JSON.stringify({region:selectedRegion,zone:selectedZone,search:regionSearch}));}catch{}
+}
+function setMapRegion(code){
+ if(code===selectedRegion)return;
+ selectedRegion=code;selectedZone='all';regionSearch='';
+ saveMapView();
+}
+
+async function authChanged(s,recovering=false){
+ window.CE3D?.dispose();window.CEHome.reset();stopArcade?.();stopArcade=null;
+ loadVersion++;busy=null;notice();startup();
+ closeMenu();
+ $('account').open=false;
+ document.body.classList.remove('ce320-in-app','ce32-focus');
+ home34=null;career36=null;city39=null;cityStop=null;cityPreview=null;
+ passwordMode=null;passwordStatus=null;session=s;
+ state=null;base=null;city=null;globalEconomy=null;adminState=null;society=null;vietnam=null;academic=null;release29=null;
+ tab=!recovering&&arcadeRoute()?'arcade':'dashboard';
+ readMapView();pending=null;show('retry',false);
+ show('auth',!s);show('account',Boolean(s));show('skipContent',false);
+ for(const id of ['passwordPanel','game','mobileNav','join'])show(id,false);
+ const account=$('accountActions');account.replaceChildren();
+ if(!s)return;
+ const email=document.createElement('p');email.textContent=s.user.email||'Đã đăng nhập';
+ const signout=document.createElement('button');signout.type='button';signout.textContent='Đăng xuất';
+ signout.onclick=async()=>{
+  const {error}=await sb.auth.signOut();
+  if(error){notice(error.message,true);return;}
+  if(session?.user.id===s.user.id)await authChanged(null);
+ };
+ const pw=document.createElement('button');pw.type='button';pw.id='accountPassword';pw.textContent='Mật khẩu';
+ pw.onclick=()=>{closeAccount();openPassword().catch(error=>notice(error.message,true));};
+ const reset=document.createElement('button');reset.type='button';reset.textContent='Đặt lại qua email';
+ reset.onclick=()=>{closeAccount();return requestPasswordReset(s.user.email);};
+ account.append(email,pw,reset,signout);
+ try{pending=JSON.parse(localStorage.getItem(pk()));}catch{}
+ show('retry',Boolean(pending));
+ if(recovering)showPassword('recovery');
+ const gameRefresh=refresh();
+ const setup=async()=>{
+  if(recovering)return;
+  await getPasswordStatus(s.user.id);
+  if(!pw.isConnected||session?.user.id!==s.user.id)return;
+  pw.textContent=passwordStatus?'Đổi mật khẩu':'Tạo mật khẩu';
+  if(passwordStatus===false)showPassword('setup');
+ };
+ await Promise.all([gameRefresh,setup()]);
+}
+
+async function refresh(){
+ if(!session)return;
+ const load=++loadVersion;
+ const refreshButton=$('refresh');
+ refreshButton.disabled=true;
+ refreshButton.textContent='Đang tải…';
+ $('content').setAttribute('aria-busy','true');
+ if(!state)startup('Đang tải dữ liệu nhân vật…');
+ try{
+  const required=['ce24_social_state','ce23_state','ce25_state','ce26_state','ce27_state','ce28_state','ce281_academic_state','ce29_state'];
+  const optional=['ce26_admin_status','ce34_home_state','ce36_career_state','ce39_city_life_state'];
+  const responses=await Promise.all([...required,...optional].map(name=>sb.rpc(name)));
+  if(load!==loadVersion)return;
+  for(let i=0;i<required.length;i++){
+   if(responses[i].error)throw Error(responses[i].error.message);
+  }
+  const data=responses.map(reply=>reply.data);
+  [state,base,city,globalEconomy,society,vietnam,academic,release29,adminState,home34,career36,city39]=data;
+  society={...society,citizens:society?.citizens??[],scenarios:society?.scenarios??[]};
+  const chosen=vietnam.regions.find(region=>region.code===selectedRegion);
+  if(!chosen){selectedRegion=vietnam.city;selectedZone='all';}
+  else if(selectedZone!=='all'&&chosen.zone!==selectedZone)selectedZone='all';
+  startup();render();
+ }catch(error){
+  if(load!==loadVersion)return;
+  if(!state)startup('Chưa tải được dữ liệu nhân vật.',true);
+  throw error;
+ }finally{
+  if(load===loadVersion){
+   refreshButton.disabled=false;
+   refreshButton.textContent='Làm mới';
+   $('content').removeAttribute('aria-busy');
+  }
+ }
+}
+
+function waitingOn(button,label='Đang gửi…'){
+ if(!button)return ()=>{};
+ const original=Array.from(button.childNodes),wasDisabled=button.disabled;
+ button.disabled=true;button.setAttribute('aria-busy','true');button.textContent=label;
+ return ()=>{
+  if(!button.isConnected)return;
+  button.replaceChildren(...original);button.disabled=wasDisabled;button.removeAttribute('aria-busy');
+ };
+}
+async function action(a,p={},retry=false,button=null){
+ if(!session||busy)return;
+ if(pending&&!retry){notice('Hãy thử lại giao dịch chưa rõ kết quả trước.',true);return;}
+ const req=retry?pending:{p_request:crypto.randomUUID(),p_action:a,p_payload:p};
+ if(!req)return;
+ busy=req;save(req);
+ if(!retry)show('retry',false);
+ const restore=waitingOn(button);
+ try{
+  const {data:result,error}=await sb.rpc('ce23_action',req);
+  if(busy!==req)return;
+  if(error){
+   if(/^(P0001|22|23|42)/.test(error.code||''))save(null);
+   notice(error.message+(pending?' · Có thể thử lại cùng mã.':''),true);return;
+  }
+  save(null);
+  if(['city_life_quest','city_move'].includes(req.p_action))cityStop=null;
+  if(req.p_action==='sl_home_position')window.CEHome.clearDraft();
+  const message=req.p_action==='city_life_quest'?(result?.step===3?'Đã hoàn thành nhiệm vụ địa phương.':'Đã lưu tiến độ nhiệm vụ.'):
+    req.p_action==='career_task'?'Hoàn thành công việc. Đã nhận '+cash(result?.paid)+'.':
+    req.p_action==='join'?'Đã tạo nhân vật.':'Máy chủ đã xác nhận giao dịch.';
+  notice(message,false,true);
+  await refresh();
+  if(req.p_action==='city_life_quest'&&tab==='citylife')$('city-life-heading')?.focus({preventScroll:true});
+ }catch(error){
+  if(busy===req)notice('Chưa xác nhận được kết quả. '+error.message+(pending?' · Có thể thử lại cùng mã.':''),true);
+ }finally{
+  if(busy===req){busy=null;show('retry',Boolean(pending));}
+  restore();
+ }
+}
 const btn=(label,a,p={},off=false)=>'<button type="button" data-act="'+esc(a)+'" data-p="'+esc(JSON.stringify(p))+'" '+(off?'disabled':'')+'>'+esc(label)+'</button>', card=(t,b)=>'<article><h2>'+esc(t)+'</h2>'+b+'</article>', row=(a,b)=>'<div class="row"><span>'+a+'</span><span>'+b+'</span></div>', list=(a,f)=>a?.length?a.map(f).join(''):'<p>Chưa có dữ liệu.</p>', passed=t=>Date.parse(t)<=Date.parse(state.server_time);
 function careerPanel(){
  if(!Array.isArray(career36?.tasks))return '';
@@ -91,22 +229,58 @@ function careerPanel(){
  return card('Việc làm chuyên môn','<p>Chứng chỉ Học viện mở nhiệm vụ theo ngành. Mỗi ngành trả thưởng một lần mỗi ngày game. Nếu chưa đạt, bạn có thể thử lại.</p>'+
   '<p>Thu nhập chuyên môn hôm nay <b>'+cash(earnings)+'</b></p><div class="grid">'+cards+'</div>');
 }
-function render(){stopArcade?.();stopArcade=null;if(tab!=='arcade')arcadeRoute(null);document.body.classList.remove('ce32-focus');window.CE3D?.dispose();window.CEHome.dispose();show('join',!state.player);show('game',!!state.player);show('mobileNav',!!state.player);if(!state.player)return;window.CEVisual.setClock(state.server_time);window.CE3D?.setClock(state.server_time);$('mobileNav').innerHTML=[['dashboard','Trang chủ'],['world','Bản đồ'],['home','Nhà ở'],['economy','Kinh tế'],['academy','Học viện'],['ranking','Xếp hạng']].map(([k,v])=>'<button type="button" data-tab="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+window.CEUI.icon(k)+'<span>'+v+'</span></button>').join('');$('balance').textContent=state.player.name+' · '+cash(state.cash);$('clock').textContent='Ngày game '+(state.game_day+1)+' · Mùa '+(['Xuân','Hạ','Thu','Đông'][Number(base.season)-1]||'—')+' · '+new Date(state.server_time).toLocaleString('vi-VN');$('tabs').innerHTML=window.CEUI.nav(tab,adminState?.authorized);let h='',home=state.homes.find(x=>x.code===state.home),hh=state.household||{},installed=state.installed||[];
+function renderShell(){
+ const player=Boolean(state.player);
+ for(const id of ['game','mobileNav','skipContent'])show(id,player);
+ show('join',!player);
+ document.body.classList.toggle('ce320-in-app',player);
+ if(!player)return;
+ const admin=Boolean(adminState?.authorized);
+ if($('tabs').dataset.admin!==String(admin)){
+  const navigation=window.CEUI.nav(tab,admin);
+  $('tabs').innerHTML=navigation;$('mobileTabs').innerHTML=navigation;
+  $('tabs').dataset.admin=String(admin);
+ }
+ for(const container of [$('tabs'),$('mobileTabs'),$('mobileNav')]){
+  for(const button of container.querySelectorAll('[data-tab]')){
+   if(button.dataset.tab===tab)button.setAttribute('aria-current','page');
+   else button.removeAttribute('aria-current');
+  }
+ }
+ $('menuToggle').classList.toggle('ce320-menu-active',!$('mobileNav').querySelector('[aria-current="page"]'));
+ $('game').dataset.view=tab;
+ $('pageTitle').textContent=window.CEUI.title(tab,admin);
+ $('balance').textContent=cash(state.cash);
+ $('clock').textContent='Ngày '+(Number(state.game_day)+1)+' · Mùa '+(['Xuân','Hạ','Thu','Đông'][Number(base.season)-1]||'—');
+}
+function render(){
+ stopArcade?.();stopArcade=null;
+ if(tab!=='arcade')arcadeRoute(null);
+ document.body.classList.remove('ce32-focus');
+ window.CE3D?.dispose();window.CEHome.dispose();
+ if(!window.CEUI.title(tab,adminState?.authorized))tab='dashboard';
+ renderShell();
+ if(!state.player)return;
+ window.CEVisual.setClock(state.server_time);window.CE3D?.setClock(state.server_time);
+ let h='',home=state.homes.find(x=>x.code===state.home),hh=state.household||{},installed=state.installed||[];
 if(tab==='ranking'){
 const modes={wealth:'Tài sản tài chính ròng',education:'Tổng cấp chứng chỉ',reputation:'Uy tín',companies:'Số doanh nghiệp'};
 const rows=(release29.ranking.rows||[]).slice().sort((a,b)=>a[rankMode+'_rank']-b[rankMode+'_rank']);
 const mine=rows.find(x=>x.mine);
 h=card('Bảng xếp hạng người chơi','<div class="metric-grid"><div class="metric"><small>Người chơi</small><strong>'+Number(release29.ranking.total)+'</strong></div><div class="metric"><small>Hạng của bạn</small><strong>'+ (mine?'#'+Number(mine[rankMode+'_rank']):'—')+'</strong></div></div><label>Tiêu chí<select id="rankMode">'+Object.entries(modes).map(([k,v])=>'<option value="'+k+'" '+(rankMode===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><small>Tài sản tài chính ròng = tiền mặt + tiết kiệm + giá trị đầu tư − nợ. Không tính nhà, công ty hay dữ liệu tự khai. Đồng điểm đồng hạng.</small>')+card(modes[rankMode],list(rows.filter(x=>x[rankMode+'_rank']<=50||x.mine),x=>'<div class="ce3-rank-row '+(x.mine?'mine':'')+'"><span class="ce3-rank-medal">'+(['🥇','🥈','🥉'][Number(x[rankMode+'_rank'])-1]||'#'+Number(x[rankMode+'_rank']))+'</span><div class="rank-name"><b>'+esc(x.name)+(x.mine?' · Bạn':'')+'</b><small>'+esc(x.city)+'</small></div><strong>'+(rankMode==='wealth'?cash(x.wealth):Number(x[rankMode]))+'</strong></div>'));
 }
-if(tab==='dashboard')h=window.CEVisual.dashboard({state,base,city,g:globalEconomy,society,vietnam,btn,ranking:release29.ranking});
-if(tab==='world')h=window.CEWorld.render(vietnam,{selected:selectedRegion,zone:selectedZone,regionSearch,home:state.home,btn,card});
+if(tab==='dashboard')h=window.CEVisual.dashboard({state,base,g:globalEconomy,society,vietnam,btn,ranking:release29.ranking,cityLife:city39});
+if(tab==='world')h=window.CEWorld.render(vietnam,{selected:selectedRegion,zone:selectedZone,regionSearch,home:state.home,btn,cityLife:city39});
 if(tab==='admin'&&adminState?.authorized){const a=adminState;h=card('Giám sát quản trị (chỉ đọc)','<p>Người chơi: '+Number(a.players)+' · Doanh nghiệp: '+Number(a.companies)+'</p><p>Tổng tiền toàn hệ thống: '+cash(a.total_cash)+'</p><p>Ví lệch: '+Number(a.unbalanced_wallets)+' · Tài sản lệch: '+Number(a.unbalanced_assets)+' · Đơn dịch vụ đang chờ: '+Number(a.pending_services)+'</p><p>Ngày kinh tế đã xử lý: '+Number(a.global_day)+'</p>'+list(a.cron,x=>row(esc(x.name),x.active?'Đang bật':'Đã tắt')));}
-if(tab==='citylife')h=window.CECityLife.render(city39,cityStop,btn);
+if(tab==='citylife'){
+ const region=vietnam.regions.find(r=>r.code===(cityPreview??vietnam.city));
+ h=window.CECityLife.render(city39,cityStop,btn,region,vietnam.regions.length);
+}
 if(tab==='society'){
 const districts={all:'Toàn thành phố',residential:'Khu dân cư',tech:'Công nghệ',industry:'Công nghiệp',cityhall:'Tòa thị chính',finance:'Tài chính',civic:'Công vụ'};
 const cityName=c=>city.cities.find(x=>x.code===c)?.name||c;
 const current=society.citizens.filter(n=>n.city===city.city);
-h=card('Thành phố sống',window.CEUI.jump('citylife','Mở chuỗi nhiệm vụ Hà Nội'))+card('Bản đồ đô thị · '+cityName(city.city),'<p>Uy tín cá nhân: '+Number(society.reputation)+'/100 · '+current.length+' NPC thuộc thành phố. Bản đồ sơ đồ tương tác theo khu vực, không phải tọa độ địa lý thực.</p><div class="grid district-map">'+Object.entries(districts).map(([k,v])=>'<button type="button" data-district="'+esc(k)+'" aria-pressed="'+(districtFilter===k)+'">'+esc(v)+' · '+current.filter(n=>k==='all'||n.district===k).length+'</button>').join('')+'</div>')+
+h=card('Thành phố sống',window.CEUI.jump('citylife','Mở nhiệm vụ địa phương'))+card('Bản đồ đô thị · '+cityName(city.city),'<p>Uy tín cá nhân: '+Number(society.reputation)+'/100 · '+current.length+' NPC thuộc thành phố. Bản đồ sơ đồ tương tác theo khu vực, không phải tọa độ địa lý thực.</p><div class="grid district-map">'+Object.entries(districts).map(([k,v])=>'<button type="button" data-district="'+esc(k)+'" aria-pressed="'+(districtFilter===k)+'">'+esc(v)+' · '+current.filter(n=>k==='all'||n.district===k).length+'</button>').join('')+'</div>')+
 '<div class="grid">'+list(current.filter(n=>districtFilter==='all'||n.district===districtFilter),n=>card(n.avatar+' '+n.name,'<p><b>'+esc(n.role)+'</b> · '+esc(n.personality)+' · '+esc(n.household)+'</p><p>'+esc(n.story)+'</p><p>Hoạt động: '+esc(n.daily?.activity||n.source_status||'Chưa cập nhật')+' · Tài sản tiền mặt '+cash(n.wealth)+'</p><p>No bụng '+Number(n.daily?.hunger||0)+' · Năng lượng '+Number(n.daily?.energy||0)+' · Tâm trạng '+Number(n.daily?.mood||0)+' · Đã mua '+Number(n.daily?.purchases||0)+' sản phẩm</p><progress max="100" value="'+Number(n.points)+'"></progress><p>Quan hệ '+Number(n.points)+'/100</p>'+btn('Thăm hỏi','sl_visit',{npc:n.npc},!!state.npcs.find(x=>x.id===n.npc)?.visited)+btn('Giao lưu chuyên môn (+10 vui, +10 xã hội)','soc_mentor',{npc:n.npc},n.points<n.perk_rel||n.mentored)+(n.perk_text?'<small>Ý tưởng đặc quyền từ hồ sơ: '+esc(n.perk_text)+' (chưa áp dụng trực tiếp vào doanh thu/chi phí).</small>':'')))+'</div>'+
 card('Danh bạ liên đô thị',list(society.citizens.filter(n=>n.city!==city.city),n=>row(esc(n.avatar+' '+n.name)+' · '+esc(n.role),esc(cityName(n.city)))));
 }
@@ -192,13 +366,15 @@ $('content').innerHTML=h;
 if(tab==='ledger')window.CEFuture.setupLedger($('content').querySelector('.ce40-ledger'),base.ledger||[],state.player.name,cash);
 if(tab==='arcade'){
  const root=$('ce-arcade'),uid=session?.user.id,client=sb,project=config;
- Promise.all([import('./arcade/index.mjs?v=3.17.0'),import('./arcade/room-api.mjs')]).then(([module,{roomApi}])=>{
+ Promise.all([import('./arcade/index.mjs?v=3.18.0'),import('./arcade/room-api.mjs?v=3.18.0')]).then(([module,{roomApi}])=>{
   if(root.isConnected&&uid===session?.user.id)stopArcade=module.mount(root,{
    storageKey:uid,scope:project.url,online:roomApi(client,project,uid),daily:client,season:client,initialGame:arcadeRoute(),onGame:arcadeRoute
   });
  }).catch(()=>{root.textContent='Không tải được Khu Giải Trí. Hãy tải lại trang.'});
 }
-window.CE3D?.mount($('content'));if(tab==='home')window.CEHome.mount($('content'),state,home34,btn,action,render);if(tab==='world'&&$('vn-search'))$('vn-search').oninput=e=>{regionSearch=e.target.value;let start=e.target.selectionStart;render();let field=$('vn-search');field?.focus();field?.setSelectionRange(start,start)};if(tab==='ranking'&&$('rankMode'))$('rankMode').onchange=e=>{rankMode=e.target.value;render()};if(tab==='archive')bindArchive();if(tab==='library'&&$('libraryTrack'))$('libraryTrack').onchange=e=>{libraryTrack=e.target.value;render()}}
+window.CE3D?.mount($('content'));if(tab==='home')window.CEHome.mount($('content'),state,home34,btn,action,render);if(tab==='world'&&$('vn-search'))$('vn-search').oninput=e=>{
+ regionSearch=e.target.value;saveMapView();window.CEWorld.filterDirectory($('content'),vietnam,{regionSearch,selected:selectedRegion,zone:selectedZone});
+};if(tab==='ranking'&&$('rankMode'))$('rankMode').onchange=e=>{rankMode=e.target.value;render()};if(tab==='archive')bindArchive();if(tab==='library'&&$('libraryTrack'))$('libraryTrack').onchange=e=>{libraryTrack=e.target.value;render()}}
 let passwordMode=null,passwordStatus=null;
 async function getPasswordStatus(uid){
  const {data,error}=await sb.rpc('ce29_state');
@@ -221,6 +397,7 @@ function showPassword(mode){
  $('passwordCancel').textContent=mode==='setup'?'Để sau':'Hủy';
  show('passwordPanel',true);
  $('passwordPanel').scrollIntoView({block:'start'});
+ (changing?form.elements.currentPassword:form.elements.newPassword).focus({preventScroll:true});
 }
 async function openPassword(){
  if(!session)return;
@@ -238,6 +415,7 @@ $('passwordCancel').onclick=async()=>{
  }
  show('passwordPanel',false);
  passwordMode=null;
+ if(session)closeAccount();
 };
 async function requestPasswordReset(email){
  try{
@@ -254,7 +432,7 @@ $('passwordForm').onsubmit=async e=>{
  const password=newPassword.value, code=nonce.disabled?'':nonce.value.trim();
  const button=form.querySelector('button[type=submit]');
  const mode=passwordMode,uid=session?.user.id;
- button.disabled=true;
+ const restore=waitingOn(button,'Đang lưu…');
  try{
   if(!uid||!mode)throw Error('Hãy đăng nhập lại.');
   if(password.length<12||new TextEncoder().encode(password).length>72||password!==confirmPassword.value)
@@ -285,7 +463,7 @@ $('passwordForm').onsubmit=async e=>{
   passwordMode=null;
   passwordStatus=true;
   if(mode==='setup'){
-   $('account').querySelector('button').textContent='Đổi mật khẩu';
+   $('accountPassword').textContent='Đổi mật khẩu';
    notice('Đã tạo mật khẩu. Lần sau bạn có thể đăng nhập bằng email và mật khẩu.');
   }else{
    const signedOut=await sb.auth.signOut({scope:'global'});
@@ -293,25 +471,81 @@ $('passwordForm').onsubmit=async e=>{
    await authChanged(null);
    notice('Đã lưu mật khẩu. Hãy đăng nhập lại.');
   }
- }catch(error){notice(error.message,true)}finally{button.disabled=false}
+ }catch(error){notice(error.message,true)}finally{restore()}
 };
 const LEGACY_KEY='chrono_economy_v2_cycle_fog_v8';
 function localProfile(){let raw=localStorage.getItem(LEGACY_KEY);if(!raw)throw Error('Không có bản lưu cũ tại địa chỉ web này. Nếu dùng địa chỉ Cloudflare khác, hãy xuất JSON từ địa chỉ cũ.');return JSON.parse(raw)}
 function downloadProfile(p){let blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='chrono-economy-legacy.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function archiveProfile(p){if(!p||typeof p.character!=='object'||!p.character||Array.isArray(p.character))throw Error('Không đúng định dạng bản lưu cũ.');if(new TextEncoder().encode(JSON.stringify(p)).length>900000)throw Error('Tệp quá lớn (tối đa 900 KB). Hãy giữ bản sao cục bộ.');if(!confirm('Lưu hồ sơ cũ vào tài khoản '+(session.user.email||'hiện tại')+'? Dữ liệu không được cộng vào ví online.'))return;let {error}=await sb.rpc('ce25_archive_legacy',{p_profile:p});if(error)throw error;notice('Đã lưu hồ sơ cũ trên máy chủ.');await refresh()}
 function bindArchive(){const wrap=f=>async()=>{try{await f()}catch(e){notice(e.message,true)}};if($('archiveLocal'))$('archiveLocal').onclick=wrap(()=>archiveProfile(localProfile()));if($('archiveDownload'))$('archiveDownload').onclick=wrap(()=>downloadProfile(localProfile()));if($('archiveFile'))$('archiveFile').onchange=wrap(async()=>{let f=$('archiveFile').files[0];if(f){if(f.size>900000)throw Error('Tệp quá lớn');await archiveProfile(JSON.parse(await f.text()))}});if($('archiveExport'))$('archiveExport').onclick=wrap(async()=>{let {data,error}=await sb.rpc('ce25_export_legacy');if(error)throw error;if(!data)throw Error('Không có dữ liệu');downloadProfile(data)})}
-function navigate(k){tab=k;$('sidebar')?.classList.remove('open');$('menuToggle')?.setAttribute('aria-expanded','false');if(k==='world'||k==='dashboard'){selectedRegion=vietnam.city;selectedZone='all';regionSearch=''}render();}
-$('tabs').onclick=e=>{let b=e.target.closest('[data-tab]');if(b)navigate(b.dataset.tab)};
-$('menuToggle').onclick=()=>{let open=$('sidebar').classList.toggle('open');$('menuToggle').setAttribute('aria-expanded',String(open))};
-$('mobileNav').onclick=e=>{let b=e.target.closest('[data-tab]');if(b)navigate(b.dataset.tab)};
+function focusRegion(){$('vn-region-heading')?.focus({preventScroll:!window.matchMedia('(max-width:920px)').matches});}
+function navigate(k,region=null){
+ if(!state?.player||!window.CEUI.title(k,adminState?.authorized))return;
+ closeMenu();
+ $('account').open=false;
+ tab=k;
+ if(k==='world'&&region)setMapRegion(region);
+ if(k==='citylife'){cityPreview=region;cityStop=null;}
+ render();
+ window.scrollTo({top:0});
+ if(k==='world'&&region)focusRegion();
+ else if(k==='citylife'&&$('city-life-heading'))$('city-life-heading').focus();
+ else $('pageTitle').focus({preventScroll:true});
+}
+const activateTab=e=>{const button=e.target.closest('[data-tab]');if(button)navigate(button.dataset.tab);};
+$('tabs').onclick=$('mobileTabs').onclick=$('mobileNav').onclick=activateTab;
+$('mobileNav').innerHTML=window.CEUI.mobileNav();
+const menu=$('mobileMenu'),menuToggle=$('menuToggle');
+const mobileView=window.matchMedia('(max-width:900px)');
+menuToggle.onclick=()=>{
+ if(!mobileView.matches||menu.open)return;
+ $('account').open=false;
+ menu.showModal();menu.scrollTop=0;
+ menuToggle.setAttribute('aria-expanded','true');
+};
+function closeMenu(){
+ if(menu.open)menu.close();
+ menuToggle.setAttribute('aria-expanded','false');
+}
+$('menuClose').onclick=closeMenu;
+menu.addEventListener('cancel',event=>{event.preventDefault();closeMenu();});
+menu.addEventListener('click',event=>{
+ if(event.target!==menu)return;
+ const rect=menu.getBoundingClientRect();
+ if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closeMenu();
+});
+mobileView.addEventListener('change',event=>{
+ if(!event.matches&&menu.open){closeMenu();$('pageTitle').focus({preventScroll:true});}
+});
+const accountMenu=$('account');
+function closeAccount(){accountMenu.open=false;accountMenu.querySelector('summary').focus({preventScroll:true});}
+document.addEventListener('click',event=>{
+ if(accountMenu.open&&!accountMenu.contains(event.target))accountMenu.open=false;
+});
+accountMenu.addEventListener('keydown',event=>{
+ if(accountMenu.open&&event.key==='Escape')closeAccount();
+});
 $('content').onchange=e=>{if(e.target.matches('[data-ce33-outfit]')){window.CELife3D.setOutfit(e.target.value);render();return}if(e.target.matches('[data-ce32-quality]')){window.CE3D.setQuality(e.target.value);render()}};
-$('content').onclick=e=>{const stop=e.target.closest('[data-city-stop]');if(stop){cityStop=stop.dataset.cityStop;render();return}if(e.target.closest('[data-ce33-walk]')){window.CE3D.walk();return}if(e.target.closest('[data-ce33-enter]')){window.CE3D.enter();return}if(e.target.closest('[data-ce32-focus]')){document.body.classList.toggle('ce32-focus');e.target.closest('[data-ce32-focus]').textContent=document.body.classList.contains('ce32-focus')?'Thoát chế độ game':'Chế độ game';return}if(e.target.closest('[data-ce31-toggle]')){window.CE3D.toggle();render();return}if(e.target.closest('[data-ce31-reset]')){window.CE3D.reset();return}if(e.target.closest('[data-ce31-full]')){const stage=e.target.closest('.ce31-stage');if(document.fullscreenElement)document.exitFullscreen?.();else stage.requestFullscreen?.().catch(()=>notice('Thiết bị không hỗ trợ toàn màn hình.',true));return}let mode=e.target.closest('[data-scene-mode]');if(mode){window.CEVisual.setMode(mode.dataset.sceneMode);render();return}if(e.target.closest('[data-scene-motion]')){window.CEVisual.toggleMotion();render();return}let jump=e.target.closest('[data-tab]');if(jump){navigate(jump.dataset.tab);return}let p=e.target.closest('[data-region]');if(p){selectedRegion=p.dataset.region;render();return}let z=e.target.closest('[data-zone]');if(z){selectedZone=z.dataset.zone;let list=vietnam.regions.filter(x=>selectedZone==='all'||x.zone===selectedZone);if(!list.some(x=>x.code===selectedRegion))selectedRegion=list[0]?.code;render();return}let t=e.target.closest('[data-world-tab]');if(t){let chosen=t.dataset.worldTab;if(chosen==='regional'){if(tab==='dashboard'){navigate('world')}let target=$('vn-workshop');target?.scrollIntoView({behavior:'smooth',block:'center'});return}if(tab==='world'&&selectedRegion!==vietnam.city&&['city','home','society'].includes(chosen)){notice('Bạn đang xem địa phương khác. Hãy chuyển cư trú để sử dụng chức năng tại đây.',true);return}tab=chosen;render();return}let d=e.target.closest('[data-district]');if(d){districtFilter=d.dataset.district;render();return}let b=e.target.closest('[data-act]');if(b)action(b.dataset.act,JSON.parse(b.dataset.p))};
+$('content').onclick=e=>{
+ const reload=e.target.closest('[data-refresh-state]');if(reload){requestRefresh(reload);return;}
+ const preview=e.target.closest('[data-city-preview]');if(preview){navigate('citylife',preview.dataset.cityPreview);return;}
+ const mapEntry=e.target.closest('[data-view-region]');if(mapEntry){navigate('world',mapEntry.dataset.viewRegion);return;}
+ const stop=e.target.closest('[data-city-stop]');if(stop){cityStop=stop.dataset.cityStop;render();$('content').querySelector('.ce39-stops [data-city-stop="'+cityStop+'"]')?.focus({preventScroll:true});return}if(e.target.closest('[data-ce33-walk]')){window.CE3D.walk();return}if(e.target.closest('[data-ce33-enter]')){window.CE3D.enter();return}if(e.target.closest('[data-ce32-focus]')){document.body.classList.toggle('ce32-focus');e.target.closest('[data-ce32-focus]').textContent=document.body.classList.contains('ce32-focus')?'Thoát chế độ game':'Chế độ game';return}const sceneToggle=e.target.closest('[data-ce31-toggle]');if(sceneToggle){window.CE3D.toggle(sceneToggle.closest('.ce31-stage').dataset.ce31Region);render();return}if(e.target.closest('[data-ce31-reset]')){window.CE3D.reset();return}if(e.target.closest('[data-ce31-full]')){const stage=e.target.closest('.ce31-stage');if(document.fullscreenElement)document.exitFullscreen?.();else stage.requestFullscreen?.().catch(()=>notice('Thiết bị không hỗ trợ toàn màn hình.',true));return}let mode=e.target.closest('[data-scene-mode]');if(mode){window.CEVisual.setMode(mode.dataset.sceneMode);render();return}if(e.target.closest('[data-scene-motion]')){window.CEVisual.toggleMotion();render();return}let jump=e.target.closest('[data-tab]');if(jump){navigate(jump.dataset.tab);return}let p=e.target.closest('[data-region]');if(p){selectedRegion=p.dataset.region;saveMapView();render();focusRegion();return}let z=e.target.closest('[data-zone]');if(z){selectedZone=z.dataset.zone;let list=vietnam.regions.filter(x=>selectedZone==='all'||x.zone===selectedZone);if(!list.some(x=>x.code===selectedRegion))selectedRegion=list[0]?.code;saveMapView();render();return}let t=e.target.closest('[data-world-tab]');if(t){let chosen=t.dataset.worldTab;if(chosen==='regional'){if(tab==='dashboard'){navigate('world',vietnam.city)}let target=$('vn-workshop');target?.scrollIntoView({behavior:'smooth',block:'center'});return}if(chosen==='citylife'){navigate('citylife',tab==='world'?selectedRegion:null);return}if(tab==='world'&&selectedRegion!==vietnam.city&&['city','home','society'].includes(chosen)){notice('Bạn đang xem địa phương khác. Hãy chuyển cư trú để sử dụng chức năng tại đây.',true);return}navigate(chosen);return}let d=e.target.closest('[data-district]');if(d){districtFilter=d.dataset.district;render();return}let b=e.target.closest('[data-act]');if(b)action(b.dataset.act,JSON.parse(b.dataset.p),false,b)};
 $('content').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-region],g[data-world-tab]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}};
-$('content').onsubmit=e=>{e.preventDefault();let f=e.target,p={...JSON.parse(f.dataset.extra||'{}'),...fd(f)};if(!f.dataset.action)return;for(const k of ['price','amount','qty','hours','capital','wage','batches'])if(k in p)p[k]=Number(p[k]);if(f.dataset.action==='career_task')p.choice=Number(p.choice);if(f.dataset.action==='global_ship')p.shipping=Math.max(1,Math.ceil(p.price*p.qty*globalEconomy.policy.shipping_bps/10000));if(['exam_submit','soc_quiz_submit'].includes(f.dataset.action)){p.answers=Array.from({length:5},(_,i)=>Number(p['q'+i]));for(let i=0;i<5;i++)delete p['q'+i]}action(f.dataset.action,p)};
+$('content').onsubmit=e=>{e.preventDefault();let f=e.target,p={...JSON.parse(f.dataset.extra||'{}'),...fd(f)};if(!f.dataset.action)return;for(const k of ['price','amount','qty','hours','capital','wage','batches'])if(k in p)p[k]=Number(p[k]);if(f.dataset.action==='career_task')p.choice=Number(p.choice);if(f.dataset.action==='global_ship')p.shipping=Math.max(1,Math.ceil(p.price*p.qty*globalEconomy.policy.shipping_bps/10000));if(['exam_submit','soc_quiz_submit'].includes(f.dataset.action)){p.answers=Array.from({length:5},(_,i)=>Number(p['q'+i]));for(let i=0;i<5;i++)delete p['q'+i]}action(f.dataset.action,p,false,e.submitter)};
 $('connect').onsubmit=e=>{e.preventDefault();connect(fd(e.target)).catch(e=>notice(e.message,true))};
 $('login').onsubmit=async e=>{e.preventDefault();let {error}=await sb.auth.signInWithOtp({email:fd(e.target).email,options:{emailRedirectTo:location.origin+'/'}});notice(error?error.message:'Kiểm tra email.',!!error)};
 $('passwordLogin').onclick=async()=>{try{let email=$('login').elements.email.value,password=$('login').elements.password.value;if(!email||!password)throw Error('Nhập email và mật khẩu.');let {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;notice('Đã đăng nhập.')}catch(e){notice(e.message,true)}};
 $('google').onclick=async()=>{let {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)notice(error.message,true)};
-$('joinForm').onsubmit=e=>{e.preventDefault();action('join',fd(e.target))};
-$('refresh').onclick=()=>refresh().catch(e=>notice(e.message,true));$('retry').onclick=()=>action(null,null,true);
+$('joinForm').onsubmit=e=>{e.preventDefault();action('join',fd(e.target),false,e.submitter)};
+async function requestRefresh(button){
+ const restore=waitingOn(button,'Đang tải…');
+ try{await refresh();}
+ catch(error){notice('Chưa tải được dữ liệu. '+error.message,true);}
+ finally{restore();}
+}
+$('refresh').onclick=()=>requestRefresh();
+$('retryStartup').onclick=e=>requestRefresh(e.currentTarget);
+$('retry').onclick=e=>action(null,null,true,e.currentTarget);
+$('dismissNotice').onclick=()=>notice();
 try{let c=window.CE_SOCIAL_CONFIG?.url?window.CE_SOCIAL_CONFIG:JSON.parse(localStorage.getItem('chrono_economy_supabase_cfg_v1'));if(c?.url&&c?.key){$('connect').elements.url.value=c.url;$('connect').elements.key.value=c.key;connect(c).catch(e=>notice(e.message,true))}}catch(e){notice(e.message,true)}
