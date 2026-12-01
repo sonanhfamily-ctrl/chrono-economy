@@ -146,7 +146,7 @@ let legacy=city.legacy;
 h=card('Hồ sơ phiên bản cũ','<p>Dữ liệu cũ lưu trên trình duyệt có thể được sao lưu nguyên trạng vào tài khoản của bạn. Hồ sơ này không tự tăng ví, chứng chỉ hay tài sản online đã xác thực.</p>'+ (legacy?'<p>Đã lưu: '+esc(legacy.character?.name||'Nhân vật')+' · '+esc(new Date(legacy.saved_at).toLocaleString('vi-VN'))+'</p><p>Tiền mặt cũ (tự khai báo): '+esc(legacy.character?.cash??'—')+'</p><button type="button" id="archiveExport">Tải bản sao đã lưu</button>':'<p>Chưa lưu hồ sơ cũ. Kiểm tra dữ liệu trên trình duyệt hiện tại hoặc tải tệp JSON đã xuất từ bản cũ.</p><button type="button" id="archiveLocal">Lưu hồ sơ từ trình duyệt</button><button type="button" id="archiveDownload">Tải bản sao cục bộ</button><label>Hoặc chọn tệp JSON<input type="file" id="archiveFile" accept=".json,application/json"></label>')+'<small>Hãy đảm bảo bạn đang đăng nhập đúng tài khoản. Không xóa dữ liệu cục bộ sau khi nhập.</small>');
 }
 if(tab==='ledger')h=window.CEFuture.ledgerMarkup();
-if(tab==='arcade')h='<article id="ce-arcade" aria-live="off"><p>Đang tải Khu Giải Trí…</p></article>';
+if(tab==='arcade')h='<article id="ce-arcade" class="ce43-arcade" aria-live="off"><p>Đang tải Khu Giải Trí…</p></article>';
 if(tab==='life'){
 const labels={hunger:'No bụng',energy:'Năng lượng',fun:'Giải trí',social:'Xã hội',health:'Sức khỏe',hygiene:'Vệ sinh'};
 h=card('Khu Giải Trí',window.CEUI.jump('arcade','Mở danh sách trò'))+card('Nhịp sống thành phố','<p>Living Economy · Thời gian 3x · '+esc(['Xuân','Hạ','Thu','Đông'][Number(base.season)-1]||'—')+'</p>'+ (base.life?Object.entries(labels).map(([k,v])=>'<p>'+esc(v)+' · '+Math.round(Number(base.life[k]))+'/100 <progress max="100" value="'+Math.max(0,Math.min(100,Number(base.life[k])))+'"></progress></p>').join(''):'<p>Khởi tạo nhu cầu nhân vật bằng nút cập nhật.</p>')+btn('Cập nhật nhu cầu','life_refresh')+btn('Ngủ','rest')+btn('Ăn suất ăn','eat')+btn('Vệ sinh','free_activity',{kind:'wash'})+btn('Đi dạo','free_activity',{kind:'walk'})+btn('Giao lưu','free_activity',{kind:'social'})+btn('Ăn nhẹ','free_activity',{kind:'snack'}))+
@@ -218,7 +218,7 @@ if(tab==='arcade'){
    return data;
   }
  };
- import('./arcade/index.mjs').then(module=>{
+ import('./arcade/index.mjs?v=3.13.0').then(module=>{
   if(root.isConnected)stopArcade=module.mount(root,{storageKey:uid,online});
  }).catch(()=>{root.textContent='Không tải được Khu Giải Trí. Hãy tải lại trang.'});
 }

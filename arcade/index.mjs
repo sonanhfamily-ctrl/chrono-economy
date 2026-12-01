@@ -27,28 +27,57 @@ export function mount(root,{storageKey='guest',online}={}){
   const remote=['online','Cờ caro qua mã mời','2 tài khoản · Trực tuyến',
     'Tạo bàn rồi gửi mã cho bạn. Ván chơi hết theo luật bàn cờ tăng 8 Giải trí và 4 Xã hội, tối đa một lần mỗi ngày game.'];
   const network=games.slice(1,6).map(([key,title,,help])=>['match:'+key,title,'Bàn trực tuyến · Mã mời',help]);
+  const sections=[
+    ...(online?[['online','Bàn trực tuyến',[remote,...network]]]:[]),
+    ['local','Cùng thiết bị',games.slice(0,6)],
+    ['solo','Chơi một mình',games.slice(6)]
+  ];
+  const marks={online:'×',caro:'×',reversi:'◐',chess:'♞',xiangqi:'將',go:'●',race:'⚄',numberMerge:'2ⁿ',mines:'✹',sudoku:'▦',pipes:'⌁'};
+  const fold=value=>value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d');
+  let mode=sections[0][0],query='';
   function lobby(){
     revision++;stop();
-    const hero=element('header','','ce38-hero');
-    hero.append(element('p','Chrono Economy'),element('h2','Khu Giải Trí'),element('p','Tạo bàn riêng mời bạn bè hoặc chọn một trò chơi nhanh.'));
-    root.replaceChildren(hero);
-    const sections=[...(online?[['Bàn trực tuyến',[remote,...network]]]:[]),
-      ['Giao hữu cùng thiết bị',games.slice(0,6)],['Chơi một mình',games.slice(6)]];
-    for(const [label,subset] of sections){
-      root.append(element('h3',label,'ce38-section'));
-      const grid=element('div','','ce37-games');
-      for(const game of subset){
+    const hero=element('header','','ce43-arcade-hero');
+    const intro=element('div');
+    intro.append(element('h2','Khu Giải Trí'),element('p','Mời bạn vào bàn riêng hoặc chọn một trò chơi nhanh.'));
+    hero.append(intro);
+    const filters=element('div','','ce43-arcade-filters');
+    filters.setAttribute('aria-label','Chế độ chơi');
+    const searchLabel=element('label','Tìm trò chơi','ce43-arcade-search');
+    const search=element('input');
+    search.type='search';search.placeholder='Ví dụ: Cờ vua';search.value=query;
+    searchLabel.append(search);
+    const summary=element('p','','ce43-arcade-summary');
+    summary.setAttribute('aria-live','polite');
+    const grid=element('div','','ce37-games ce43-game-grid');
+    const filtersByMode=sections.map(([key,label])=>{
+      const control=button(label,()=>{mode=key;paint()});
+      filters.append(control);
+      return [key,control];
+    });
+    function paint(){
+      for(const [key,control] of filtersByMode)control.setAttribute('aria-pressed',String(key===mode));
+      const [,label,subset]=sections.find(([key])=>key===mode);
+      const matches=subset.filter(game=>fold(game[1]).includes(fold(query.trim())));
+      summary.textContent=label+' · '+matches.length+' trò';
+      grid.replaceChildren(...matches.map(game=>{
         const node=button('',()=>open(game));
         const key=game[0].replace('match:','');
-        const marks={online:'×',caro:'×',reversi:'◐',chess:'♞',xiangqi:'將',go:'●',race:'⚄',numberMerge:'2ⁿ',mines:'✹',sudoku:'▦',pipes:'⌁'};
-        const mark=element('span',marks[key],'ce38-symbol');mark.setAttribute('aria-hidden','true');
+        node.dataset.game=key;
+        const mark=element('span',marks[key],'ce38-symbol');
+        mark.setAttribute('aria-hidden','true');
         const words=element('span','','ce38-card-copy');
         words.append(element('b',game[1]),element('small',game[2]));
-        node.append(mark,words);
-        grid.append(node);
-      }
-      root.append(grid);
+        node.append(mark,words,element('span','›','ce43-game-arrow'));
+        return node;
+      }));
+      if(!matches.length)grid.append(element('p','Không tìm thấy trò trong chế độ này.'));
     }
+    search.oninput=()=>{query=search.value;paint()};
+    const bar=element('div','','ce43-arcade-bar');bar.append(filters,searchLabel);
+    root.classList.remove('ce43-playing');
+    root.replaceChildren(hero,bar,summary,grid);
+    paint();
   }
   async function open(game){
     stop();
@@ -63,7 +92,14 @@ export function mount(root,{storageKey='guest',online}={}){
     const area=element('div','','ce37-area');
     area.tabIndex=0;area.setAttribute('aria-label',title);
     const controls=element('div','','ce37-controls'),caption=element('p','','ce37-caption');
-    root.replaceChildren(hero,element('small',mode),element('p',help),status,area,controls,caption);
+    const boardPanel=element('section','','ce43-board-panel');
+    const sidePanel=element('aside','','ce43-game-panel');
+    const layout=element('div','','ce43-game-layout');
+    boardPanel.append(status,area);
+    sidePanel.append(element('small',mode),element('p',help),controls,caption);
+    layout.append(boardPanel,sidePanel);
+    root.classList.add('ce43-playing');
+    root.replaceChildren(hero,layout);
     heading.focus({preventScroll:true});
     let keyboard=null, start=null;
     const arrows={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
