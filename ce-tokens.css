@@ -1,0 +1,34 @@
+/* V3.21b · Biến dùng chung của giao diện Chrono Đông Sơn.
+   Màu chữ đo trên nền thẻ --ce-bg-1 (#0e1630): ink 16,1:1 · ink-2 8,8:1 · ink-3 5,4:1 ·
+   jade 11,7:1 · bronze 9,7:1 · signal 8,5:1 · violet 7,8:1 · coral 7,5:1 · line-strong 4,1:1.
+   --ce-line chỉ để trang trí; viền cần nhìn thấy (ô nhập, nút viền) dùng --ce-line-strong. */
+:root{
+  --ce-bg-0:#070b1a;
+  --ce-bg-1:#0e1630;
+  --ce-bg-2:#16213f;
+  --ce-bg-3:#1d2b52;
+  --ce-ink:#eef3ff;
+  --ce-ink-2:#a9b6d6;
+  --ce-ink-3:#7f8db3;
+  --ce-jade:#5ee8c1;
+  --ce-jade-ink:#0e1630;
+  --ce-bronze:#e8b860;
+  --ce-signal:#6cb8ff;
+  --ce-violet:#b49cff;
+  --ce-coral:#ff8574;
+  --ce-line:#2b3b66;
+  --ce-line-strong:#6478ae;
+  --ce-track:#26345c;
+
+  --ce-font-display:'Chakra Petch','Be Vietnam Pro',system-ui,sans-serif;
+  --ce-font-body:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;
+
+  --ce-cut:12px;
+  --ce-cut-sm:8px;
+  --ce-radius:3px;
+  --ce-gap:clamp(12px,1.5vw,18px);
+
+  --ce-ease:cubic-bezier(.2,.7,.2,1);
+  --ce-fast:150ms;
+  --ce-slow:240ms;
+}
