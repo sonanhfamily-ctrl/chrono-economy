@@ -1,0 +1,6 @@
+.ce39-city header{background:linear-gradient(125deg,#244850,#214963);border-radius:1rem;padding:1rem;color:#efffff}
+.ce39-city h2{margin:.2rem 0}
+.ce39-stops{display:flex;flex-wrap:wrap;gap:.35rem}
+.ce39-stops button[aria-pressed=true]{background:#83e1bc;color:#173a34}
+.ce39-city section{border:1px solid #3d6270;border-radius:.8rem;padding:1rem;margin-top:1rem}
+.ce39-city section h3{margin-top:0}
