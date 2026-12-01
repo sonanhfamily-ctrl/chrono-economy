@@ -5,3 +5,9 @@
 .ce31-stage .ce31-labels .ce31-label{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;margin:0;min-height:28px;padding:4px 10px;border:0;border-radius:999px;background:#f4f1e8eb;color:#132226;font-size:12px;font-weight:650;line-height:1.3;white-space:nowrap;box-shadow:0 4px 12px #0006;cursor:pointer}
 .ce31-stage .ce31-labels .ce31-label:hover{background:#ffe3b3;color:#2a1a05}
 .ce31-stage .ce31-labels .ce31-label[hidden]{display:none}
+
+.ce31-stage .ce31-labels .ce31-label[data-mission-stop],
+.ce31-stage .ce-mission-route button{background:#164d4c;color:#ffde9e;border:1px solid #cc9d58}
+.ce31-stage .ce31-labels .ce31-label[data-mission-stop]:hover,
+.ce31-stage .ce-mission-route button:hover{background:#246361;color:white}
+.ce31-stage .vn-lot[data-mission-stop]:focus-visible circle{stroke:white;stroke-width:5}

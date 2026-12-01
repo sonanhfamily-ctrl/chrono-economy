@@ -15,6 +15,8 @@ function load(){if(window.BABYLON)return Promise.resolve(window.BABYLON);if(load
 function setQuality(q){if(['low','medium','high'].includes(q)){quality=q;try{localStorage.setItem('ce32.quality',q)}catch{}}}
 function markup(region,here,home,svg){
  const enabled=use3D(region.code),style=window.CERegions.style(region.code);
+ const route=window.CERegions.sceneStops(region.code);
+ const stops=route.map(p=>'<button type="button" data-city-preview="'+esc(region.code)+'" data-mission-stop="'+p.key+'">'+p.number+' · '+esc(p.name)+'</button>').join('');
  const tools=enabled?'<label class="ce32-quality">Đồ họa<select data-ce32-quality>'+
   [['low','Thấp'],['medium','Trung bình'],['high','Cao']].map(([k,v])=>'<option value="'+k+'" '+(quality===k?'selected':'')+'>'+v+'</option>').join('')+
   '</select></label><button type="button" data-ce32-focus>Chế độ game</button><button type="button" data-ce31-reset>Đặt lại camera</button>':'';
@@ -24,6 +26,7 @@ function markup(region,here,home,svg){
   '<button type="button" data-ce31-full>Toàn màn hình</button></div><div class="ce31-view"><div class="ce31-fallback">'+svg+'</div><canvas class="ce31-canvas" aria-label="'+
   esc(region.name)+' 3D" tabindex="0" hidden></canvas><div class="ce31-labels" aria-hidden="true"></div><div class="ce31-caption" role="status">'+(enabled?'Đang tải 3D…':'Chế độ 2.5D')+'</div></div>'+
   '<div class="ce31-docks">'+names.map(([k,n])=>'<button type="button" data-world-tab="'+k+'">'+n+'</button>').join('')+'</div>'+
+  (stops?'<nav class="ce31-docks ce-mission-route" aria-label="Điểm nhiệm vụ">'+stops+'</nav>':'')+
   (enabled?window.CELife3D.controls()+'<small>Kéo để xoay · cuộn hoặc chụm để thu phóng.</small>':'')+'</div>';
 }
 function dispose(){generation++;if(!current)return;const c=current;current=null;c.labels?.replaceChildren();c.avatar?.dispose();c.observer?.disconnect();c.engine.stopRenderLoop();c.scene.dispose();c.engine.dispose()}
@@ -120,12 +123,36 @@ if(terrain==='metro'){
  }
  if(terrain==='port')for(let i=0;i<3;i++){bx(24+i*4,0,44,.6,7,.6,'#d9a441');bx(24+i*4,7,42.5,.5,.5,5,'#d9a441')}
 }
+// Distinct waterfront silhouettes use the same batched geometry as the city.
+if(code==='haiphong'){
+ for(const x of [-21,-8]){
+  for(const dx of [-2.6,2.6])bx(x+dx,0,38.5,.65,9,.8,'#d98c48');
+  bx(x,9,38.5,6.6,1,1.2,'#f1ab56');bx(x,9.4,41.7,.7,.7,8,'#f1ab56');
+  bx(x,6.4,45,.12,3,.12,'#414951');bx(x,6,45,2.4,.4,.5,'#d98c48');
+ }
+ bx(4,.15,46,15,1.15,3.6,'#354c64');
+ for(let i=0;i<5;i++)bx(-1+i*2.5,1.3,46,2.2,1.3,2.6,i%2?'#cb6852':'#558f99');
+}else if(code==='cantho'){
+ for(let i=0;i<7;i++){
+  const x=-24+i*7,z=42+(i%3)*2;
+  bx(x,.14,z,4.5,.5,1.35,'#875735');roof(x-.6,.72,z,1.8,.6,1.55,'#d9b572');
+  bx(x+1,.7,z,.12,3.1,.12,'#a58155');crown(x+1,3.45,z,.65,'#a5ad51');
+ }
+ bx(0,.65,39,26,.35,1.2,'#ab865d');
+ for(const x of [-12,-6,0,6,12])bx(x,.1,39,.38,.65,.38,'#77553b');
+}
 // Roads, lane marks and street lamps.
 for(const k of[-24,-8,8,24]){
  bx(k,.18,0,3.5,.06,75,'#2d3a45');bx(0,.19,k,75,.06,3.5,'#2d3a45');
  for(let i=-35;i<36;i+=3){bx(k,.25,i,.12,.02,1.3,'#efe2b2');bx(i,.25,k,1.3,.02,.12,'#efe2b2')}
 }
 for(let i=-32;i<=32;i+=8){bx(i,0,9.8,.14,3,.14,'#3d4a50');lamps.push([i,3,9.8,.6,.2,.45]);bx(9.8,0,i,.14,3,.14,'#3d4a50');lamps.push([9.8,3,i,.45,.2,.6])}
+const route=window.CERegions.sceneStops(code);
+for(const p of route){
+ drum(p.x,.26,p.z,1.65,.3,'#c98b4e');
+ box('Điểm '+p.name,p.x,.56,p.z,.35,2.3,.35,'#f9d581','quest-'+p.key);
+ box('Biển '+p.name,p.x,2.6,p.z,1.85,1.25,.5,'#23857c','quest-'+p.key);
+}
 // Nine lots.
 for(const l of lots){bx(l.x,.2,l.z,11,.12,11,l.key==='citylife'?'#d6ccb4':'#b9c4a7');pad(l.x,l.z,11,11,l.key)}
 // City hall: civic block with portico and clock tower.
@@ -334,9 +361,10 @@ function reset(){
 // HTML labels follow the nine lots; the docks below the canvas stay the keyboard route.
 function labels(host){
  if(!host)return ()=>{};
- host.replaceChildren(...lots.map(l=>{const b=document.createElement('button');b.type='button';b.className='ce31-label';b.tabIndex=-1;b.dataset.worldTab=l.key;b.textContent=l.name;return b}));
+ const markers=lots.concat(route.map(p=>({...p,mission:true})));
+ host.replaceChildren(...markers.map(l=>{const b=document.createElement('button');b.type='button';b.className='ce31-label';b.tabIndex=-1;if(l.mission){b.dataset.cityPreview=code;b.dataset.missionStop=l.key;b.textContent=l.number+' · '+l.name}else{b.dataset.worldTab=l.key;b.textContent=l.name}return b}));
  const lift=[12.5,17.5,9.5,11,5,9.5,5,+data.library?9.5:6,+data.clinic?8.5:5.5];
- const nodes=[...host.children],at=lots.map((l,i)=>V(l.x,lift[i],l.z));
+ const nodes=[...host.children],at=markers.map((l,i)=>V(l.x,lift[i]??4.4,l.z));
  return ()=>{
   const w=engine.getRenderWidth(),h=engine.getRenderHeight(),vp=camera.viewport.toGlobal(w,h),tm=scene.getTransformMatrix(),scale=canvas.clientWidth/Math.max(1,w);
   for(let i=0;i<nodes.length;i++){const p=B.Vector3.Project(at[i],B.Matrix.IdentityReadOnly,tm,vp),show=p.z>0&&p.z<1&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h;nodes[i].hidden=!show;if(show){nodes[i].style.left=(p.x*scale)+'px';nodes[i].style.top=(p.y*scale)+'px'}}
@@ -345,7 +373,7 @@ function labels(host){
 return {scene,light,frame,reset,assets,avatar,labels}
 }
 async function mount(root){const host=root.querySelector('.ce31-stage');if(!host||!use3D(host.dataset.ce31Region))return;const token=++generation;const canvas=host.querySelector('canvas'),caption=host.querySelector('.ce31-caption'),fallback=host.querySelector('.ce31-fallback'),labelHost=host.querySelector('.ce31-labels');let engine,scene,cityAvatar;
-try{const B=await load();if(token!==generation||!host.isConnected)return;if(!B.Engine.isSupported())throw Error('WebGL không được hỗ trợ');canvas.hidden=false;engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});const dpr=window.devicePixelRatio||1;engine.setHardwareScalingLevel(quality==='low'?Math.max(1.5,dpr/1.2):quality==='high'?1/Math.min(dpr,1.5):Math.max(1,dpr/1.5));const city=build(B,engine,canvas,host.dataset,key=>{host.querySelector('.ce31-docks [data-world-tab="'+key+'"]')?.click()});scene=city.scene;cityAvatar=city.avatar;if(host.dataset.ce31Region==='hanoi')void city.assets();const mode=localStorage.getItem('ce3.scene.mode')||'auto';const hour=serverHour;city.light(mode==='night'||mode==='auto'&&(hour<6||hour>=18));const motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;const observer=new ResizeObserver(()=>engine.resize());observer.observe(host);current={engine,scene,observer,reset:city.reset,avatar:city.avatar,labels:labelHost};fallback.hidden=true;caption.textContent='3D · Babylon.js';engine.resize();city.reset();const place=city.labels(labelHost);engine.runRenderLoop(()=>{if(!document.hidden){const dt=engine.getDeltaTime()/1000;city.frame(dt,motion);city.avatar.frame(dt);scene.render();place()}});engine.onContextLostObservable.add(()=>{if(current?.engine===engine){dispose();canvas.hidden=true;fallback.hidden=false;caption.textContent='WebGL gián đoạn · đã chuyển 2.5D'}});
+try{const B=await load();if(token!==generation||!host.isConnected)return;if(!B.Engine.isSupported())throw Error('WebGL không được hỗ trợ');canvas.hidden=false;engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});const dpr=window.devicePixelRatio||1;engine.setHardwareScalingLevel(quality==='low'?Math.max(1.5,dpr/1.2):quality==='high'?1/Math.min(dpr,1.5):Math.max(1,dpr/1.5));const city=build(B,engine,canvas,host.dataset,key=>{const selector=key.startsWith('quest-')?'[data-mission-stop="'+key.slice(6)+'"]':'[data-world-tab="'+key+'"]';host.querySelector('.ce31-docks '+selector)?.click()});scene=city.scene;cityAvatar=city.avatar;if(host.dataset.ce31Region==='hanoi')void city.assets();const mode=localStorage.getItem('ce3.scene.mode')||'auto';const hour=serverHour;city.light(mode==='night'||mode==='auto'&&(hour<6||hour>=18));const motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;const observer=new ResizeObserver(()=>engine.resize());observer.observe(host);current={engine,scene,observer,reset:city.reset,avatar:city.avatar,labels:labelHost};fallback.hidden=true;caption.textContent='3D · Babylon.js';engine.resize();city.reset();const place=city.labels(labelHost);engine.runRenderLoop(()=>{if(!document.hidden){const dt=engine.getDeltaTime()/1000;city.frame(dt,motion);city.avatar.frame(dt);scene.render();place()}});engine.onContextLostObservable.add(()=>{if(current?.engine===engine){dispose();canvas.hidden=true;fallback.hidden=false;caption.textContent='WebGL gián đoạn · đã chuyển 2.5D'}});
 }catch(e){const active=token===generation&&host.isConnected;if(current&&current.engine===engine)dispose();else{labelHost?.replaceChildren();cityAvatar?.dispose();scene?.dispose();engine?.dispose()}if(active){canvas.hidden=true;fallback.hidden=false;caption.textContent='2.5D dự phòng · '+e.message}}}
 function toggle(code){preferred=!use3D(code);try{localStorage.setItem('ce31.3d',preferred?'on':'off')}catch{}}
 function reset(){current?.reset()}

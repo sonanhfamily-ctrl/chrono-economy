@@ -117,6 +117,18 @@ window.CERegions=(()=>{
 
   const profiles=Object.fromEntries(Object.entries(entries).map(([code,[setting,title,stops,role,brief,choices,results]])=>
     [code,{terrain:setting,title,stops,role,brief,choices,results}]));
-  return {profile:code=>Object.hasOwn(profiles,code)?profiles[code]:null,
+  // Coordinates in city world units. Stop keys are also used by the quest RPC.
+  const routes={
+    hanoi:[[-7,0],[16,7],[-16,9]],
+    haiphong:[[-8,-16],[8,16],[16,-8]],
+    cantho:[[-16,23],[0,23],[16,23]]
+  };
+  function sceneStops(code){
+    if(!Object.hasOwn(routes,code))return [];
+    return routes[code].map(([x,z],i)=>({
+      key:['square','market','park'][i],name:profiles[code].stops[i],number:i+1,x,z
+    }));
+  }
+  return {sceneStops,profile:code=>Object.hasOwn(profiles,code)?profiles[code]:null,
     style:code=>terrain[Object.hasOwn(profiles,code)?profiles[code].terrain:'metro']};
 })();
