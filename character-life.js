@@ -1,6 +1,6 @@
 'use strict';
 window.CELife3D=(()=>{
-const spots=[[-16,-16,'city','Tòa thị chính'],[0,-16,'academy','Học viện'],[16,-16,'regional','Xưởng'],[-16,0,'home','Nhà ở'],[0,0,'society','Quảng trường'],[16,0,'trade','Chợ'],[-16,16,'city','Công viên'],[0,16,'library','Thư viện'],[16,16,'life','Y tế']];
+const spots=[[-16,-16,'city','Tòa thị chính'],[0,-16,'academy','Học viện'],[16,-16,'regional','Xưởng'],[-16,0,'home','Nhà ở'],[0,0,'citylife','Quảng trường'],[16,0,'trade','Chợ'],[-16,16,'city','Công viên'],[0,16,'library','Thư viện'],[16,16,'life','Y tế']];
 let outfit='teal';try{outfit=localStorage.getItem('ce33.outfit')||'teal'}catch{}
 const palette={teal:'#138f85',blue:'#426ac5',red:'#c65c55',gold:'#c29c42'};if(!palette[outfit])outfit='teal';
 function setOutfit(v){if(palette[v]){outfit=v;try{localStorage.setItem('ce33.outfit',v)}catch{}}}
