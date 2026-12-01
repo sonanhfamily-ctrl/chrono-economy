@@ -410,6 +410,141 @@ const regional3D={
    bx(21,.2,46.5,14,4,5.4,'#d8e2e8');roof(21,4.2,46.5,14.4,1.3,5.8,'#4e7a8c');
    for(let x=16;x<=26;x+=2.5)win(x,2.1,43.75,1.4,1.3,.08);
   }
+ },
+ thanhhoa:{
+  water:true,
+  back({bx,peak,drum,lamps}){
+   // Ho Dynasty Citadel massive green-stone triple-arch gate on west bank.
+   bx(-23,.3,48.5,15,4.2,3.4,'#788c82');bx(-23,4.5,48.5,15.4,.4,3.8,'#91a398');
+   for(const dx of[-4.2,0,4.2])bx(-23+dx,.3,46.75,2.2,2.6,.25,'#2a3531');
+   // Ham Rong steel truss bridge over the Ma River framed by twin hills.
+   peak(-8,0,48.5,10,9,'#547058');peak(10,0,48.5,10,9.5,'#4e6a54');
+   bx(1,1.6,43.5,24,.35,2.6,'#6f7b82');
+   for(let dx=-9;dx<=9;dx+=4.5){bx(1+dx,1.9,43.5,.2,2.2,2.5,'#57636b');bx(1+dx,4,43.5,4.4,.18,2.5,'#57636b')}
+   lamps.push([1,4.3,43.5,.7,.2,.7]);
+   // Industrial cylindrical storage tanks and towers on the east flank.
+   for(const [x,h] of[[21,4.6],[25,5.8],[29,4.2]]){drum(x,.3,47.5,3.4,h,'#dce4e8');drum(x,.3+h,47.5,3.5,.25,'#527d91')}
+  }
+ },
+ nghean:{
+  water:true,
+  back({bx,roof,crown,water,lamps}){
+   // Vibrant golden Nghia Dan sunflower terraces + Lam River Ben Thuy bridge + Nam Dan thatched house & pink lotus pond.
+   for(let i=0;i<5;i++){
+    const sx=-30+i*4.6;
+    bx(sx,.25,47.5,3.6,.9,4.2,'#4f8043');
+    for(const dz of[-1.1,0,1.1])crown(sx,1.6,47.5+dz,1.1,'#f2c53d');
+   }
+   // Ben Thuy cable/truss bridge spanning Lam River.
+   bx(-1,1.5,43.5,24,.35,2.4,'#a8b4bc');
+   for(const x of[-8,6])bx(x,0,43.5,.9,5.6,2.4,'#d2dce2');
+   lamps.push([-1,3.2,43.5,.8,.2,.6]);
+   // Nam Dan traditional thatched cottage next to a pink lotus pond on east bank.
+   bx(22,.3,48,6.6,1.9,3.8,'#c9b28d');roof(22,2.2,48,7.6,1.6,4.6,'#b39460');
+   water(22,.16,42.2,11,.1,3.8,'#3a8a78');
+   for(const dx of[-3,0,3])crown(22+dx,.6,42.2,.85,'#eb8da6');
+  }
+ },
+ hatinh:{
+  water:true,
+  back({bx,peak,drum,lamps}){
+   // Hong Linh 99-peak misty mountain range backdrop + Vung Ang deep-water port pier, conveyor and silos.
+   for(let i=0;i<6;i++)peak(-30+i*12,0,49,13,8.5+(i%3)*2.5,i%2?'#4f6c66':'#5e7b72');
+   // Deep-water jetty extending across the bay with ship loader & conveyor belt.
+   bx(-8,.3,42.5,32,.45,3.2,'#8d969c');
+   bx(-16,.75,42.5,22,.4,1.2,'#4b6c80',0,0,-.12);
+   for(const x of[-22,-14,-6])bx(x,.75,42.5,.7,4.2,.7,'#d99548');
+   // Bulk port silos and docked bulk carrier vessel.
+   for(const x of[16,21,26]){drum(x,.3,46.5,3.6,6.8,'#cfd9de');drum(x,7.1,46.5,3.8,.4,'#476e85')}
+   bx(14,.18,41,14,1.2,3.4,'#33485c');bx(19,1.38,41,3.2,2.1,2.6,'#e8eef2');
+   lamps.push([16,7.8,46.5,.7,.25,.7]);
+  }
+ },
+ quangtri:{
+  water:true,
+  back({bx,peak,drum,lamps}){
+   // Hien Luong historic two-tone bridge (blue & yellow) over Ben Hai River + Flag Tower + Huong Hoa wind turbines.
+   bx(-13,1.5,43.5,14,.35,2.5,'#2f7db8');bx(1,1.5,43.5,14,.35,2.5,'#e8be42');
+   for(let x=-18;x<=6;x+=4)bx(x,1.8,43.5,.18,1.9,2.4,x<-6?'#2f7db8':'#e8be42');
+   bx(-13,3.6,43.5,14,.2,2.4,'#2f7db8');bx(1,3.6,43.5,14,.2,2.4,'#e8be42');
+   // Monumental Flag Tower (Ky dai Hien Luong) on north bank.
+   bx(-6,.3,48.5,5.6,1.6,4.2,'#ded8ca');bx(-6,1.9,48.5,2.4,4.2,2.2,'#ebe5d8');
+   drum(-6,6.1,48.5,.32,6.8,'#d4dce0');bx(-4.3,11.1,48.5,3.2,2,.18,'#d43f35');bx(-4.3,11.8,48.4,.7,.7,.2,'#f5d24c');
+   lamps.push([-6,13.1,48.5,.55,.25,.55]);
+   // Huong Hoa rolling hills with sleek white wind turbines on the east side.
+   peak(22,0,48.5,15,7.5,'#577858');peak(31,0,48.5,11,6,'#4d6e50');
+   for(const [tx,ty] of[[17,5],[24,6.5],[30,4.8]]){
+    drum(tx,ty,47.5,.42,6.5,'#edf2f5');
+    for(const r of[0,2.1,4.2])bx(tx,ty+6.4,47.1,.22,3,.14,'#ffffff',0,0,r);
+   }
+  }
+ },
+ quangngai:{
+  water:true,
+  back({bx,peak,drum,lamps}){
+   // Tra Khuc giant bamboo waterwheels + Ly Son To Vo volcanic stone arch & red-white lighthouse.
+   for(const x of[-25,-16]){
+    bx(x,.2,43.5,.5,5.2,.5,'#7a5738');
+    for(let a=0;a<10;a++){
+     const ang=a/10*Math.PI*2;bx(x+Math.cos(ang)*2.7,3.6+Math.sin(ang)*2.7,43.5,.35,.65,.45,'#c7a463',0,0,ang);
+    }
+   }
+   // Ly Son volcanic To Vo coastal stone arch.
+   bx(2,.2,45.5,2.4,4.4,2.8,'#4f4b48');bx(10,.2,45.5,2.4,4.4,2.8,'#4f4b48');
+   bx(6,4.1,45.5,10.5,1.5,2.8,'#5b5550');peak(6,5.5,45.5,7.5,2.2,'#4f6e52');
+   // Iconic striped island lighthouse on the eastern promontory.
+   peak(25,0,48,11,4.8,'#5c665d');
+   for(let t=0;t<5;t++)drum(25,4.2+t*1.4,48,2.2-t*.18,1.4,t%2===0?'#f0f2f0':'#cf4b3c');
+   drum(25,11.2,48,1.6,1.1,'#fff2b8');lamps.push([25,12,48,1,.6,1]);
+  }
+ },
+ gialai:{
+  water:true,
+  back({bx,peak,roof,lamps}){
+   // Bien Ho T'Nung volcanic crater lake rim + towering Central Highlands Rong communal house + basalt coffee rows.
+   for(const [x,w,h] of[[-30,13,9.5],[-18,11,7.5],[19,12,8.5],[30,13,10]])peak(x,0,48.5,w,h,'#4d6b4e');
+   // Iconic Nha Rong with sky-high steep axe-blade thatched roof.
+   bx(0,.3,47.5,7.6,2.2,4.4,'#6e4930');bx(0,2.5,47.5,8,1.8,4.6,'#8c5e3c');
+   roof(0,4.3,47.5,9.2,9.2,5.6,'#a8854f');lamps.push([0,13.6,47.5,.55,.25,.55]);
+   // Red-basalt coffee & pepper terrace beds flanking the crater shore.
+   for(const x of[-22,-13,13,22]){bx(x,.25,41.2,6.8,.45,2.4,'#8f4d38');bx(x,.7,41.2,6.2,.75,1.6,'#3f7846')}
+  }
+ },
+ daklak:{
+  water:true,
+  back({bx,roof,water,lamps}){
+   // World Coffee Museum / Ede curved multi-gable dark timber longhouses + Dray Nur foaming falls + coffee drying yard.
+   for(let i=0;i<3;i++){
+    const hx=-24+i*10.5;
+    bx(hx,.3,47.5,8.6,2.4,4.6,'#523c2d');roof(hx,2.7,47.5,9.6,4.2,5.4,'#3e2d22');
+    lamps.push([hx,3.5,45.1,.7,.25,.25]);
+   }
+   // Basalt coffee-bean drying terrace with rich roasted-brown & crimson cherry patches.
+   bx(8,.25,41.5,11,.35,4.2,'#9c563a');bx(6,.6,41.5,4,.18,2.6,'#593425');bx(10.5,.6,41.5,3.8,.18,2.6,'#a83b32');
+   // Dray Nur cascading basalt waterfall on the eastern end.
+   bx(25,.3,47.5,14,5.8,4.4,'#4d4844');
+   for(const dx of[-4,0,4])bx(25+dx,.2,45,3.1,5.7,.45,'#e3f6fa',.16);
+   water(25,.15,41.8,15,.1,4,'#37969e');
+  }
+ },
+ khanhhoa:{
+  water:true,
+  back({bx,peak,drum,crown,lamps}){
+   // Po Nagar ancient terracotta Cham towers on coastal hill + curved sandy Nha Trang beach with palms + sea cable car pylons.
+   peak(-22,0,48,14,5,'#6b7a52');
+   // Main Po Nagar terracotta Cham tower + side shrine.
+   for(let t=0;t<4;t++){const s=4.4-t*.75;bx(-22,4.4+t*1.8,48,s,1.8,s,'#b85437')}
+   bx(-16,4,48,2.6,3.6,2.6,'#c46243');lamps.push([-22,12,48,.55,.3,.55]);
+   // Golden curved beach sand & coastal coconut palms.
+   bx(2,.22,48.5,24,.35,4,'#ebd7a7');
+   for(const x of[-6,0,6,12]){bx(x,.55,48.2,.24,3.4,.24,'#856547',.18);crown(x,4.1,48.5,1.9,'#438f54')}
+   // Sea-crossing cable car Eiffel-style white pylons rising out of the bay.
+   for(const x of[-2,12,26]){
+    bx(x-.8,0,43,.32,8.5,.32,'#eef4f8',0,0,-.12);bx(x+.8,0,43,.32,8.5,.32,'#eef4f8',0,0,.12);
+    bx(x,8.2,43,2.4,.35,.4,'#dce8f0');lamps.push([x,8.8,43,.5,.3,.5]);
+   }
+   bx(12,8.3,43,28,.12,.12,'#cbd8e0');
+  }
  }
 };
 
