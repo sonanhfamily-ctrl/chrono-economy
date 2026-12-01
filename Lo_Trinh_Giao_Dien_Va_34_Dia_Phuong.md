@@ -4,7 +4,7 @@ V3.18 có 34 địa phương trên sơ đồ điểm. Chuỗi **Thành phố s�
 
 Từ **Bản đồ Việt Nam**, tìm địa phương và chọn **Xem nhiệm vụ** để đọc trước. Chọn **Mở nhiệm vụ** ở nơi cư trú để chơi. Sơ đồ vị trí dùng các điểm đại diện gần đúng và cảnh đô thị dùng địa hình mô phỏng. Kế hoạch dưới đây hoàn thiện cảnh và điểm tương tác riêng cho toàn bộ danh mục trong game.
 
-V3.20 đã đưa chặng hiện tại lên Trang chủ, bổ sung Menu trên điện thoại và lưu tỉnh, bộ lọc, từ khóa trên Bản đồ. Mốc tiếp theo là **V3.21 · Chín cảnh đầu tiên**.
+V3.20 đã đưa chặng hiện tại lên Trang chủ, bổ sung Menu trên điện thoại và lưu tỉnh, bộ lọc, từ khóa trên Bản đồ. Mốc tiếp theo là **V3.21 · Chín cảnh đầu tiên**. Bản V3.21a đã thay bộ vẽ 3D (thin instances, bầu trời, bóng, ba mức đồ họa, nhãn trên cảnh) và hoàn thiện bờ sông Hà Nội. Tám địa phương còn lại của V3.21 dùng bộ vẽ này.
 
 ## Các mốc nâng cấp
 
