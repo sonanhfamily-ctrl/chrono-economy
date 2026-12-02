@@ -81,13 +81,13 @@ assert.equal(mockEl.textContent,'Xong');
 assert.equal(mockEl.dataset.ready,'true');
 
 // 4. Incremental RPC planner
-for(const act of ['eat','rest','deposit','withdraw','borrow','repay','buy_raw','produce','start_shift','claim_shift']){
+for(const act of ['eat','rest','nap','wake','deposit','withdraw','borrow','repay','buy_raw','produce','start_shift','claim_shift']){
   const plan=UX.rpcPlanForAction(act);
   assert.ok(Array.isArray(plan)&&plan.length===1,`${act} should only refresh 1 RPC`);
 }
-for(const act of ['city_life_quest','sl_home_use','city_move','global_ship','city_donate','career_task','exam_submit']){
+for(const act of ['city_life_quest','passport_claim','sl_home_use','city_move','global_ship','city_donate','career_task','exam_submit']){
   const plan=UX.rpcPlanForAction(act);
-  assert.ok(Array.isArray(plan)&&plan.length>=2&&plan.length<=6,`${act} should refresh 2-6 RPCs`);
+  assert.ok(Array.isArray(plan)&&plan.length>=2&&plan.length<=7,`${act} should refresh 2-7 RPCs`);
 }
 assert.equal(UX.rpcPlanForAction('join'),null);
 
@@ -95,19 +95,21 @@ assert.equal(UX.rpcPlanForAction('join'),null);
 const primarySpaces=UI.spaces.filter(s=>!s.adminOnly);
 assert.equal(primarySpaces.length,6,'must have 6 primary player workspaces');
 const allTabs=UI.spaces.flatMap(s=>s.items.map(([k])=>k));
-assert.equal(allTabs.length,21,'20 player tabs + 1 admin tab');
-assert.equal(new Set(allTabs).size,21,'unique tab keys');
+assert.equal(allTabs.length,22,'21 player tabs + 1 admin tab');
+assert.equal(new Set(allTabs).size,22,'unique tab keys');
+assert.equal(UI.spaceOf('passport').id,'world');
 assert.equal(UI.spaceOf('citylife').id,'world');
 assert.equal(UI.spaceOf('trade').id,'economy');
 assert.equal(UI.spaceOf('family').id,'home');
 assert.equal(UI.spaceOf('library').id,'academy');
 assert.equal(UI.spaceOf('ranking').id,'arcade');
 assert.equal(UI.subnav('dashboard',false),'','dashboard has no subtabs');
+assert.ok(UI.subnav('world',false).includes('data-tab="passport"'),'world subnav includes passport');
 assert.ok(UI.subnav('world',false).includes('data-tab="citylife"'),'world subnav includes citylife');
 assert.ok(UI.subnav('economy',false).includes('data-tab="ledger"'),'economy subnav includes ledger');
 assert.equal((UI.nav('dashboard',false).match(/data-space="/g)||[]).length,6,'sidebar shows 6 primary spaces for players');
 assert.equal((UI.nav('dashboard',true).match(/data-space="/g)||[]).length,7,'sidebar adds admin space for authorized admin');
-assert.equal((UI.mobileTabs('dashboard',false).match(/data-tab="/g)||[]).length,20,'mobile drawer includes all 20 player sub-tabs');
+assert.equal((UI.mobileTabs('dashboard',false).match(/data-tab="/g)||[]).length,21,'mobile drawer includes all 21 player sub-tabs');
 
 // 6. Onboarding & Today strip
 const baseCtx={state:{skills:[],installed:[],home:'studio'},base:{companies:[],life:{hunger:20,energy:25,hygiene:25},shift:{ends:futureIso},batches:[]},city:{},cityLife:{step:0,progress:{}},home34:{routines:[]},career36:{completed:[]}};
@@ -122,11 +124,12 @@ const fullCtx={state:{skills:[{track:'finance',level:1}],installed:['tv'],home:'
 assert.equal(UX.onboardingSteps(fullCtx).filter(s=>s.done).length,5);
 assert.equal(UX.onboardingCard(fullCtx),'','completed 5/5 onboarding auto-hides');
 
-// 7. Home 3D regional vista header
+// 7. Home 3D regional vista & souvenir trophy header
 for(const [code,name,terrain] of [['hanoi','Hà Nội','metro'],['haiphong','Hải Phòng','port'],['ninhbinh','Ninh Bình','hills'],['lamdong','Lâm Đồng','plateau'],['bacninh','Bắc Ninh','works'],['cantho','Cần Thơ','delta']]){
-  const html=window.CEHome.markup({home:'studio',items:[],installed:[]},null,{code,name});
+  const html=window.CEHome.markup({home:'studio',items:[],installed:[]},null,{code,name},{city:code,step:3,progress:{[code]:{step:3}}});
   assert.ok(html.includes(name),`Home markup shows ${name}`);
   assert.ok(html.includes(`data-home-terrain="${terrain}"`),`Home markup tags terrain ${terrain}`);
+  assert.ok(html.includes('data-home-trophies="1"'),`Home markup counts unlocked trophy for ${code}`);
 }
 
-console.log(`Player UX smoke passed (${sqlCodes.size} SQL error codes translated, 6 workspaces, CE$ conversion, countdowns, incremental RPC plans, Home regional vistas)`);
+console.log(`Player UX smoke passed (${sqlCodes.size} SQL error codes translated, 6 workspaces, CE$ conversion, countdowns, incremental RPC plans, Home regional vistas & trophies)`);

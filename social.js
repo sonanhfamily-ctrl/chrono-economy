@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), cash=n=>'CE$ '+(Number(n||0)/100).toLocaleString('vi-VN',{minimumFractionDigits:2}), show=(id,b)=>{const el=$(id);if(el)el.hidden=!b}, fd=f=>Object.fromEntries(new FormData(f)), tracks={finance:'Tài chính',tech:'Công nghệ',green:'Kinh tế xanh',leadership:'Lãnh đạo',health:'Sức khỏe',policy:'Chính sách',marketing:'Marketing',law:'Pháp chế',manufacturing:'Sản xuất',hospitality:'Du lịch & khách sạn'};
 let stopArcade;
-let sb,config,session,state,base,city,globalEconomy,adminState,society,vietnam,academic,release29,home34,career36,city39,cityStop=null,cityPreview=null,rankMode='wealth',selectedRegion=null,selectedZone='all',regionSearch='',libraryTrack='finance',districtFilter='all',tab='dashboard',busy=null,pending=null;
+let sb,config,session,state,base,city,globalEconomy,adminState,society,vietnam,academic,release29,home34,career36,city39,phase3=null,cityStop=null,cityPreview=null,rankMode='wealth',selectedRegion=null,selectedZone='all',mapMode='journey',regionSearch='',libraryTrack='finance',districtFilter='all',tab='dashboard',busy=null,pending=null;
 let loadVersion=0,noticeTimer,serverOffsetMs=0,countdownTimer=null,lastRankSync=0;
 const readySynced=new Set();
 function ceFmt(cents){return window.CEPlayerUX?window.CEPlayerUX.formatCeInput(cents):String(Number((Number(cents||0)/100).toFixed(2)))}
@@ -114,19 +114,21 @@ async function connect(c){
  }
 }
 const mapZones=['all','north','central','south'];
+const mapModes=['journey','trade','specialty'];
 const mapKey=()=> 'chrono.world.view.'+config.url+'.'+session.user.id;
 function readMapView(){
- selectedRegion=null;selectedZone='all';regionSearch='';
+ selectedRegion=null;selectedZone='all';mapMode='journey';regionSearch='';
  if(!session)return;
  try{
   const saved=JSON.parse(sessionStorage.getItem(mapKey()));
   if(typeof saved?.region==='string')selectedRegion=saved.region;
   if(mapZones.includes(saved?.zone))selectedZone=saved.zone;
+  if(mapModes.includes(saved?.mode))mapMode=saved.mode;
   if(typeof saved?.search==='string')regionSearch=saved.search.slice(0,80);
  }catch{}
 }
 function saveMapView(){
- try{sessionStorage.setItem(mapKey(),JSON.stringify({region:selectedRegion,zone:selectedZone,search:regionSearch}));}catch{}
+ try{sessionStorage.setItem(mapKey(),JSON.stringify({region:selectedRegion,zone:selectedZone,mode:mapMode,search:regionSearch}));}catch{}
 }
 function setMapRegion(code){
  if(code===selectedRegion)return;
@@ -140,7 +142,7 @@ async function authChanged(s,recovering=false){
  closeMenu();
  $('account').open=false;
  document.body.classList.remove('ce320-in-app','ce32-focus');
- home34=null;career36=null;city39=null;cityStop=null;cityPreview=null;lastRankSync=0;serverOffsetMs=0;
+ home34=null;career36=null;city39=null;phase3=null;cityStop=null;cityPreview=null;lastRankSync=0;serverOffsetMs=0;
  passwordMode=null;passwordStatus=null;session=s;
  state=null;base=null;city=null;globalEconomy=null;adminState=null;society=null;vietnam=null;academic=null;release29=null;
  tab=!recovering&&arcadeRoute()?'arcade':'dashboard';
@@ -177,7 +179,7 @@ async function authChanged(s,recovering=false){
 }
 
 const requiredRpcs=['ce24_social_state','ce23_state','ce25_state','ce26_state','ce27_state','ce28_state','ce281_academic_state','ce29_state'];
-const optionalRpcs=['ce26_admin_status','ce34_home_state','ce36_career_state','ce39_city_life_state'];
+const optionalRpcs=['ce26_admin_status','ce34_home_state','ce36_career_state','ce39_city_life_state','ce40_phase3_state'];
 const requiredRpcSet=new Set(requiredRpcs);
 const rpcSetters={
  ce24_social_state:d=>{state=d;},
@@ -191,7 +193,8 @@ const rpcSetters={
  ce26_admin_status:d=>{adminState=d;},
  ce34_home_state:d=>{home34=d;},
  ce36_career_state:d=>{career36=d;},
- ce39_city_life_state:d=>{city39=d;}
+ ce39_city_life_state:d=>{city39=d;},
+ ce40_phase3_state:d=>{phase3=d;}
 };
 async function refresh(scope=null,{forceStatic=false}={}){
  if(!session)return;
@@ -274,7 +277,11 @@ async function action(a,p={},retry=false,button=null){
   if(['city_life_quest','city_move'].includes(req.p_action))cityStop=null;
   if(req.p_action==='city_move')cityPreview=null;
   if(req.p_action==='sl_home_position')window.CEHome.clearDraft();
-  const message=req.p_action==='city_life_quest'?(result?.step===3?'Đã hoàn thành nhiệm vụ địa phương.':'Đã lưu tiến độ nhiệm vụ.'):
+  const message=req.p_action==='city_life_quest'?(result?.step===3?'Đã hoàn thành nhiệm vụ địa phương'+(result?.stipend?' · Nhận thưởng '+cash(result.stipend)+'!':'.'):'Đã lưu tiến độ nhiệm vụ.'):
+    req.p_action==='passport_claim'?'Đã nhận thưởng mốc Hộ chiếu Trống Đồng: '+cash(result?.reward)+'!':
+    req.p_action==='nap'?'Đã bắt đầu nghỉ ngắn 15 phút (+25 năng lượng).':
+    req.p_action==='wake'?'Đã thức dậy sớm'+(result?.energy_gain?' · hồi +'+Number(result.energy_gain)+' năng lượng.':'.'):
+    req.p_action==='city_work_claim'?'Đã nhận lương công ích'+(result?.bonus?' (+'+cash(result.bonus)+' thưởng vùng/chứng chỉ).':'.'):
     req.p_action==='career_task'?'Hoàn thành công việc. Đã nhận '+cash(result?.paid)+'.':
     req.p_action==='join'?'Đã tạo nhân vật.':'Máy chủ đã xác nhận giao dịch.';
   notice(message,false,true);
@@ -365,16 +372,30 @@ function render(){
  const localRegion=vietnam?.regions?.find(r=>r.code===vietnam.city)||null;
  let h='',home=state.homes.find(x=>x.code===state.home),hh=state.household||{},installed=state.installed||[];
 if(tab==='ranking'){
-const modes={wealth:'Tài sản tài chính ròng',education:'Tổng cấp chứng chỉ',reputation:'Uy tín',companies:'Số doanh nghiệp'};
-const rows=(release29.ranking.rows||[]).slice().sort((a,b)=>a[rankMode+'_rank']-b[rankMode+'_rank']);
-const mine=rows.find(x=>x.mine);
-h=viewHead('GIẢI TRÍ & XẾP HẠNG','Bảng xếp hạng người chơi','So sánh theo tài sản tài chính ròng, tổng cấp chứng chỉ, uy tín hoặc số doanh nghiệp.')+
- statStrip([['Tổng người chơi',String(Number(release29.ranking.total)),'signal'],['Hạng hiện tại',mine?'#'+Number(mine[rankMode+'_rank']):'—','jade'],['Tiêu chí',esc(modes[rankMode]),'bronze']])+
- card('Bộ lọc xếp hạng','<label>Tiêu chí<select id="rankMode">'+Object.entries(modes).map(([k,v])=>'<option value="'+k+'" '+(rankMode===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><small>Tài sản tài chính ròng = tiền mặt + tiết kiệm + giá trị đầu tư − nợ. Không tính nhà, công ty hay dữ liệu tự khai. Đồng điểm đồng hạng.</small>')+
- card(modes[rankMode],list(rows.filter(x=>x[rankMode+'_rank']<=50||x.mine),x=>'<div class="ce3-rank-row '+(x.mine?'mine':'')+'"><span class="ce3-rank-medal">'+(['🥇','🥈','🥉'][Number(x[rankMode+'_rank'])-1]||'#'+Number(x[rankMode+'_rank']))+'</span><div class="rank-name"><b>'+esc(x.name)+(x.mine?' · Bạn':'')+'</b><small>'+esc(x.city)+'</small></div><strong>'+(rankMode==='wealth'?cash(x.wealth):Number(x[rankMode]))+'</strong></div>'));
+const modes={wealth:'Tài sản tài chính ròng',education:'Tổng cấp chứng chỉ',reputation:'Uy tín',companies:'Số doanh nghiệp',provinces:'34 Tỉnh thành (Đô thị & Arcade)'};
+if(rankMode==='provinces'){
+ const pRows=(phase3?.province_ranking?.length?phase3.province_ranking:(vietnam?.regions||[]).map(r=>({
+  code:r.code,name:r.name,zone:r.zone,budget:Number(r.budget||0),residents:Number(r.residents||0),companies:Number(r.companies||0),
+  quests_completed:Number(city39?.progress?.[r.code]?.step===3?1:0),arcade_points:0,
+  score:Math.floor(Number(r.budget||0)/10000)+Number(r.residents||0)*15+Number(r.companies||0)*25,mine:r.code===vietnam?.city
+ })).sort((a,b)=>b.score-a.score||b.budget-a.budget).map((r,i)=>({...r,rank:i+1})));
+ const myProv=pRows.find(x=>x.mine);
+ h=viewHead('GIẢI TRÍ & XẾP HẠNG','Bảng xếp hạng 34 Tỉnh thành','Tổng hợp từ ngân sách công, cư dân, doanh nghiệp, nhiệm vụ địa phương hoàn thành và điểm văn hóa Khu Giải Trí (Caro mùa + Thử thách hằng ngày).')+
+  statStrip([['Tổng địa phương',String(pRows.length),'signal'],['Hạng tỉnh bạn cư trú',myProv?'#'+Number(myProv.rank)+' · '+esc(myProv.name):'—','jade'],['Nguồn tổng hợp',phase3?.province_ranking?'Máy chủ (kèm Arcade)':'Cơ bản (chờ migration 30)','bronze']])+
+  card('Bộ lọc xếp hạng','<label>Tiêu chí<select id="rankMode">'+Object.entries(modes).map(([k,v])=>'<option value="'+k+'" '+(rankMode===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><small>Điểm tỉnh = Ngân sách/CE$100 + Cư dân×15 + Doanh nghiệp×25 + Nhiệm vụ tỉnh×40 + Điểm CLB Giải trí.</small>')+
+  card('Xếp hạng 34 Tỉnh thành Việt Nam',list(pRows,x=>{const id=window.CERegions?.identity?.(x.code);return '<div class="ce3-rank-row '+(x.mine?'mine':'')+'"><span class="ce3-rank-medal">'+(['🥇','🥈','🥉'][Number(x.rank)-1]||'#'+Number(x.rank))+'</span><div class="rank-name"><b>'+esc((id?.emoji?id.emoji+' ':'')+x.name)+(x.mine?' · Nơi bạn sống':'')+'</b><small>Ngân sách '+cash(x.budget)+' · '+Number(x.residents)+' cư dân · '+Number(x.quests_completed||0)+' nhiệm vụ · '+Number(x.arcade_points||0)+' đ Arcade</small></div><strong>'+Number(x.score).toLocaleString('vi-VN')+' đ</strong></div>';}));
+}else{
+ const rows=(release29.ranking.rows||[]).slice().sort((a,b)=>a[rankMode+'_rank']-b[rankMode+'_rank']);
+ const mine=rows.find(x=>x.mine);
+ h=viewHead('GIẢI TRÍ & XẾP HẠNG','Bảng xếp hạng người chơi','So sánh theo tài sản tài chính ròng, tổng cấp chứng chỉ, uy tín, số doanh nghiệp hoặc bảng xếp hạng 34 Tỉnh thành.')+
+  statStrip([['Tổng người chơi',String(Number(release29.ranking.total)),'signal'],['Hạng hiện tại',mine?'#'+Number(mine[rankMode+'_rank']):'—','jade'],['Tiêu chí',esc(modes[rankMode]),'bronze']])+
+  card('Bộ lọc xếp hạng','<label>Tiêu chí<select id="rankMode">'+Object.entries(modes).map(([k,v])=>'<option value="'+k+'" '+(rankMode===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><small>Tài sản tài chính ròng = tiền mặt + tiết kiệm + giá trị đầu tư − nợ. Không tính nhà, công ty hay dữ liệu tự khai. Đồng điểm đồng hạng.</small>')+
+  card(modes[rankMode],list(rows.filter(x=>x[rankMode+'_rank']<=50||x.mine),x=>'<div class="ce3-rank-row '+(x.mine?'mine':'')+'"><span class="ce3-rank-medal">'+(['🥇','🥈','🥉'][Number(x[rankMode+'_rank'])-1]||'#'+Number(x[rankMode+'_rank']))+'</span><div class="rank-name"><b>'+esc(x.name)+(x.mine?' · Bạn':'')+'</b><small>'+esc(x.city)+'</small></div><strong>'+(rankMode==='wealth'?cash(x.wealth):Number(x[rankMode]))+'</strong></div>'));
 }
-if(tab==='dashboard')h=window.CEVisual.dashboard({state,base,city,g:globalEconomy,society,vietnam,btn,ranking:release29.ranking,cityLife:city39,home34,career36,offsetMs:serverOffsetMs});
-if(tab==='world')h=window.CEWorld.render(vietnam,{selected:selectedRegion,zone:selectedZone,regionSearch,home:state.home,btn,cityLife:city39});
+}
+if(tab==='dashboard')h=window.CEVisual.dashboard({state,base,city,g:globalEconomy,society,vietnam,btn,ranking:release29.ranking,cityLife:city39,home34,career36,phase3,offsetMs:serverOffsetMs});
+if(tab==='world')h=window.CEWorld.render(vietnam,{selected:selectedRegion,zone:selectedZone,mapMode,regionSearch,home:state.home,btn,cityLife:city39,shippingBps:globalEconomy?.policy?.shipping_bps||200});
+if(tab==='passport')h=window.CEWorld.passport(vietnam,{cityLife:city39,phase3,btn});
 if(tab==='admin'&&adminState?.authorized){const a=adminState;h=viewHead('HỆ THỐNG','Giám sát quản trị (chỉ đọc)','Theo dõi cân bằng ví, tài sản và tiến trình cron toàn máy chủ.')+statStrip([['Người chơi',String(Number(a.players)),'signal'],['Doanh nghiệp',String(Number(a.companies)),'jade'],['Tổng tiền hệ thống',cash(a.total_cash),'bronze'],['Ngày kinh tế',String(Number(a.global_day)),'violet']])+card('Cân đối & tác vụ nền','<p>Ví lệch: <b>'+Number(a.unbalanced_wallets)+'</b> · Tài sản lệch: <b>'+Number(a.unbalanced_assets)+'</b> · Đơn dịch vụ đang chờ: <b>'+Number(a.pending_services)+'</b></p>'+list(a.cron,x=>row(esc(x.name),x.active?'Đang bật':'Đã tắt')));}
 if(tab==='citylife'){
  const region=vietnam.regions.find(r=>r.code===(cityPreview??vietnam.city));
@@ -413,9 +434,10 @@ const form=(a,p,max,label)=>'<form data-action="'+esc(a)+'" data-extra="'+esc(JS
 const chart=hist=>{if(!hist||hist.length<2)return '<small>Đang tích lũy dữ liệu giá.</small>';let nums=hist.map(x=>Number(x.price)),lo=Math.min(...nums),hi=Math.max(...nums),pts=nums.map((v,i)=>(8+i*284/(nums.length-1)).toFixed(1)+','+(62-(v-lo)*54/Math.max(hi-lo,1)).toFixed(1)).join(' ');return '<svg viewBox="0 0 300 70" width="100%" role="img" aria-label="Lịch sử giá mô phỏng"><polyline points="'+pts+'" fill="none" stroke="#5ee8c1" stroke-width="2.5"/></svg>'};
 const portfolioVal=g.assets.reduce((sum,x)=>sum+Number(x.price)*Number(x.owned),0);
 const portfolioCost=g.assets.reduce((sum,x)=>sum+Number(x.cost),0);
-h=viewHead('KINH TẾ & TÀI CHÍNH','Đầu tư & Kinh tế toàn cầu','Theo dõi chu kỳ vĩ mô, mua bán mã đầu tư mô phỏng và đón tín hiệu cánh bướm.')+
+h=viewHead('KINH TẾ & TÀI CHÍNH','Đầu tư & Kinh tế toàn cầu','Theo dõi chu kỳ vĩ mô, dự báo thời gian, mua bán mã đầu tư mô phỏng và đón tín hiệu cánh bướm.')+
  statStrip([['Chu kỳ kinh tế',esc(phases[pol.phase]||pol.phase),'jade'],['Giá trị danh mục',cash(portfolioVal),'bronze'],['Giá vốn danh mục',cash(portfolioCost),'signal'],['Quỹ thanh khoản',cash(g.market_reserve),'violet']])+
- card('Chính sách thị trường','<p>Lãi tiết kiệm mỗi ngày game <b>'+(pol.saving_bps/100).toFixed(2)+'%</b> (tối đa CE$20/ngày) · Phí khoản vay mới <b>'+(pol.loan_fee_bps/100).toFixed(2)+'%</b> · Phí vận chuyển liên tỉnh <b>'+(pol.shipping_bps/100).toFixed(2)+'%</b>.</p><small>Toàn bộ mã đầu tư, giá và tin tức dưới đây là mô phỏng trong trò chơi, không phải giá thực hoặc tiền thật.</small>')+
+ (window.CEPlayerUX?.chronoForecast({base,globalEconomy:g,vietnam})||'')+
+ card('Chính sách thị trường','<p>Lãi tiết kiệm mỗi ngày game <b>'+(pol.saving_bps/100).toFixed(2)+'%</b> (tối đa CE$20/ngày) · Phí khoản vay mới <b>'+(pol.loan_fee_bps/100).toFixed(2)+'%</b> · Phí vận chuyển liên tỉnh chuẩn <b>'+(pol.shipping_bps/100).toFixed(2)+'%</b> (giảm 45% qua cảng biển).</p><small>Toàn bộ mã đầu tư, giá và tin tức dưới đây là mô phỏng trong trò chơi, không phải giá thực hoặc tiền thật.</small>')+
  '<div class="grid">'+list(g.assets,x=>{const pct=((Number(x.price)/Number(x.previous)-1)*100);return card(x.name,'<p><span class="ce-chip">'+esc(x.code)+'</span> <b>'+cash(x.price)+'</b> · <span class="'+(pct<0?'down':'up')+'">'+(pct>0?'+':'')+pct.toFixed(2)+'%</span></p>'+chart(x.history)+'<p>Sở hữu <b>'+Number(x.owned)+'</b> · Còn bán <b>'+Number(x.float_qty)+'</b></p><small>Phí giao dịch 1%, làm tròn lên cent.</small><div class="ce-form-grid">'+(x.float_qty>0?form('global_buy',{code:x.code,price:x.price},x.float_qty,'Mua'):'')+(x.owned>0?form('global_sell',{code:x.code,price:x.price},x.owned,'Bán'):'')+'</div>')})+'</div>'+
  card('Tín hiệu cánh bướm',list(g.signals,x=>row(esc(x.signal),'Dự kiến sau '+Number(x.days_until)+' ngày game')))+
  card('Bản tin đã công bố',list(g.news,x=>row(esc(x.title)+'<br><small>'+esc(x.description)+'</small>',(Number(x.impact_bps)/100).toFixed(2)+'% · '+esc(x.sector))))+
@@ -424,19 +446,22 @@ h=viewHead('KINH TẾ & TÀI CHÍNH','Đầu tư & Kinh tế toàn cầu','Theo 
 }
 if(tab==='trade'){
 const g=globalEconomy,nm=k=>base.products.find(p=>p.sku===k)?.name||k,cn=k=>city.cities.find(c=>c.code===k)?.name||k;
-const qform=(a,p,max,label,ship=false)=>'<form data-action="'+esc(a)+'" data-extra="'+esc(JSON.stringify(p))+'"><label>Số lượng<input type="number" min="1" max="'+max+'" name="qty" required value="1"></label>'+(ship?'<small>Phí '+(g.policy.shipping_bps/100).toFixed(2)+'% tính trên tổng tiền hàng.</small>':'')+'<button>'+esc(label)+'</button></form>';
-h=viewHead('KINH TẾ & TÀI CHÍNH','Giao thương & Cửa hàng NPC','Mua hàng liên tỉnh vận chuyển về kho cá nhân hoặc mua hàng dự phòng từ Cửa hàng NPC.')+
- statStrip([['Địa phương nhận hàng',esc(cn(city.city)),'jade'],['Đơn liên tỉnh mở',String(g.cross_listings?.length||0),'signal'],['Phí vận chuyển',(g.policy.shipping_bps/100).toFixed(2)+'%','bronze']])+
- card('Giao thương liên đô thị','<p>Hàng được chuyển vào kho cá nhân sau giao dịch. Phí vận chuyển chuyển vào ngân sách thành phố nhận hàng.</p>'+list(g.cross_listings,x=>row(esc(nm(x.sku))+' · '+esc(x.company_name)+' · '+esc(cn(x.origin))+' → '+esc(cn(city.city))+'<br><small>'+cash(x.price)+' / đơn vị · còn '+Number(x.remaining)+'</small>',qform('global_ship',{listing:x.id,price:x.price},Math.min(100,x.remaining),'Mua và vận chuyển',true))))+
+const localShipDisc=window.CERegions?.tradeAdvantage?.(city.city)?.shipDiscountBps||0;
+const qform=(a,p,max,label,shipBps=0)=>'<form data-action="'+esc(a)+'" data-extra="'+esc(JSON.stringify(p))+'"><label>Số lượng<input type="number" min="1" max="'+max+'" name="qty" required value="1"></label>'+(shipBps?'<small>Phí '+(shipBps/100).toFixed(2)+'%'+(shipBps<g.policy.shipping_bps?' (ưu đãi cảng -45%)':'')+'.</small>':'')+'<button>'+esc(label)+'</button></form>';
+h=viewHead('KINH TẾ & TÀI CHÍNH','Giao thương 34 Tỉnh & Cửa hàng NPC','Mua hàng liên tỉnh vận chuyển về kho cá nhân (giảm 45% phí ship khi giao nhận qua tỉnh cảng biển) hoặc mua dự phòng từ Cửa hàng NPC.',window.CEUI.jump('world','Xem bản đồ thương mại'))+
+ statStrip([['Địa phương nhận hàng',esc(cn(city.city)),'jade'],['Đơn liên tỉnh mở',String(g.cross_listings?.length||0),'signal'],['Phí ship chuẩn',(g.policy.shipping_bps/100).toFixed(2)+'%','bronze'],['Ưu đãi cảng tại đây',localShipDisc?'-45% phí ship':'Chuẩn vùng',localShipDisc?'jade':'violet']])+
+ (window.CEPlayerUX?.chronoForecast({base,globalEconomy:g,vietnam})||'')+
+ card('Giao thương liên đô thị','<p>Hàng được chuyển vào kho cá nhân sau giao dịch. Phí vận chuyển chuyển vào ngân sách thành phố nhận hàng.</p>'+list(g.cross_listings,x=>{const bps=Number(x.shipping_bps)||g.policy.shipping_bps;const saved=bps<g.policy.shipping_bps;return row(esc(nm(x.sku))+' · '+esc(x.company_name)+' · '+esc(cn(x.origin))+' → '+esc(cn(city.city))+(saved?' <span class="ce-chip">⚡ Cảng -45%</span>':'')+'<br><small>'+cash(x.price)+' / đơn vị · còn '+Number(x.remaining)+'</small>',qform('global_ship',{listing:x.id,price:x.price,shipping_bps:bps},Math.min(100,x.remaining),'Mua và vận chuyển',bps));}))+
  card('Cửa hàng NPC','<p>Hàng dự phòng, giá cao hơn tham chiếu 25%. Nhà máy NPC sử dụng nguyên liệu và quỹ riêng để sản xuất khi tồn kho thấp.</p>'+list(g.store,x=>row(esc(x.name)+' · '+cash(x.price)+' · còn '+Number(x.qty),x.qty>0?qform('global_store_buy',{sku:x.sku,price:x.price},Math.min(10,x.qty),'Mua'):'Hết hàng')))+
  card('Lịch sử giao thương',list(g.routes,x=>row(esc(nm(x.sku))+' × '+Number(x.qty)+' · '+esc(cn(x.origin))+' → '+esc(cn(x.destination)),cash(x.gross)+' + phí '+cash(x.shipping))));
 }
 if(tab==='city'){
 let current=city.cities.find(c=>c.code===city.city),work=city.work,proj=code=>city.projects.find(x=>x.code===code)?.name||code;
+const localBuffs=window.CEPlayerUX?.playerBuffs({state,society,vietnam,phase3});
 h=viewHead('VIỆT NAM & ĐÔ THỊ','Hội đồng & Công ích · '+(current?.name||'Đô thị'),'Đóng góp ngân sách công, bỏ phiếu xây dựng công trình và thực hiện ca công ích hằng ngày.')+
- statStrip([['Ngân sách công',cash(current?.budget),'bronze'],['Cư dân online',String(Number(current?.residents||0)),'signal'],['Chu kỳ bỏ phiếu',countdown(city.cycle_ends,'Sắp tổng kết','Còn '),'violet']])+
+ statStrip([['Ngân sách công',cash(current?.budget),'bronze'],['Cư dân online',String(Number(current?.residents||0)),'signal'],['Thưởng công ích','+'+Number(localBuffs?.civic_bonus_pct||0)+'%','jade'],['Chu kỳ bỏ phiếu',countdown(city.cycle_ends,'Sắp tổng kết','Còn '),'violet']])+
  card('Ngân sách '+esc(current?.name||'địa phương'),'<p>'+esc(current?.description)+'</p><form data-action="city_donate"><label>Đóng góp ngân sách (CE$, từ 1 đến 1.000)'+ceInput('amount',500,100,100000)+'</label><button>Đóng góp</button></form>')+
- card('Việc làm công ích','<p>Mỗi ngày game một ca: 20 phút thực, lương gộp CE$10, thực nhận CE$9, thuế CE$1 trả lại ngân sách thành phố.</p>'+(work?'<p>Trạng thái ca: '+countdown(work.ready,'Sẵn sàng nhận lương','Hoàn thành sau ')+'</p>'+btn('Nhận lương','city_work_claim',{},!passed(work.ready)):btn(city.worked_today?'Đã làm hôm nay':'Bắt đầu ca','city_work_start',{},city.worked_today||!!base.shift)))+
+ card('Việc làm công ích','<p>Mỗi ngày game một ca: 20 phút thực, lương gộp CE$10, thực nhận CE$9, thuế CE$1 trả lại ngân sách thành phố.'+(localBuffs?.civic_bonus_pct?' Cộng thêm thưởng địa phương & chứng chỉ <b>+'+localBuffs.civic_bonus_pct+'%</b> từ ngân sách công!':'')+'</p>'+(work?'<p>Trạng thái ca: '+countdown(work.ready,'Sẵn sàng nhận lương','Hoàn thành sau ')+'</p>'+btn('Nhận lương','city_work_claim',{},!passed(work.ready)):btn(city.worked_today?'Đã làm hôm nay':'Bắt đầu ca','city_work_start',{},city.worked_today||!!base.shift)))+
  card('Hội đồng thành phố','<p>Mỗi cư dân một phiếu mỗi chu kỳ 3 ngày game ('+countdown(city.cycle_ends,'Sắp tổng kết','Còn ')+'). Nếu đồng phiếu, không chi ngân sách.</p><p>'+ (city.voted?'Đã bình chọn: <b>'+esc(proj(city.voted))+'</b>':'Hãy chọn công trình ưu tiên.')+'</p>'+list(city.projects,p=>row(esc(p.name)+' · '+p.votes+' phiếu<br><small>'+esc(p.description)+' · Cấp '+p.level+'/5 · chi phí nâng cấp '+cash(p.cost*(p.level+1))+'</small>',btn('Bỏ phiếu','city_vote',{project:p.code},!!city.voted||p.level>=5)+btn('Sử dụng','city_visit',{project:p.code},p.level===0||p.visited))))+
  card('Lịch sử quyết định',list(city.results,r=>row('Chu kỳ '+r.cycle+' · '+esc(proj(r.project)||'Không có công trình'),esc({built:'Đã xây dựng',tie:'Đồng phiếu',no_budget:'Không đủ ngân sách hoặc đã tối đa',no_vote:'Không có phiếu'}[r.status]))))+
  card('Chuyển nơi cư trú nhanh','<div class="grid">'+list(city.cities,c=>card(c.name,'<p>'+esc(c.description)+'</p><p>Ngân sách '+cash(c.budget)+' · '+Number(c.residents)+' cư dân</p>'+btn(c.code===city.city?'Đang cư trú':'Chuyển đến · CE$10','city_move',{city:c.code},c.code===city.city||!!city.voted||!!work)))+'</div>');
@@ -450,11 +475,12 @@ if(tab==='ledger')h=window.CEFuture.ledgerMarkup();
 if(tab==='arcade')h='<article id="ce-arcade" class="ce43-arcade" aria-live="off"><p>Đang tải Khu Giải Trí…</p></article>';
 if(tab==='life'){
 const resting=base.life?.resting_until&&!passed(base.life.resting_until);
-h=viewHead('NHÀ & CUỘC SỐNG','Nhu cầu & Biến cố','Theo dõi 6 chỉ số sinh tồn, biến cố mỗi ngày và đơn hàng cộng đồng.',window.CEUI.jump('home','Về Nhà ở 3D'))+
+const restActions=resting?btn('Thức dậy sớm (hồi theo thời gian đã ngủ)','wake'):btn('Nghỉ ngắn 15p (+25 năng lượng)','nap')+btn('Ngủ sâu 160p (+60 năng lượng)','rest');
+h=viewHead('NHÀ & CUỘC SỐNG','Nhu cầu & Biến cố','Theo dõi 6 chỉ số sinh tồn, chọn nghỉ ngắn 15 phút hoặc ngủ sâu (có thể thức dậy sớm bất cứ lúc nào), biến cố mỗi ngày và đơn hàng cộng đồng.',window.CEUI.jump('home','Về Nhà ở 3D'))+
  card('Nhịp sống thành phố','<p>Living Economy · Thời gian 3x · Mùa '+esc(['Xuân','Hạ','Thu','Đông'][Number(base.season)-1]||'—')+'</p>'+
-  (resting?'<p class="ce-chip" data-tone="violet">Đang nghỉ ngơi · '+countdown(base.life.resting_until,'Đã thức dậy','Còn ')+'</p>':'')+
+  (resting?'<p class="ce-chip" data-tone="violet">Đang '+(base.life?.rest_kind==='nap'?'nghỉ ngắn':'ngủ sâu')+' · '+countdown(base.life.resting_until,'Đã thức dậy','Còn ')+'</p>':'')+
   '<div class="need-grid">'+window.CEUI.needs(base.life)+'</div><div class="quick-actions">'+
-  btn('Cập nhật nhu cầu','life_refresh')+btn('Ngủ','rest')+btn('Ăn suất ăn','eat')+btn('Vệ sinh','free_activity',{kind:'wash'})+btn('Đi dạo','free_activity',{kind:'walk'})+btn('Giao lưu','free_activity',{kind:'social'})+btn('Ăn nhẹ','free_activity',{kind:'snack'})+'</div>')+
+  btn('Cập nhật nhu cầu','life_refresh')+restActions+btn('Ăn suất ăn','eat')+btn('Vệ sinh','free_activity',{kind:'wash'})+btn('Đi dạo','free_activity',{kind:'walk'})+btn('Giao lưu','free_activity',{kind:'social'})+btn('Ăn nhẹ','free_activity',{kind:'snack'})+'</div>')+
  '<div class="grid">'+
  card('Biến cố hôm nay',base.event?'<h3>'+esc(base.event.title)+'</h3><p>'+esc(base.event.description)+'</p>'+ (base.event.choice?'<p class="ce-chip">Đã chọn phương án '+esc(base.event.choice)+'</p>':btn(base.event.option_a,'event_choose',{choice:'a'})+btn(base.event.option_b,'event_choose',{choice:'b'})):btn('Khám phá sự kiện','event_open'))+
  card('Đơn hàng cộng đồng','<p>Giao 1 suất ăn cho thành phố, nhận CE$9,50 từ ngân sách.</p>'+btn(base.order_done?'Đã hoàn thành':'Giao suất ăn','city_order',{},!!base.order_done))+'</div>'+
@@ -464,7 +490,9 @@ h=viewHead('NHÀ & CUỘC SỐNG','Nhu cầu & Biến cố','Theo dõi 6 chỉ s
 if(tab==='home'){
 const stock=(base.inventory||[]).find(i=>i.wallet==='p:'+state.uid&&i.sku==='furniture')?.qty||0;
 const listings=(base.listings||[]).filter(l=>l.sku==='furniture'&&!l.mine&&!globalEconomy.cross_listings?.some(x=>x.id===l.id));
-h=window.CEHome.markup(state,home34,localRegion)+window.CEHome.routines(state,base,home34,btn)+'<div class="grid">'+card('Nhà của bạn',(base.life?'<p>'+Object.entries({hunger:'No bụng',energy:'Năng lượng',fun:'Giải trí',social:'Xã hội',health:'Sức khỏe',hygiene:'Vệ sinh'}).map(([k,v])=>esc(v)+': '+Math.round(Number(base.life[k]))+'/100').join(' · ')+'</p>':'<p>Hãy bắt đầu cập nhật nhu cầu.</p>')+'<p><b>'+esc(home?.name)+'</b> · '+installed.length+'/'+home?.slots+' vị trí</p><div class="quick-actions">'+btn('Sinh hoạt tại nhà','sl_home_activity')+btn('Ngủ 8 giờ game','rest')+btn('Cập nhật nhu cầu','life_refresh')+'</div>')+card('Nâng cấp nhà',list(state.homes,x=>row(esc(x.name)+' · '+cash(x.price)+'<br><small>'+esc((x.capacity||x.slots)+' người · '+x.slots+' món lắp thêm · '+(window.CEHome.plans[x.code]||[]).join(' / '))+'</small>',btn('Mua','sl_home_buy',{code:x.code},x.tier<=home?.tier||x.price>state.cash))))+card('Cửa hàng nội thất','<p>Vật liệu nội thất trong kho: <b>'+Number(stock)+'</b>. Mỗi món lắp đặt dùng 1 đơn vị. Giường và bàn ăn cơ bản có sẵn.</p>'+list(listings,l=>row(esc(l.company_name)+' · '+cash(l.price)+' · còn '+Number(l.remaining),btn('Mua 1 đơn vị','buy_goods',{listing:l.id,price:l.price,qty:1},l.price>state.cash||l.remaining<1)))+'<button type="button" data-tab="economy">Xem toàn bộ chợ hàng hóa</button>')+card('Lắp đặt nội thất',list(state.items,x=>row(esc(x.name)+'<br><small>'+esc(x.description)+'</small>',btn(installed.includes(x.code)?'Đã lắp':'Lắp đặt','sl_install',{code:x.code},installed.includes(x.code)||installed.length>=home?.slots||stock<1))))+'</div>';
+const resting=base.life?.resting_until&&!passed(base.life.resting_until);
+const homeRest=resting?btn('Thức dậy sớm','wake'):btn('Nghỉ ngắn 15p','nap')+btn('Ngủ sâu 160p','rest');
+h=window.CEHome.markup(state,home34,localRegion,city39)+window.CEHome.routines(state,base,home34,btn)+'<div class="grid">'+card('Nhà của bạn',(base.life?'<p>'+Object.entries({hunger:'No bụng',energy:'Năng lượng',fun:'Giải trí',social:'Xã hội',health:'Sức khỏe',hygiene:'Vệ sinh'}).map(([k,v])=>esc(v)+': '+Math.round(Number(base.life[k]))+'/100').join(' · ')+'</p>':'<p>Hãy bắt đầu cập nhật nhu cầu.</p>')+'<p><b>'+esc(home?.name)+'</b> · '+installed.length+'/'+home?.slots+' vị trí</p><div class="quick-actions">'+btn('Sinh hoạt tại nhà','sl_home_activity')+homeRest+btn('Cập nhật nhu cầu','life_refresh')+'</div>')+card('Nâng cấp nhà',list(state.homes,x=>row(esc(x.name)+' · '+cash(x.price)+'<br><small>'+esc((x.capacity||x.slots)+' người · '+x.slots+' món lắp thêm · '+(window.CEHome.plans[x.code]||[]).join(' / '))+'</small>',btn('Mua','sl_home_buy',{code:x.code},x.tier<=home?.tier||x.price>state.cash))))+card('Cửa hàng nội thất','<p>Vật liệu nội thất trong kho: <b>'+Number(stock)+'</b>. Mỗi món lắp đặt dùng 1 đơn vị. Giường và bàn ăn cơ bản có sẵn.</p>'+list(listings,l=>row(esc(l.company_name)+' · '+cash(l.price)+' · còn '+Number(l.remaining),btn('Mua 1 đơn vị','buy_goods',{listing:l.id,price:l.price,qty:1},l.price>state.cash||l.remaining<1)))+'<button type="button" data-tab="economy">Xem toàn bộ chợ hàng hóa</button>')+card('Lắp đặt nội thất',list(state.items,x=>row(esc(x.name)+'<br><small>'+esc(x.description)+'</small>',btn(installed.includes(x.code)?'Đã lắp':'Lắp đặt','sl_install',{code:x.code},installed.includes(x.code)||installed.length>=home?.slots||stock<1))))+'</div>';
 }
 if(tab==='family'){
 const childLimit=Math.max(0,(home?.capacity||(state.home==='house'?4:2))-2);
@@ -490,7 +518,8 @@ const sel=(n,arr)=>'<select name="'+n+'">'+arr.map(([v,t])=>'<option value="'+es
 let mine=base.companies.filter(c=>c.owner===state.uid);
 h=viewHead('KINH TẾ & TÀI CHÍNH','Ngân hàng, Chợ & Xưởng sản xuất','Quản lý tiền gửi, vay vốn, mua bán tại chợ địa phương và vận hành doanh nghiệp của bạn. Tất cả ô tiền đều tính bằng CE$.')+
  statStrip([['Tiền mặt',cash(state.cash),'bronze'],['Tiết kiệm',cash(base.savings),'jade'],['Khoản nợ',cash(base.player.debt),Number(base.player.debt)>0?'coral':'signal'],['Doanh nghiệp',mine.length+'/3','violet']])+
- card('Ngân hàng','<p>Lãi tiết kiệm <b>'+(globalEconomy.policy.saving_bps/100).toFixed(2)+'%/ngày game</b> (tối đa CE$20), phí khoản vay mới <b>'+(globalEconomy.policy.loan_fee_bps/100).toFixed(2)+'%</b>.</p><div class="ce-form-grid">'+[['deposit','Gửi tiết kiệm'],['withdraw','Rút tiết kiệm'],['borrow','Vay vốn'],['repay','Trả nợ']].map(([a,t])=>f(a,'<label>Số tiền (CE$)'+ceInput('amount',1000,1,10000000)+'</label>',t)).join('')+'</div>')+
+ (window.CEPlayerUX?.buffsCard({state,society,vietnam,phase3})||'')+
+ card('Ngân hàng','<p>Lãi tiết kiệm <b>'+(globalEconomy.policy.saving_bps/100).toFixed(2)+'%/ngày game</b> (tối đa CE$20), phí khoản vay mới <b>'+(globalEconomy.policy.loan_fee_bps/100).toFixed(2)+'%</b> (chứng chỉ Tài chính giảm thêm tới 40%).</p><div class="ce-form-grid">'+[['deposit','Gửi tiết kiệm'],['withdraw','Rút tiết kiệm'],['borrow','Vay vốn'],['repay','Trả nợ']].map(([a,t])=>f(a,'<label>Số tiền (CE$)'+ceInput('amount',1000,1,10000000)+'</label>',t)).join('')+'</div>')+
  card('Chợ hàng hóa địa phương',list(base.listings.filter(l=>!globalEconomy.cross_listings.some(x=>x.id===l.id)),l=>row(esc(nm(l.sku))+' · '+esc(l.company_name)+' · '+cash(l.price)+' · còn '+l.remaining,l.mine?btn('Hủy bán','cancel_listing',{listing:l.id}):f('buy_goods',num('qty',1,1,Math.min(l.remaining,100)),'Mua',{listing:l.id,price:l.price}))))+
  '<div class="grid">'+
  card('Túi đồ cá nhân',list(base.inventory?.filter(i=>i.wallet==='p:'+state.uid),i=>row(esc(nm(i.sku)),String(i.qty)))+btn('Ăn suất ăn','eat'))+
@@ -500,8 +529,10 @@ h=viewHead('KINH TẾ & TÀI CHÍNH','Ngân hàng, Chợ & Xưởng sản xuất
 }
 if(tab==='academy'){
 const totalCertLevels=(state.skills||[]).reduce((s,x)=>s+Number(x.level||0),0);
-h=viewHead('HỌC VIỆN & SỰ NGHIỆP','Học viện & Việc làm chuyên môn','Thi chứng chỉ xác thực cấp 1–10 để mở việc làm theo ngành và cung cấp dịch vụ chuyên môn.',window.CEUI.jump('library','Mở Thư viện'))+
- statStrip([['Ngành đã có chứng chỉ',String((state.skills||[]).length)+'/10','jade'],['Tổng cấp chứng chỉ',String(totalCertLevels),'signal'],['Thu nhập nghề hôm nay',cash((career36?.completed||[]).reduce((s,e)=>s+Number(e.pay||0),0)),'bronze']])+
+const careerTrackCount=new Set((career36?.tasks||[]).map(t=>t.track)).size;
+h=viewHead('HỌC VIỆN & SỰ NGHIỆP','Học viện & Việc làm chuyên môn','Thi chứng chỉ xác thực cấp 1–10 để mở việc làm theo ngành, nhận đặc quyền kinh tế thực tế và cung cấp dịch vụ chuyên môn.',window.CEUI.jump('library','Mở Thư viện'))+
+ statStrip([['Ngành đã có chứng chỉ',String((state.skills||[]).length)+'/10','jade'],['Tổng cấp chứng chỉ',String(totalCertLevels),'signal'],['Ngành có việc làm',careerTrackCount+'/10','violet'],['Thu nhập nghề hôm nay',cash((career36?.completed||[]).reduce((s,e)=>s+Number(e.pay||0),0)),'bronze']])+
+ (window.CEPlayerUX?.buffsCard({state,society,vietnam,phase3})||'')+
  card('Thi chứng chỉ xác thực','<p>Chứng chỉ cấp 1–10: 5 câu, đạt 4/5, thời hạn 175 giây. Đề thi ngẫu nhiên từ ngân hàng chuyên ngành, có nguồn tham khảo. Đây là bài luyện tập mô phỏng.</p>'+ (base.exam?'<form data-action="exam_submit" data-extra="'+esc(JSON.stringify({exam:base.exam.id}))+'"><p>Thời gian làm bài: '+countdown(base.exam.ends,'Hết giờ làm bài','Còn ')+'</p>'+base.exam.questions.map((q,i)=>'<fieldset><legend>'+esc(q.question)+'</legend>'+q.options.map((o,j)=>'<label><input style="width:auto" type="radio" required name="q'+i+'" value="'+j+'"> '+esc(o)+'</label>').join('')+'</fieldset>').join('')+'<button>Nộp bài</button></form>':'<form data-action="exam_start"><label>Ngành <select name="track">'+Object.entries(tracks).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+'</select></label><button>Bắt đầu thi</button></form>')+(base.last_exam?'<p>Kết quả gần nhất: <b>'+Number(base.last_exam.score)+'/5 · '+(base.last_exam.passed?'Đạt':'Chưa đạt')+'</b></p>':''))+careerPanel()+card('Chứng chỉ của bạn',list(state.skills,x=>row(esc(tracks[x.track]),'Cấp '+x.level)))+card('Ngân hàng đề theo ngành',list(Object.entries(tracks),([k,v])=>row(esc(v),Number((release29.bank||[]).filter(x=>x.track===k).reduce((n,x)=>n+Number(x.questions),0))+' câu · 10 cấp')))+card('Tài liệu tham khảo',list(release29.sources,x=>row(esc(tracks[x.track]),window.CEUI.safeLink(x.source_url,'Đọc tài liệu ↗'))));
 }
 if(tab==='services'){
@@ -522,8 +553,8 @@ if(tab==='arcade'){
   });
  }).catch(()=>{root.textContent='Không tải được Khu Giải Trí. Hãy tải lại trang.'});
 }
-window.CE3D?.mount($('content'));if(tab==='home')window.CEHome.mount($('content'),state,home34,btn,action,render,localRegion);if(tab==='world'&&$('vn-search'))$('vn-search').oninput=e=>{
- regionSearch=e.target.value;saveMapView();window.CEWorld.filterDirectory($('content'),vietnam,{regionSearch,selected:selectedRegion,zone:selectedZone});
+window.CE3D?.mount($('content'));if(tab==='home')window.CEHome.mount($('content'),state,home34,btn,action,render,localRegion,city39);if(tab==='world'&&$('vn-search'))$('vn-search').oninput=e=>{
+ regionSearch=e.target.value;saveMapView();window.CEWorld.filterDirectory($('content'),vietnam,{regionSearch,selected:selectedRegion,zone:selectedZone,cityLife:city39});
 };if(tab==='ranking'&&$('rankMode'))$('rankMode').onchange=e=>{rankMode=e.target.value;render()};if(tab==='archive')bindArchive();if(tab==='library'&&$('libraryTrack'))$('libraryTrack').onchange=e=>{libraryTrack=e.target.value;render()}}
 let passwordMode=null,passwordStatus=null;
 async function getPasswordStatus(uid){
@@ -645,7 +676,7 @@ function navigate(k,region=null,then=null,missionStop=null){
   then?.();
  };
  if(window.CEChrono)window.CEChrono.transition(paint);else paint();
- if(k==='ranking'&&Date.now()-lastRankSync>60000)refresh(['ce29_state']).catch(()=>{});
+ if(k==='ranking'&&Date.now()-lastRankSync>60000)refresh(['ce29_state','ce40_phase3_state']).catch(()=>{});
  if(k==='admin'&&adminState?.authorized)refresh(['ce26_admin_status']).catch(()=>{});
 }
 const activateTab=e=>{const button=e.target.closest('[data-tab]');if(button)navigate(button.dataset.tab);};
@@ -689,6 +720,7 @@ $('content').onclick=e=>{
  const reload=e.target.closest('[data-refresh-state]');if(reload){requestRefresh(reload);return;}
  const preview=e.target.closest('[data-city-preview]');if(preview){navigate('citylife',preview.dataset.cityPreview,null,preview.dataset.missionStop);return;}
  const mapEntry=e.target.closest('[data-view-region]');if(mapEntry){navigate('world',mapEntry.dataset.viewRegion);return;}
+ const modeBtn=e.target.closest('[data-map-mode]');if(modeBtn&&mapModes.includes(modeBtn.dataset.mapMode)){mapMode=modeBtn.dataset.mapMode;saveMapView();render();return;}
  const stop=e.target.closest('[data-city-stop]');if(stop){cityStop=stop.dataset.cityStop;render();$('content').querySelector('.ce39-stops [data-city-stop="'+cityStop+'"]')?.focus({preventScroll:true});return}if(e.target.closest('[data-ce33-walk]')){window.CE3D.walk();return}if(e.target.closest('[data-ce33-enter]')){window.CE3D.enter();return}if(e.target.closest('[data-ce32-focus]')){document.body.classList.toggle('ce32-focus');e.target.closest('[data-ce32-focus]').textContent=document.body.classList.contains('ce32-focus')?'Thoát chế độ game':'Chế độ game';return}const sceneToggle=e.target.closest('[data-ce31-toggle]');if(sceneToggle){window.CE3D.toggle(sceneToggle.closest('.ce31-stage').dataset.ce31Region);render();return}if(e.target.closest('[data-ce31-reset]')){window.CE3D.reset();return}if(e.target.closest('[data-ce31-full]')){const stage=e.target.closest('.ce31-stage');if(document.fullscreenElement)document.exitFullscreen?.();else stage.requestFullscreen?.().catch(()=>notice('Thiết bị không hỗ trợ toàn màn hình.',true));return}let mode=e.target.closest('[data-scene-mode]');if(mode){window.CEVisual.setMode(mode.dataset.sceneMode);render();return}if(e.target.closest('[data-scene-motion]')){window.CEVisual.toggleMotion();render();return}let jump=e.target.closest('[data-tab]');if(jump){navigate(jump.dataset.tab);return}let p=e.target.closest('[data-region]');if(p){selectedRegion=p.dataset.region;saveMapView();render();focusRegion();return}let z=e.target.closest('[data-zone]');if(z){selectedZone=z.dataset.zone;let list=vietnam.regions.filter(x=>selectedZone==='all'||x.zone===selectedZone);if(!list.some(x=>x.code===selectedRegion))selectedRegion=list[0]?.code;saveMapView();render();return}let t=e.target.closest('[data-world-tab]');if(t){let chosen=t.dataset.worldTab;if(chosen==='regional'){const reveal=()=>$('vn-workshop')?.scrollIntoView({behavior:'smooth',block:'center'});if(tab==='dashboard')navigate('world',vietnam.city,reveal);else reveal();return}if(chosen==='citylife'){navigate('citylife',tab==='world'?selectedRegion:null);return}if(tab==='world'&&selectedRegion!==vietnam.city&&['city','home','society'].includes(chosen)){notice('Bạn đang xem địa phương khác. Hãy chuyển cư trú để sử dụng chức năng tại đây.',true);return}navigate(chosen);return}let d=e.target.closest('[data-district]');if(d){districtFilter=d.dataset.district;render();return}let b=e.target.closest('[data-act]');if(b)action(b.dataset.act,JSON.parse(b.dataset.p),false,b)};
 $('content').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-region],g[data-world-tab],g[data-mission-stop]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}};
 $('content').onsubmit=e=>{
@@ -707,7 +739,11 @@ $('content').onsubmit=e=>{
   }
  }
  if(f.dataset.action==='career_task')p.choice=Number(p.choice);
- if(f.dataset.action==='global_ship')p.shipping=Math.max(1,Math.ceil(p.price*p.qty*globalEconomy.policy.shipping_bps/10000));
+ if(f.dataset.action==='global_ship'){
+  const bps=Number(p.shipping_bps)||globalEconomy.policy.shipping_bps;
+  delete p.shipping_bps;
+  p.shipping=Math.max(1,Math.ceil(p.price*p.qty*bps/10000));
+ }
  if(['exam_submit','soc_quiz_submit'].includes(f.dataset.action)){p.answers=Array.from({length:5},(_,i)=>Number(p['q'+i]));for(let i=0;i<5;i++)delete p['q'+i]}
  action(f.dataset.action,p,false,e.submitter);
 };

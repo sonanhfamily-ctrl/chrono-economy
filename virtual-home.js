@@ -50,7 +50,16 @@ window.CEHome = (() => {
       return {...item,...position};
     });
   }
-  function markup(state,data,region) {
+  function unlockedSouvenirs(cityLife) {
+    if (!window.CERegions?.identity) return [];
+    const done = new Set(Object.entries(cityLife?.progress || {}).filter(([, p]) => Number(p?.step) === 3).map(([code]) => code));
+    if (Number(cityLife?.step) === 3 && cityLife?.city) done.add(cityLife.city);
+    return [...done].map(code => {
+      const id = window.CERegions.identity(code);
+      return { code, emoji: id.emoji, badge: id.badge, ...id.souvenir };
+    });
+  }
+  function markup(state,data,region,cityLife=null) {
     if(homeCode!==state.home) {
       homeCode=state.home;
       floor=0;
@@ -63,18 +72,26 @@ window.CEHome = (() => {
     const style = region?.code && window.CERegions ? window.CERegions.style(region.code) : null;
     const regionBadge = region?.name ? ' · ' + esc(region.name) : '';
     const vistaNote = style?.name ? ' · Khung cảnh ' + esc(style.name) : '';
-    return '<article class="ce34-home" data-home-region="'+esc(region?.code||'')+'" data-home-terrain="'+esc(profile?.terrain||'metro')+'"><div class="section-head"><div><h2>Nhà ở 3D'+regionBadge+'</h2><p>'+esc(rooms[floor])+vistaNote+'</p></div>'+
+    const trophies = unlockedSouvenirs(cityLife);
+    const trophyRibbon = '<section class="ce34-trophies" aria-label="Tủ kỷ vật 34 tỉnh">'+
+      '<div class="section-head"><div><small class="ce-eyebrow">KỆ KỶ VẬT TRỐNG ĐỒNG</small><h3>Bộ sưu tập địa phương ('+trophies.length+'/34)</h3></div>'+
+      '<button type="button" class="ce-ghost-btn" data-tab="passport">Hộ chiếu 34 tỉnh ›</button></div>'+
+      (trophies.length
+        ? '<div class="ce34-trophy-list">'+trophies.map(t=>'<span class="ce-chip" title="'+esc(t.lore)+'">'+esc(t.emoji)+' '+esc(t.name)+'</span>').join('')+'</div>'
+        : '<p><small>Hoàn thành nhiệm vụ ở bất kỳ tỉnh nào để mở khóa kỷ vật 3D trưng bày trên kệ tường giữa hai cửa sổ Nhà ở 3D.</small></p>')+
+      '</section>';
+    return '<article class="ce34-home" data-home-region="'+esc(region?.code||'')+'" data-home-terrain="'+esc(profile?.terrain||'metro')+'" data-home-trophies="'+trophies.length+'"><div class="section-head"><div><h2>Nhà ở 3D'+regionBadge+'</h2><p>'+esc(rooms[floor])+vistaNote+' · <strong class="ce-gold">🏆 '+trophies.length+'/34 kỷ vật</strong></p></div>'+
       '<label>Ánh sáng <select data-home-light><option value="auto">Theo giờ máy chủ</option><option value="day">Ban ngày</option><option value="night">Ban đêm</option></select></label></div>'+
       (rooms.length>1?'<div class="ce34-home-tools">'+rooms.map((_,i)=>'<button type="button" data-home-floor="'+i+'" aria-pressed="'+(i===floor)+'">Tầng '+(i+1)+'</button>').join('')+'</div>':'')+
       '<div class="ce34-stage"><canvas hidden tabindex="0" aria-label="Nội thất 3D. Dùng WASD hoặc phím mũi tên để đi bộ."></canvas><p data-home-load role="status">Đang tải nội thất 3D…</p></div>'+
       '<div class="ce34-pad" hidden aria-label="Đi bộ">'+[['w','↑'],['a','←'],['s','↓'],['d','→']].map(([key,label])=>'<button type="button" data-home-key="'+key+'" aria-label="'+key+'">'+label+'</button>').join('')+'</div>'+
-      '<p><small>Kéo để xoay camera · cuộn hoặc chụm để thu phóng · WASD để đi · chạm vào nội thất để mở thao tác.</small></p>'+
+      '<p><small>Kéo để xoay camera · cuộn hoặc chụm để thu phóng · WASD để đi · chạm vào nội thất hoặc Kệ Kỷ Vật trên tường để xem.</small></p>'+
       '<div class="ce34-home-tools" data-home-pieces>'+piecesHere.map(p=>'<button type="button" data-home-select="'+esc(p.code)+'">'+esc(p.name)+'</button>').join('')+'</div>'+
-      '<div data-home-detail></div>'+(data?'':'<p><small>Máy chủ chưa bật lưu vị trí và hiệu ứng từng vật. Bạn vẫn có thể khám phá 3D và sử dụng các nút sinh hoạt bên dưới.</small></p>')+
+      '<div data-home-detail></div>'+trophyRibbon+(data?'':'<p><small>Máy chủ chưa bật lưu vị trí và hiệu ứng từng vật. Bạn vẫn có thể khám phá 3D và sử dụng các nút sinh hoạt bên dưới.</small></p>')+
       '</article>';
   }
 
-  function mount(host,state,data,btn,action,render,region) {
+  function mount(host,state,data,btn,action,render,region,cityLife=null) {
     const root = host.querySelector('.ce34-home');
     if(!root) return;
     const canvas = root.querySelector('canvas');
@@ -83,6 +100,7 @@ window.CEHome = (() => {
     const mode = root.querySelector('[data-home-light]');
     const items = pieces(state,data);
     const here = items.filter(p=>p.floor===floor);
+    const trophies = unlockedSouvenirs(cityLife);
     const token = generation;
     const offsetMs = Number.isFinite(Date.parse(state.server_time)) ? Date.parse(state.server_time) - Date.now() : 0;
     let sync = ()=>{};
@@ -90,6 +108,15 @@ window.CEHome = (() => {
     mode.value=lighting;
     mode.onchange=()=>{lighting=mode.value;changeLight()};
     function detail() {
+      if(selected==='__trophies__'){
+        root.querySelectorAll('[data-home-select]').forEach(b=>b.setAttribute('aria-pressed','false'));
+        panel.innerHTML='<h3>Kệ Kỷ Vật Trống Đồng ('+trophies.length+'/34)</h3>'+
+          (trophies.length
+            ? '<p>Các kỷ vật địa phương đang trưng bày trên tường nhà:</p><ul>'+trophies.slice(0,12).map(t=>'<li><b>'+esc(t.emoji+' '+t.name)+'</b> — '+esc(t.lore)+'</li>').join('')+'</ul>'
+            : '<p>Kệ đang sẵn sàng đón kỷ vật đầu tiên. Hãy hoàn thành nhiệm vụ địa phương để mở khóa!</p>')+
+          '<button type="button" data-tab="passport">Mở Hộ chiếu 34 tỉnh</button>';
+        return;
+      }
       const item=items.find(p=>p.code===selected);
       root.querySelectorAll('[data-home-select]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.homeSelect===selected)));
       if(!item){panel.innerHTML='';return}
@@ -307,6 +334,36 @@ window.CEHome = (() => {
         box('vista boat r',2.7,1.16,-5.05,.9,.18,.32,'#8d5736',back);
         for(const x of [-3.6,-2.2,2.2,3.5])cone('vista palm',x,1.58,-5.6,.55,.85,vistaStyle.grass,back);
       }
+      // Wall-mounted Dong Son Souvenir Gallery centered between the two windows (zero floor collision).
+      const shelfGroup=new B.TransformNode('trophy shelf',scene);
+      shelfGroup.parent=back;
+      const pickTrophy=m=>{m.isPickable=true;m.metadata={homeItem:'__trophies__'};return m};
+      pickTrophy(box('trophy backing',0,1.88,-3.88,2.95,1.02,.05,'#4c3629',shelfGroup));
+      pickTrophy(box('trophy trim',0,2.38,-3.84,2.98,.05,.07,'#e8b860',shelfGroup));
+      for(const sy of [1.48,1.94]){
+        pickTrophy(box('trophy ledge',0,sy,-3.74,2.82,.06,.28,'#8c5e3c',shelfGroup));
+      }
+      trophies.slice(0,12).forEach((t,idx)=>{
+        const row=Math.floor(idx/6),col=idx%6;
+        const tx=-1.1+col*.44,ty=(row===0?1.97:1.51),tz=-3.74;
+        pickTrophy(box('trophy plinth '+t.code,tx,ty+.03,tz,.24,.06,.18,'#2b221e',shelfGroup));
+        if(['peak','waterfall','bud'].includes(t.shape)){
+          const m=cone('trophy '+t.code,tx,ty+.18,tz,.22,.26,t.color,shelfGroup);
+          pickTrophy(m);
+        }else if(['ship','bridge'].includes(t.shape)){
+          pickTrophy(box('trophy '+t.code,tx,ty+.11,tz,.26,.09,.1,t.color,shelfGroup));
+          pickTrophy(box('trophy top '+t.code,tx,ty+.21,tz,.14,.14,.05,t.accent,shelfGroup));
+        }else if(['drum','lantern','coffee','lotus','kiln'].includes(t.shape)){
+          const c=B.MeshBuilder.CreateCylinder('trophy '+t.code,{diameter:.18,height:.22,tessellation:10},scene);
+          c.position=V(tx,ty+.17,tz);
+          if(!materials.has(t.color)){const m=new B.StandardMaterial(t.color,scene);m.diffuseColor=color(t.color);m.specularColor=color('#252525');materials.set(t.color,m);}
+          c.material=materials.get(t.color);c.parent=shelfGroup;pickTrophy(c);
+          pickTrophy(box('trophy rim '+t.code,tx,ty+.28,tz,.14,.05,.14,t.accent,shelfGroup));
+        }else{
+          pickTrophy(box('trophy '+t.code,tx,ty+.16,tz,.14,.22,.14,t.color,shelfGroup));
+          pickTrophy(box('trophy cap '+t.code,tx,ty+.3,tz,.2,.08,.2,t.accent,shelfGroup));
+        }
+      });
       walls.push([back,()=>camera.position.z>0]);
       const side=new B.TransformNode('side wall',scene);
       box('sage wall',-4.8,1.48,0,.18,2.96,depth,'#8caa9a',side);

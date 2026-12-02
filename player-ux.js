@@ -121,7 +121,11 @@ window.CEPlayerUX = (() => {
     CARO_QUEUE_RATE_LIMIT: { text: 'Bạn thao tác ghép bàn quá nhanh. Hãy chờ vài giây.' },
     ROOM_BAD_REQUEST: { text: 'Yêu cầu quản lý bàn trực tuyến không hợp lệ.' },
     ROOM_CHANGED: { text: 'Trạng thái bàn chơi vừa thay đổi. Hãy cập nhật lại danh sách bàn.' },
-    ROOM_UNAVAILABLE: { text: 'Bàn chơi không còn tồn tại hoặc bạn không còn quyền thao tác.' }
+    ROOM_UNAVAILABLE: { text: 'Bàn chơi không còn tồn tại hoặc bạn không còn quyền thao tác.' },
+    NOT_RESTING: { text: 'Nhân vật hiện không ở trạng thái nghỉ ngơi nên không cần thức dậy sớm.' },
+    MILESTONE_UNAVAILABLE: { text: 'Mốc thưởng Hộ chiếu Trống Đồng không hợp lệ.' },
+    MILESTONE_NOT_REACHED: { text: 'Bạn chưa hoàn thành đủ số tỉnh thành để nhận mốc thưởng Hộ chiếu này.', actionTab: 'world', actionLabel: 'Khám phá bản đồ' },
+    MILESTONE_ALREADY_CLAIMED: { text: 'Bạn đã nhận thưởng mốc Hộ chiếu này trước đó rồi.' }
   };
 
   function translateError(raw) {
@@ -271,11 +275,14 @@ window.CEPlayerUX = (() => {
     ).join('') + '</section>';
   }
 
-  // Incremental RPC planner: fetch only affected state slices after each player action instead of all 12 RPCs.
+  // Incremental RPC planner: fetch only affected state slices after each player action instead of all RPCs.
   const actionSlices = {
-    city_life_quest: ['ce39_city_life_state', 'ce23_state', 'ce27_state'],
+    city_life_quest: ['ce39_city_life_state', 'ce40_phase3_state', 'ce23_state', 'ce27_state'],
+    passport_claim: ['ce40_phase3_state', 'ce23_state'],
     eat: ['ce23_state'],
     rest: ['ce23_state'],
+    nap: ['ce23_state'],
+    wake: ['ce23_state'],
     life_refresh: ['ce23_state'],
     free_activity: ['ce23_state'],
     event_open: ['ce23_state'],
@@ -306,7 +313,7 @@ window.CEPlayerUX = (() => {
     soc_quiz_submit: ['ce27_state', 'ce23_state'],
     soc_scenario: ['ce27_state', 'ce23_state'],
     exam_start: ['ce23_state'],
-    exam_submit: ['ce23_state', 'ce36_career_state'],
+    exam_submit: ['ce23_state', 'ce36_career_state', 'ce40_phase3_state'],
     career_task: ['ce36_career_state', 'ce23_state'],
     deposit: ['ce23_state'],
     withdraw: ['ce23_state'],
@@ -330,7 +337,7 @@ window.CEPlayerUX = (() => {
     global_ship: ['ce26_state', 'ce23_state', 'ce25_state'],
     global_store_buy: ['ce26_state', 'ce23_state'],
     vn_buy: ['ce28_state', 'ce23_state'],
-    city_move: ['ce24_social_state', 'ce25_state', 'ce27_state', 'ce28_state', 'ce39_city_life_state', 'ce23_state'],
+    city_move: ['ce24_social_state', 'ce25_state', 'ce27_state', 'ce28_state', 'ce39_city_life_state', 'ce40_phase3_state', 'ce23_state'],
     city_donate: ['ce25_state', 'ce28_state', 'ce23_state'],
     city_vote: ['ce25_state'],
     city_visit: ['ce25_state', 'ce23_state'],
@@ -341,6 +348,71 @@ window.CEPlayerUX = (() => {
 
   function rpcPlanForAction(actionName) {
     return Object.hasOwn(actionSlices, actionName) ? actionSlices[actionName].slice() : null;
+  }
+
+  function playerBuffs({ state, society, vietnam, phase3 }) {
+    if (phase3?.buffs) return { ...phase3.buffs, live: true };
+    const skills = new Map((state?.skills || []).map(s => [s.track, Number(s.level) || 0]));
+    const code = vietnam?.city || 'hanoi';
+    const adv = window.CERegions?.tradeAdvantage ? window.CERegions.tradeAdvantage(code) : { workshopBps: 11500, shipDiscountBps: 0, civicBonusBps: 0, careerBonusBps: 0 };
+    const rep = Number(society?.reputation || 0);
+    const repBonus = rep >= 50 ? 10 : rep >= 25 ? 5 : 0;
+    return {
+      city: code,
+      workshop_bps: adv.workshopBps,
+      ship_discount_pct: Math.round((adv.shipDiscountBps || 0) / 100),
+      manufacturing_speed_pct: Math.min(40, (skills.get('manufacturing') || 0) * 5),
+      green_cost_pct: Math.min(32, (skills.get('green') || 0) * 4),
+      finance_loan_pct: Math.min(40, (skills.get('finance') || 0) * 5),
+      civic_bonus_pct: Math.round((adv.civicBonusBps || 0) / 100) + Math.min(20, ((skills.get('policy') || 0) + (skills.get('leadership') || 0)) * 2),
+      career_bonus_pct: Math.round((adv.careerBonusBps || 0) / 100) + repBonus,
+      reputation: rep,
+      live: false
+    };
+  }
+
+  function buffsCard(ctx) {
+    const b = playerBuffs(ctx);
+    const pills = [
+      ['Sản xuất nhanh', '-' + b.manufacturing_speed_pct + '% thời gian mẻ', 'Chứng chỉ Sản xuất (5%/cấp)'],
+      ['Tiết kiệm điện nước', '-' + b.green_cost_pct + '% phí xưởng', 'Chứng chỉ Kinh tế xanh (4%/cấp)'],
+      ['Giảm phí vay vốn', '-' + b.finance_loan_pct + '% phí vay', 'Chứng chỉ Tài chính (5%/cấp)'],
+      ['Thưởng công ích', '+' + b.civic_bonus_pct + '% lương ca', 'Chính sách/Lãnh đạo + Vùng miền'],
+      ['Thưởng việc chuyên môn', '+' + b.career_bonus_pct + '% thu nhập', 'Uy tín (' + b.reputation + '/100) + Đô thị'],
+      ['Ưu đãi vận chuyển cảng', '-' + b.ship_discount_pct + '% phí ship', 'Khi cư trú hoặc giao dịch với tỉnh cảng biển']
+    ];
+    return '<article class="ce-buffs-card"><div class="section-head"><div><small class="ce-eyebrow">HIỆU ỨNG THỰC TẾ · PHA 3</small><h2>Đặc quyền Chứng chỉ, Uy tín & Địa phương</h2></div>' +
+      '<span class="ce-chip">' + (b.live ? 'Đang kích hoạt trên máy chủ' : 'Chờ áp dụng migration 30') + '</span></div>' +
+      '<div class="ce-buff-grid">' + pills.map(([title, val, sub]) =>
+        '<div class="ce-buff-item"><small>' + esc(title) + '</small><strong>' + esc(val) + '</strong><span>' + esc(sub) + '</span></div>'
+      ).join('') + '</div></article>';
+  }
+
+  function chronoForecast({ base, globalEconomy, vietnam }) {
+    const season = Number(base?.season) || 1;
+    const seasonNames = ['Xuân', 'Hạ', 'Thu', 'Đông'];
+    const cur = seasonNames[season - 1] || 'Xuân';
+    const next = seasonNames[season % 4];
+    const guides = {
+      1: 'Mùa Xuân ổn định: thích hợp tích trữ nguyên liệu và nâng cấp chứng chỉ Học viện.',
+      2: 'Mùa Hạ: trần chi tiêu Suất ăn của NPC giảm (CE$20) — hãy dịch chuyển sản xuất sang Nội thất hoặc Thiết bị.',
+      3: 'Mùa Thu: nhu cầu 3 ngành cân bằng — cơ hội tốt ôm Nội thất chuẩn bị đón sóng Mùa Đông.',
+      4: 'Mùa Đông: NPC chi mạnh tới CE$60/đơn Nội thất — thời điểm vàng cho xưởng Gỗ & giao thương liên tỉnh!'
+    };
+    const signals = (globalEconomy?.signals || []).map(s =>
+      '<p class="ce-forecast-signal">⚡ <b>' + esc(s.signal) + '</b> · Dự kiến công bố sau ' + Number(s.days_until) + ' ngày game</p>'
+    ).join('');
+    const regions = vietnam?.regions || [];
+    const cheapAgro = regions.filter(r => window.CERegions?.profile?.(r.code)?.terrain === 'delta').slice(0, 3).map(r => r.name).join(', ');
+    const ports = regions.filter(r => window.CERegions?.profile?.(r.code)?.terrain === 'port').slice(0, 3).map(r => r.name).join(', ');
+    return '<article class="ce-forecast-card"><div class="section-head"><div><small class="ce-eyebrow">CHRONO FORECAST · DỰ BÁO THỜI GIAN</small><h2>Chu kỳ Mùa ' + esc(cur) + ' → ' + esc(next) + '</h2></div>' +
+      '<span class="ce-chip">Ngày ' + (Number(base?.game_day || 0) + 1) + '</span></div>' +
+      '<p>' + esc(guides[season] || guides[1]) + '</p>' +
+      (signals || '<p><small>Chưa có tín hiệu cánh bướm sắp mở trong 2 ngày game tới.</small></p>') +
+      '<div class="ce-forecast-tips">' +
+        (cheapAgro ? '<div><small>Nguồn xưởng nông sản ưu đãi (-15%)</small><b>' + esc(cheapAgro) + '…</b></div>' : '') +
+        (ports ? '<div><small>Cửa ngõ cảng giảm 45% phí ship</small><b>' + esc(ports) + '…</b></div>' : '') +
+      '</div></article>';
   }
 
   return {
@@ -355,6 +427,9 @@ window.CEPlayerUX = (() => {
     isOnboardingHidden,
     setOnboardingHidden,
     todayStrip,
-    rpcPlanForAction
+    rpcPlanForAction,
+    playerBuffs,
+    buffsCard,
+    chronoForecast
   };
 })();

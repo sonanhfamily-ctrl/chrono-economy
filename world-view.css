@@ -51,3 +51,64 @@
   .vn-local-header button{width:100%}
   .vn-quest-summary button{width:100%}
 }
+
+/* V3.25 · Bản đồ chữ S, chế độ bản đồ, thẻ bản sắc địa phương & Hộ chiếu Trống Đồng 34 tỉnh */
+.vn-layout{grid-template-columns:minmax(310px,1.08fr) minmax(0,2.2fr)}
+@media(max-width:1180px){.vn-layout{grid-template-columns:minmax(265px,.95fr) minmax(0,1.9fr)}}
+@media(max-width:920px){.vn-layout{grid-template-columns:1fr}}
+.vn-hero-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.vn-map-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.32rem;margin:.45rem 0 .2rem}
+.vn-map-modes button{margin:0;min-height:38px;font-size:.78rem;padding:.35rem .38rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #3c6075;background:#12273a;color:#c7dfeb}
+.vn-map-modes button[aria-pressed=true]{background:#5ee8c126;border-color:#5ee8c1;color:#d6fff2;font-weight:700}
+.vn-map-panel .vn-map{max-height:520px;background:radial-gradient(at 42% 38%,#14394d,#091d2e 74%);border:1px solid #355d73}
+.vn-map-legend{display:flex;flex-wrap:wrap;gap:.35rem .65rem;margin:.55rem 0 .25rem;font-size:.74rem;color:#b8d4e0}
+.vn-map-legend span{display:inline-flex;align-items:center;gap:.28rem}
+.vn-map-legend i{display:inline-block;width:9px;height:9px;border-radius:3px}
+.vn-legend-gold{color:#f3cb74;font-weight:650}
+.vn-directory button .vn-stamp-dot{margin-inline-start:auto;color:#f3cb74;font-size:.82rem}
+.vn-pin:hover polygon,.vn-pin:focus-visible polygon,.vn-pin:hover rect,.vn-pin:focus-visible rect{stroke:#fff;stroke-width:2.6}
+
+.vn-identity-card{margin:.8rem 0;padding:.85rem .95rem;border:1px solid #41677d;border-left:3px solid var(--local-accent,#5ee8c1);border-radius:.75rem;background:linear-gradient(125deg,#172d44,#101f36 78%)}
+.vn-identity-top{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-bottom:.7rem}
+.vn-identity-emoji{display:grid;place-items:center;width:44px;height:44px;flex:none;font-size:1.55rem;border-radius:11px;background:#0e2135;border:1px solid #3e6478}
+.vn-identity-top>div{flex:1 1 200px;min-width:0}
+.vn-identity-spec{margin:.18rem 0 0;font-size:.88rem;color:#dcebf3}
+.vn-perk-pill{flex:none;padding:.28rem .65rem;border-radius:999px;border:1px solid var(--perk-color,#5ee8c1);background:#0c1e32;color:var(--perk-color,#5ee8c1);font-size:.77rem;font-weight:700}
+.vn-identity-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.55rem}
+.vn-identity-grid>div{padding:.6rem .72rem;border:1px solid #325268;border-radius:.55rem;background:#102238}
+.vn-identity-grid small{display:block;color:#9cc3d4;font-size:.73rem;margin-bottom:.16rem}
+.vn-identity-grid p{margin:0;font-size:.83rem;line-height:1.4;color:#e3f1f8}
+.vn-unlocked{color:#5ee8c1;font-weight:700}
+.vn-route-compare{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-top:.65rem;padding:.55rem .72rem;border-radius:.55rem;border:1px dashed #4d7e8d;background:#0f2539;font-size:.82rem;color:#cfe8f0}
+
+.vn-passport-hero{display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap;padding:clamp(1rem,2.4vw,1.5rem);margin:0 0 1rem;border:1px solid #4c6c82;border-radius:14px;background:linear-gradient(125deg,#182f48,#111d36 72%)}
+.vn-passport-hero>div:nth-child(2){flex:1 1 260px;min-width:0}
+.vn-passport-hero h2{margin:.15rem 0 .35rem;font-size:clamp(1.3rem,2.5vw,1.85rem);color:#f5d07a}
+.vn-passport-hero p{margin:.2rem 0;color:#cadbe8}
+.vn-passport-ring{width:88px;height:88px;flex:none}
+.vn-milestone-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.7rem}
+.vn-milestone{display:flex;flex-direction:column;justify-content:space-between;gap:.6rem;padding:.85rem;border:1px solid #38556c;border-radius:12px;background:#13253d}
+.vn-milestone.reached{border-color:#e8b860;background:linear-gradient(140deg,#25283a,#13243b)}
+.vn-milestone.claimed{border-color:#5ee8c1;background:linear-gradient(140deg,#153139,#122238)}
+.vn-milestone h3{margin:.18rem 0 .28rem;font-size:1.02rem}
+.vn-milestone p{margin:0;font-size:.83rem;color:#c2d7e5}
+.vn-milestone-cta button{margin:0;width:100%}
+.vn-passport-chapter{margin:1.1rem 0}
+.vn-stamp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:.7rem}
+.vn-stamp{display:flex;flex-direction:column;gap:.45rem;margin:0;padding:.85rem;border:1px solid #355068;border-radius:12px;background:#122238}
+.vn-stamp.stamped{border-color:#e8b860;background:linear-gradient(155deg,#24263b,#112036 68%)}
+.vn-stamp.active{border-color:#52b4e0}
+.vn-stamp.here{box-shadow:inset 0 0 0 1px #5ee8c1}
+.vn-stamp-head{display:flex;align-items:center;gap:.55rem}
+.vn-stamp-emoji{font-size:1.45rem;line-height:1;flex:none}
+.vn-stamp-head>div{flex:1;min-width:0}
+.vn-stamp-head h3{margin:0;font-size:.98rem}
+.vn-stamp-head small{display:block;font-size:.75rem;color:#9fc2d4}
+.vn-stamp-seal{flex:none;padding:2px 7px;border-radius:999px;font-size:.7rem;font-weight:700;border:1px solid #426278;color:#b2cde0;white-space:nowrap}
+.vn-stamp.stamped .vn-stamp-seal{border-color:#e8b860;background:#e8b86022;color:#f7d586}
+.vn-stamp-souvenir{margin:0;font-size:.82rem;color:#e0f4ee}
+.vn-stamp-lore{margin:0;font-size:.78rem;color:#a9c2d4;flex:1}
+.vn-stamp-actions{display:flex;gap:.4rem;margin-top:.2rem}
+.vn-stamp-actions button{flex:1;margin:0;min-height:38px;font-size:.78rem;padding:.35rem .5rem}
+@media(max-width:920px){.vn-map-panel .vn-map{max-height:340px}}
+

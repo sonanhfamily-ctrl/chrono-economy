@@ -6,6 +6,7 @@ const num=n=>Number(n||0).toLocaleString('vi-VN');
 const icons={dashboard:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',world:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',city:'M3 21h18 M5 21V9h6v12 M11 21V3h8v18 M14 7h2 M14 11h2 M14 15h2',society:'M16 21v-3a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v3 M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 3a4 4 0 0 1 0 8 M18 15a4 4 0 0 1 3 4v2',economy:'M3 7h18v14H3z M7 7V3h10v4 M3 12h18 M10 12v3h4v-3',global:'M3 20V4 M3 20h18 M6 15l5-6 4 3 6-7',trade:'M3 7h12v10H3z M15 10h4l3 4v3h-7 M6 20h2 M17 20h2',services:'M3 7l9-4 9 4-9 4z M3 12l9 4 9-4 M3 17l9 4 9-4',life:'M12 21S3 15 3 8a5 5 0 0 1 9-2 5 5 0 0 1 9 2c0 7-9 13-9 13z',home:'M3 10l9-7 9 7 M5 9v12h14V9 M9 21v-7h6v7',family:'M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13z',friends:'M4 21v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3 M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M19 8v6 M16 11h6',academy:'M2 9l10-5 10 5-10 5z M6 11v6l6 3 6-3v-6',library:'M4 3h6a2 2 0 0 1 2 2v16a3 3 0 0 0-3-3H4z M20 3h-6a2 2 0 0 0-2 2 M12 21a3 3 0 0 1 3-3h5V3',scenarios:'M12 2l-8 12h7l-1 8 10-13h-8z',archive:'M3 3h18v5H3z M5 8v13h14V8 M9 12h6',admin:'M12 2l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6z M8 12l3 3 5-6'};
 Object.assign(icons,{
  citylife:'M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 12l2 2 4-4 M8 17h8',
+ passport:'M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M12 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6 M9 17h6',
  arcade:'M7 8h10c2 0 3 2 4 6l1 4c0 2-2 3-4 1l-3-3H9l-3 3c-2 2-4 1-4-1l1-4c1-4 2-6 4-6z M7 11v4 M5 13h4 M16 12h.1 M19 14h.1',
  ledger:'M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6 M9 16h3',
  ranking:'M3 21h18 M5 21v-7h4v7 M10 21V4h4v17 M15 21V9h4v12',
@@ -14,7 +15,7 @@ Object.assign(icons,{
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+(icons[k]||icons.dashboard)+'"/></svg>';
 const spaces=[
  {id:'dashboard',label:'Trang chủ',icon:'dashboard',items:[['dashboard','Trang chủ']]},
- {id:'world',label:'Việt Nam & Đô thị',icon:'world',items:[['world','Bản đồ 34 tỉnh'],['citylife','Nhiệm vụ địa phương'],['city','Hội đồng & Công ích'],['society','Cư dân NPC']]},
+ {id:'world',label:'Việt Nam & Đô thị',icon:'world',items:[['world','Bản đồ 34 tỉnh'],['passport','Hộ chiếu 34 tỉnh'],['citylife','Nhiệm vụ địa phương'],['city','Hội đồng & Công ích'],['society','Cư dân NPC']]},
  {id:'economy',label:'Kinh tế & Tài chính',icon:'economy',items:[['economy','Ngân hàng & Xưởng'],['trade','Giao thương'],['global','Đầu tư'],['services','Dịch vụ'],['ledger','Sổ giao dịch']]},
  {id:'home',label:'Nhà & Cuộc sống',icon:'home',items:[['home','Nhà ở 3D'],['life','Nhu cầu & Biến cố'],['family','Gia đình'],['friends','Bạn bè']]},
  {id:'academy',label:'Học viện & Sự nghiệp',icon:'academy',items:[['academy','Thi chứng chỉ & Việc'],['library','Thư viện & Luyện thi'],['scenarios','Cánh bướm']]},
