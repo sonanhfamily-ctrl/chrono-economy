@@ -12,21 +12,46 @@ Object.assign(icons,{
  menu:'M4 6h16 M4 12h16 M4 18h16'
 });
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="'+(icons[k]||icons.dashboard)+'"/></svg>';
-const groups=[
- ['Khám phá',[['dashboard','Trang chủ'],['world','Bản đồ Việt Nam'],['citylife','Thành phố sống'],['arcade','Khu Giải Trí']]],
- ['Cuộc sống',[['life','Nhu cầu'],['home','Nhà ở'],['family','Gia đình'],['friends','Bạn bè'],['society','Cư dân'],['city','Quản lý đô thị']]],
- ['Kinh tế',[['economy','Kinh doanh'],['ledger','Giao dịch'],['global','Đầu tư'],['trade','Giao thương'],['services','Dịch vụ']]],
- ['Học tập',[['academy','Học viện'],['library','Thư viện'],['scenarios','Cánh bướm']]],
- ['Hệ thống',[['ranking','Bảng xếp hạng'],['archive','Dữ liệu cũ'],['admin','Quản trị']]]
+const spaces=[
+ {id:'dashboard',label:'Trang chủ',icon:'dashboard',items:[['dashboard','Trang chủ']]},
+ {id:'world',label:'Việt Nam & Đô thị',icon:'world',items:[['world','Bản đồ 34 tỉnh'],['citylife','Nhiệm vụ địa phương'],['city','Hội đồng & Công ích'],['society','Cư dân NPC']]},
+ {id:'economy',label:'Kinh tế & Tài chính',icon:'economy',items:[['economy','Ngân hàng & Xưởng'],['trade','Giao thương'],['global','Đầu tư'],['services','Dịch vụ'],['ledger','Sổ giao dịch']]},
+ {id:'home',label:'Nhà & Cuộc sống',icon:'home',items:[['home','Nhà ở 3D'],['life','Nhu cầu & Biến cố'],['family','Gia đình'],['friends','Bạn bè']]},
+ {id:'academy',label:'Học viện & Sự nghiệp',icon:'academy',items:[['academy','Thi chứng chỉ & Việc'],['library','Thư viện & Luyện thi'],['scenarios','Cánh bướm']]},
+ {id:'arcade',label:'Giải trí & Xếp hạng',icon:'arcade',items:[['arcade','Khu Giải Trí'],['ranking','Bảng xếp hạng'],['archive','Dữ liệu cũ']]},
+ {id:'admin',label:'Quản trị',icon:'admin',adminOnly:true,items:[['admin','Giám sát quản trị']]}
 ];
-const names=Object.fromEntries(groups.flatMap(([,items])=>items));
+const groups=spaces.map(s=>[s.label,s.items]);
+const names=Object.fromEntries(spaces.flatMap(s=>s.items));
 const title=(key,admin)=>Object.hasOwn(names,key)&&(key!=='admin'||admin)?names[key]:'';
-const shortcuts=[['dashboard','Trang chủ'],['world','Bản đồ'],['citylife','Nhiệm vụ'],['arcade','Giải trí']];
+const spaceOf=key=>spaces.find(s=>s.items.some(([k])=>k===key))||spaces[0];
+const shortcuts=[['dashboard','Trang chủ'],['world','Việt Nam'],['economy','Kinh tế'],['arcade','Giải trí']];
 function mobileNav(){
- return shortcuts.map(([key,label])=>'<button type="button" data-tab="'+key+'">'+icon(key)+'<span>'+label+'</span></button>').join('')+
+ return shortcuts.map(([key,label])=>'<button type="button" data-tab="'+key+'" data-space="'+key+'">'+icon(key)+'<span>'+label+'</span></button>').join('')+
   '<button type="button" id="menuToggle" aria-haspopup="dialog" aria-controls="mobileMenu" aria-expanded="false">'+icon('menu')+'<span>Menu</span></button>';
 }
-function nav(tab,admin){return groups.map(([title,items])=>'<section class="nav-group"><small>'+title+'</small>'+items.filter(([k])=>k!=='admin'||admin).map(([k,v])=>'<button type="button" data-tab="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+icon(k)+'<span>'+v+'</span></button>').join('')+'</section>').join('')}
+function nav(tab,admin){
+ const active=spaceOf(tab).id;
+ const primary=spaces.filter(s=>!s.adminOnly);
+ const system=admin?spaces.filter(s=>s.adminOnly):[];
+ const renderBtn=s=>'<button type="button" data-tab="'+s.id+'" data-space="'+s.id+'" '+(active===s.id?'aria-current="page"':'')+'>'+icon(s.icon)+'<span>'+esc(s.label)+'</span>'+(s.items.length>1?'<small class="ce-nav-subcount">'+s.items.length+'</small>':'')+'</button>';
+ return '<section class="nav-group"><small>Không gian</small>'+primary.map(renderBtn).join('')+'</section>'+
+  (system.length?'<section class="nav-group"><small>Hệ thống</small>'+system.map(renderBtn).join('')+'</section>':'');
+}
+function subnav(tab,admin){
+ const space=spaceOf(tab);
+ if(!space||(space.adminOnly&&!admin)||space.items.length<=1)return '';
+ return space.items.filter(([k])=>k!=='admin'||admin).map(([k,label])=>
+  '<button type="button" data-tab="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+icon(k)+'<span>'+esc(label)+'</span></button>'
+ ).join('');
+}
+function mobileTabs(tab,admin){
+ return spaces.filter(s=>!s.adminOnly||admin).map(s=>
+  '<section class="nav-group"><small>'+esc(s.label)+'</small>'+
+  s.items.filter(([k])=>k!=='admin'||admin).map(([k,v])=>'<button type="button" data-tab="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+icon(k)+'<span>'+esc(v)+'</span></button>').join('')+
+  '</section>'
+ ).join('');
+}
 const jump=(k,label,primary=false)=>'<button type="button" class="ce-jump'+(primary?' ce320-primary':'')+'" data-tab="'+k+'">'+icon(k)+'<span>'+esc(label)+'</span><span aria-hidden="true">›</span></button>';
 const metric=(k,label,value,foot)=>'<div class="metric"><div class="metric-label">'+icon(k)+esc(label)+'</div><strong>'+esc(value)+'</strong><small>'+esc(foot)+'</small></div>';
 const labels={hunger:'No bụng',energy:'Năng lượng',fun:'Giải trí',social:'Xã hội',health:'Sức khỏe',hygiene:'Vệ sinh'};
@@ -38,5 +63,5 @@ return '<div class="page-heading"><div><small>VIETNAM LIVING WORLD</small><h2>Xi
 function safeLink(url,label){try{const u=new URL(url);if(u.protocol!=='https:')return '';return '<a target="_blank" rel="noopener noreferrer" href="'+esc(u.href)+'">'+esc(label)+'</a>'}catch{return ''}}
 function lesson(l,academic){const imported=(academic?.lesson_titles||[]).some(x=>x.track===l.track&&x.title===l.title);const body=String(l.body||'');const match=body.match(/https?:\/\/[^\s]+$/);const content=match?body.slice(0,match.index).replace(/(?:Nguồn|Học liệu tham khảo):\s*$/,'').trim():body;
 return '<details class="lesson"><summary><span class="lesson-symbol">'+icon('library')+'</span><span><small>'+esc(l.tier)+(imported?' · Việt Nam 2026':'')+'</small><b>'+esc(l.title)+'</b></span><span class="expand-mark">+</span></summary><div class="lesson-body"><p>'+esc(content)+'</p>'+(match?safeLink(match[0],'Đọc nguồn tham khảo ↗'):'')+'</div></details>'}
-return {nav,mobileNav,title,dashboard,needs,lesson,safeLink,icon,jump,groups};
+return {nav,subnav,mobileTabs,mobileNav,spaceOf,spaces,title,dashboard,needs,lesson,safeLink,icon,jump,groups};
 })();

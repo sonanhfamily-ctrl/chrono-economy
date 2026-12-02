@@ -165,6 +165,47 @@
 @keyframes ce-out{to{opacity:0}}
 @keyframes ce-in{from{opacity:0;transform:translateY(8px)}}
 
+/* Pha 1 & 2 · Đồng bộ Chrono Đông Sơn cho 6 không gian, sub-tab, đếm ngược và các màn hình kinh tế/đời sống */
+:root[data-theme=chrono] :is(.ce-view-head,.ce-stat,.ce-subtabs,.ce-today-chip){
+  border:1px solid var(--ce-line);border-radius:0;box-shadow:none;
+  clip-path:polygon(var(--ce-cut-sm) 0,100% 0,100% calc(100% - var(--ce-cut-sm)),calc(100% - var(--ce-cut-sm)) 100%,0 100%,0 var(--ce-cut-sm));
+}
+:root[data-theme=chrono] .ce-view-head{
+  background:linear-gradient(var(--ce-jade) 0 0) top right/18px 2px no-repeat,linear-gradient(var(--ce-jade) 0 0) top right/2px 18px no-repeat,var(--ce-bg-1);
+}
+:root[data-theme=chrono] .ce-eyebrow{font-family:var(--ce-font-display);letter-spacing:.14em;color:var(--ce-jade)}
+:root[data-theme=chrono] .ce-subtabs{background:var(--ce-bg-1);padding:.36rem}
+:root[data-theme=chrono] .ce-subtabs button{border-radius:var(--ce-radius);border:1px solid transparent;background:transparent;color:var(--ce-ink-2);font-family:var(--ce-font-body);font-weight:500}
+:root[data-theme=chrono] .ce-subtabs button:hover:not(:disabled){background:var(--ce-bg-2);color:var(--ce-ink);border-color:var(--ce-line)}
+:root[data-theme=chrono] .ce-subtabs button[aria-current=page]{background:#5ee8c11c;border-color:var(--ce-jade);color:var(--ce-jade);font-weight:650}
+:root[data-theme=chrono] .ce-nav-subcount{background:var(--ce-bg-2);color:var(--ce-ink-3);font-family:var(--ce-font-display)}
+:root[data-theme=chrono] .ce-sidebar .nav-group button[aria-current=page] .ce-nav-subcount{background:#5ee8c122;color:var(--ce-jade)}
+:root[data-theme=chrono] .ce-stat{background:var(--ce-bg-1)}
+:root[data-theme=chrono] .ce-stat strong{font-family:var(--ce-font-display);font-weight:700}
+:root[data-theme=chrono] .ce-stat[data-tone=jade] strong{color:var(--ce-jade)}
+:root[data-theme=chrono] .ce-stat[data-tone=bronze] strong{color:var(--ce-bronze)}
+:root[data-theme=chrono] .ce-stat[data-tone=signal] strong{color:var(--ce-signal)}
+:root[data-theme=chrono] .ce-stat[data-tone=violet] strong{color:var(--ce-violet)}
+:root[data-theme=chrono] .ce-stat[data-tone=coral] strong{color:var(--ce-coral)}
+:root[data-theme=chrono] .ce-today-chip{background:var(--ce-bg-1)}
+:root[data-theme=chrono] .ce-today-chip[data-tone=jade]{border-color:#5ee8c177;background:#0d252b}
+:root[data-theme=chrono] .ce-today-chip[data-tone=coral]{border-color:#ff857488;background:#2a1524}
+:root[data-theme=chrono] .ce-today-chip[data-tone=violet]{border-color:#b49cff77;background:#191736}
+:root[data-theme=chrono] .ce-today-chip[data-tone=bronze]{border-color:#e8b86077;background:#241e18}
+:root[data-theme=chrono] .ce-today-chip[data-tone=signal]{border-color:#6cb8ff77;background:#11203d}
+:root[data-theme=chrono] .ce-checklist li{background:var(--ce-bg-2);border-color:var(--ce-line);border-radius:var(--ce-radius)}
+:root[data-theme=chrono] .ce-countdown{border-color:#b49cff55;background:#b49cff14;color:var(--ce-violet);font-family:var(--ce-font-display)}
+:root[data-theme=chrono] .ce-countdown[data-ready=true]{border-color:#5ee8c188;background:#5ee8c11a;color:var(--ce-jade)}
+:root[data-theme=chrono] .ce-form-grid form{background:var(--ce-bg-2);border-color:var(--ce-line);border-radius:var(--ce-radius)}
+:root[data-theme=chrono] .ce-chip{border-color:var(--ce-line-strong);background:var(--ce-bg-2);color:var(--ce-ink-2);font-family:var(--ce-font-display);border-radius:var(--ce-radius)}
+:root[data-theme=chrono] .ce-chip[data-tone=violet]{border-color:#b49cff66;color:var(--ce-violet)}
+:root[data-theme=chrono] .ce-notice-action{background:var(--ce-jade);border-color:var(--ce-jade);color:var(--ce-jade-ink)}
+:root[data-theme=chrono] .ce-notice-action:hover:not(:disabled){background:#9af5da;border-color:#9af5da;color:var(--ce-jade-ink)}
+:root[data-theme=chrono] .ce-ghost-btn{background:transparent;border-color:var(--ce-line-strong);color:var(--ce-ink-2)}
+@supports (corner-shape:bevel){
+  :root[data-theme=chrono] :is(.ce-view-head,.ce-stat,.ce-subtabs,.ce-today-chip){clip-path:none;border-radius:var(--ce-cut-sm) 0;corner-shape:bevel}
+}
+
 @media(prefers-reduced-motion:reduce){
   :root[data-theme=chrono] .ce320-hero::after{display:none}
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}

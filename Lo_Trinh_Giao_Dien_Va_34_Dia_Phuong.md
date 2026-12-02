@@ -4,7 +4,7 @@ V3.18 có 34 địa phương trên sơ đồ điểm. Chuỗi **Thành phố s�
 
 Từ **Bản đồ Việt Nam**, tìm địa phương và chọn **Xem nhiệm vụ** để đọc trước. Chọn **Mở nhiệm vụ** ở nơi cư trú để chơi. Sơ đồ vị trí dùng các điểm đại diện gần đúng và cảnh đô thị dùng địa hình mô phỏng. Kế hoạch dưới đây hoàn thiện cảnh và điểm tương tác riêng cho toàn bộ danh mục trong game.
 
-V3.20 đã đưa chặng hiện tại lên Trang chủ, bổ sung Menu trên điện thoại và lưu tỉnh, bộ lọc, từ khóa trên Bản đồ. Mốc tiếp theo là **V3.21 · Chín cảnh đầu tiên**. Bản V3.21a đã thay bộ vẽ 3D (thin instances, bầu trời, bóng, ba mức đồ họa, nhãn trên cảnh) và hoàn thiện bờ sông Hà Nội. Tám địa phương còn lại của V3.21 dùng bộ vẽ này. Bản V3.21b đổi giao diện sang phong cách Chrono Đông Sơn (khung góc vát, logo và vòng tiến độ mặt trống), vẫn chọn lại được giao diện cũ.
+V3.20 đã đưa chặng hiện tại lên Trang chủ, bổ sung Menu trên điện thoại và lưu tỉnh, bộ lọc, từ khóa trên Bản đồ. Bản V3.21a đã thay bộ vẽ 3D (thin instances, bầu trời, bóng, ba mức đồ họa, nhãn trên cảnh), bản V3.21b đổi giao diện sang phong cách Chrono Đông Sơn và bản V3.21c gắn tọa độ điểm nhiệm vụ cho 3 địa phương đầu tiên. Các đợt **V3.21 hoàn chỉnh (9/34)**, **V3.22 (28/34)** và **V3.23 (34/34)** đã hoàn thiện đầy đủ 34 cảnh riêng (3D thin instances + 2.5D dự phòng), hỗ trợ chuột/cảm ứng, chuyển về 2.5D khi WebGL lỗi, giữ nguyên tiến độ khi quay lại nơi cư trú cũ và chống cộng thưởng trùng khi gửi lại thao tác sau mất mạng.
 
 ## Các mốc nâng cấp
 

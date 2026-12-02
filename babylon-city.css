@@ -7,7 +7,9 @@
 .ce31-stage .ce31-labels .ce31-label[hidden]{display:none}
 
 .ce31-stage .ce31-labels .ce31-label[data-mission-stop],
-.ce31-stage .ce-mission-route button{background:#164d4c;color:#ffde9e;border:1px solid #cc9d58}
+.ce31-stage .ce-mission-route button{background:#164d4c;color:#ffde9e;border:1px solid #cc9d58;touch-action:manipulation}
 .ce31-stage .ce31-labels .ce31-label[data-mission-stop]:hover,
 .ce31-stage .ce-mission-route button:hover{background:#246361;color:white}
-.ce31-stage .vn-lot[data-mission-stop]:focus-visible circle{stroke:white;stroke-width:5}
+.ce31-stage .vn-lot[data-mission-stop]{touch-action:manipulation}
+.ce31-stage .vn-lot[data-mission-stop]:focus-visible circle:nth-of-type(2){stroke:white;stroke-width:5}
+@media(pointer:coarse){.ce31-stage .ce31-labels .ce31-label[data-mission-stop]{min-height:36px;padding:6px 12px;font-size:13px}}

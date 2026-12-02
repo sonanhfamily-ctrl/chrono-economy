@@ -121,7 +121,38 @@ window.CERegions=(()=>{
   const routes={
     hanoi:[[-7,0],[16,7],[-16,9]],
     haiphong:[[-8,-16],[8,16],[16,-8]],
-    cantho:[[-16,23],[0,23],[16,23]]
+    cantho:[[-16,23],[0,23],[16,23]],
+    bacninh:[[8,-23],[24,-8],[8,-8]],
+    ninhbinh:[[-24,8],[-8,23],[8,23]],
+    hue:[[-8,8],[8,8],[0,23]],
+    danang:[[-8,23],[8,8],[23,23]],
+    lamdong:[[-24,-8],[-8,8],[-24,23]],
+    saigon:[[-8,-8],[24,8],[8,23]],
+    quangninh:[[-24,23],[0,23],[23,8]],
+    laichau:[[-24,-16],[-8,-8],[-24,8]],
+    dienbien:[[-24,16],[-8,0],[16,23]],
+    sonla:[[-8,-23],[8,-8],[-16,8]],
+    laocai:[[-24,0],[0,-8],[24,0]],
+    tuyenquang:[[-24,-8],[-8,16],[8,8]],
+    caobang:[[-16,23],[8,23],[24,8]],
+    langson:[[24,-16],[8,-8],[24,16]],
+    thainguyen:[[0,-23],[8,-8],[24,-16]],
+    phutho:[[-16,-23],[8,-16],[24,0]],
+    hungyen:[[24,-23],[8,0],[24,8]],
+    thanhhoa:[[-8,-23],[16,-23],[24,0]],
+    nghean:[[-24,8],[0,23],[24,8]],
+    hatinh:[[-24,16],[8,23],[24,23]],
+    quangtri:[[-24,-16],[0,-8],[24,-16]],
+    quangngai:[[-16,23],[8,8],[24,23]],
+    gialai:[[-24,-8],[0,-23],[24,-8]],
+    daklak:[[-8,-23],[8,8],[-24,16]],
+    khanhhoa:[[-24,23],[0,8],[24,23]],
+    dongnai:[[8,-23],[24,-8],[24,16]],
+    tayninh:[[-24,-23],[0,-8],[16,-23]],
+    dongthap:[[-24,23],[-8,8],[8,23]],
+    vinhlong:[[-16,8],[8,23],[24,8]],
+    angiang:[[-24,0],[-8,23],[16,8]],
+    camau:[[-24,23],[0,23],[24,23]]
   };
   function sceneStops(code){
     if(!Object.hasOwn(routes,code))return [];
@@ -129,6 +160,6 @@ window.CERegions=(()=>{
       key:['square','market','park'][i],name:profiles[code].stops[i],number:i+1,x,z
     }));
   }
-  return {sceneStops,profile:code=>Object.hasOwn(profiles,code)?profiles[code]:null,
+  return {sceneStops,sceneCodes:()=>Object.keys(routes),profile:code=>Object.hasOwn(profiles,code)?profiles[code]:null,
     style:code=>terrain[Object.hasOwn(profiles,code)?profiles[code].terrain:'metro']};
 })();
