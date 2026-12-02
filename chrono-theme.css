@@ -203,8 +203,12 @@
 :root[data-theme=chrono] .ce-notice-action:hover:not(:disabled){background:#9af5da;border-color:#9af5da;color:var(--ce-jade-ink)}
 :root[data-theme=chrono] .ce-ghost-btn{background:transparent;border-color:var(--ce-line-strong);color:var(--ce-ink-2)}
 @supports (corner-shape:bevel){
-  :root[data-theme=chrono] :is(.ce-view-head,.ce-stat,.ce-subtabs,.ce-today-chip){clip-path:none;border-radius:var(--ce-cut-sm) 0;corner-shape:bevel}
+  :root[data-theme=chrono] :is(.ce-view-head,.ce-stat,.ce-subtabs,.ce-today-chip,.vn-passport-hero,.ce-buffs-card,.ce-forecast-card){clip-path:none;border-radius:var(--ce-cut-sm) 0;corner-shape:bevel}
 }
+:root[data-theme=chrono] :is(.ce-buff-item,.ce-forecast-tips>div){background:var(--ce-bg-2);border-color:var(--ce-line)}
+:root[data-theme=chrono] .ce-buff-item strong{font-family:var(--ce-font-display);color:var(--ce-jade)}
+:root[data-theme=chrono] .vn-passport-hero{border-color:#e8b86066;background:linear-gradient(var(--ce-bronze) 0 0) top right/22px 2px no-repeat,linear-gradient(var(--ce-bronze) 0 0) top right/2px 22px no-repeat,var(--ce-bg-1)}
+:root[data-theme=chrono] .vn-stamp.stamped{border-color:var(--ce-bronze)}
 
 @media(prefers-reduced-motion:reduce){
   :root[data-theme=chrono] .ce320-hero::after{display:none}

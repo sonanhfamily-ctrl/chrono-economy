@@ -154,12 +154,97 @@ window.CERegions=(()=>{
     angiang:[[-24,0],[-8,23],[16,8]],
     camau:[[-24,23],[0,23],[24,23]]
   };
+  const climates={
+    redriver:{name:'Đồng bằng Sông Hồng',day:['#4f8ec4','#9ecce6','#f2ddb2'],night:['#0a132c','#182b4c','#2a3d58'],fogDay:.0022,fogNight:.0040,sun:'#ffdba4'},
+    alpine:{name:'Núi cao Tây Bắc',day:['#4879ad','#9ac2db','#e1ebe8'],night:['#091228','#142642','#23364f'],fogDay:.0030,fogNight:.0048,sun:'#eef2dc'},
+    northeast:{name:'Đông Bắc biên cương',day:['#4a84a8','#96c8d4','#dfead9'],night:['#09142b','#152b47','#243c54'],fogDay:.0028,fogNight:.0045,sun:'#f2e6c4'},
+    coastal:{name:'Duyên hải biển xanh',day:['#2b83c6','#79c7eb','#e7f2df'],night:['#08142e','#12294e','#1e3e61'],fogDay:.0018,fogNight:.0036,sun:'#fff0c2'},
+    imperial:{name:'Cố đô sông Hương',day:['#5d7fb8','#b4b7de','#f4d4b8'],night:['#12102c','#261e47','#3a2e54'],fogDay:.0025,fogNight:.0044,sun:'#f7c99b'},
+    highland:{name:'Cao nguyên sương mù',day:['#3d76b3','#8ec4df','#e9dfc6'],night:['#0b152c','#172b47','#273a52'],fogDay:.0029,fogNight:.0046,sun:'#f8e4bc'},
+    metro_south:{name:'Đô thị năng động phương Nam',day:['#348ad1','#87cef2','#f5e6c4'],night:['#091229','#16284d','#263c62'],fogDay:.0017,fogNight:.0034,sun:'#ffe8b2'},
+    mekong:{name:'Miền Tây sông nước',day:['#3f94bf','#93d4d8','#f2e4ba'],night:['#091728','#143045','#244457'],fogDay:.0021,fogNight:.0039,sun:'#ffe6ad'}
+  };
+
+  const tradeRules={
+    delta:{tag:'Vựa nông sản',workshopBps:9800,shipDiscountBps:0,civicBonusBps:0,careerBonusBps:0,color:'#58d68d',
+      perk:'Xưởng nông sản ưu đãi -15% (0,98× giá tham chiếu), lý tưởng thu mua suất ăn và cung ứng liên vùng.'},
+    plateau:{tag:'Cao nguyên đặc sản',workshopBps:10000,shipDiscountBps:0,civicBonusBps:500,careerBonusBps:0,color:'#f0b27a',
+      perk:'Xưởng đặc sản ưu đãi -13% (1,00× giá tham chiếu) & cộng +5% thưởng công ích.'},
+    works:{tag:'Cụm chế tạo',workshopBps:10200,shipDiscountBps:0,civicBonusBps:0,careerBonusBps:500,color:'#f4cc72',
+      perk:'Xưởng công nghiệp ưu đãi -11% (1,02× giá tham chiếu) & cộng +5% thưởng việc chuyên môn.'},
+    port:{tag:'Cửa ngõ cảng biển',workshopBps:11200,shipDiscountBps:4500,civicBonusBps:0,careerBonusBps:0,color:'#5ec8f2',
+      perk:'Giảm 45% phí vận chuyển liên tỉnh khi mua hoặc bán hàng đi/đến cảng biển này.'},
+    metro:{tag:'Đô thị trung tâm',workshopBps:11500,shipDiscountBps:0,civicBonusBps:0,careerBonusBps:1500,color:'#b49cff',
+      perk:'Thưởng việc làm chuyên môn +15% và tập trung đông đảo cư dân NPC tiêu thụ hàng hóa.'},
+    hills:{tag:'Miền núi sinh thái',workshopBps:10800,shipDiscountBps:0,civicBonusBps:2000,careerBonusBps:0,color:'#9be084',
+      perk:'Thưởng việc làm công ích +20% và xưởng địa phương ưu đãi -6% (1,08× giá tham chiếu).'}
+  };
+
+  // [emoji, badge, specialty, cityStyle, flora, climate, souvenirCode, souvenirName, souvenirShape, souvenirColor, souvenirAccent, souvenirLore]
+  const identityRows={
+    hanoi:['🏛️','Thăng Long nghìn năm','Cốm làng Vòng · Văn hiến & Công nghệ','colonial','peach','redriver','hn_turtle','Mô hình Tháp Rùa','tower','#d9cdb2','#8a6a4a','Biểu tượng thanh bình giữa lòng Hồ Gươm của thủ đô nghìn năm.'],
+    haiphong:['⚓','Thành phố Hoa Phượng Đỏ','Cảng biển quốc tế · Bánh đa cua','modern','flamboyant','coastal','hp_crane','Mô hình Cẩu cảng & Phượng Đỏ','crane','#e85a4f','#f1ab56','Sức sống sôi động của thành phố cảng rực đỏ sắc phượng hè.'],
+    quangninh:['⛵','Kỳ quan Vịnh Hạ Long','Chả mực Hạ Long · Du lịch & Cảng biển','coastal','orchard','coastal','qn_junk','Thuyền buồm nâu Hạ Long','ship','#a85d38','#557064','Cánh buồm nâu lướt giữa những hòn đá vôi kỳ vĩ trên vịnh di sản.'],
+    bacninh:['⚡','Thủ phủ Điện tử & Quan họ','Công nghệ cao · Dân ca Quan họ Kinh Bắc','industrial','orchard','redriver','bn_gate','Mô hình Cổng Quan họ & Chip','gate','#a83f2e','#46738c','Giao hòa giữa di sản Kinh Bắc và dây chuyền điện tử hiện đại.'],
+    laichau:['🏔️','Cổng trời Ô Quy Hồ','Chè cổ thụ · Ruộng bậc thang vùng cao','highland','pine','alpine','lc_terrace','Mô hình Ruộng bậc thang','peak','#84a34f','#c4be5a','Những tầng ruộng vàng uốn lượn dưới mây đèo Ô Quy Hồ.'],
+    dienbien:['🌸','Thung lũng Hoa Ban','Gạo Điện Biên · Di tích Mường Thanh','highland','ban','alpine','db_ban','Cúp Hoa Ban Mường Thanh','tower','#f3dce6','#b59352','Sắc hoa ban trắng hồng tỏa hương trên cánh đồng lịch sử.'],
+    sonla:['🍵','Cao nguyên Mộc Châu','Chè Ô long · Hoa mận & Thủy điện','highland','ban','alpine','sl_tea','Ấm trà Mộc Châu','bud','#639e50','#f7eef2','Hương trà xanh cao nguyên giữa mùa hoa mận trắng tinh khôi.'],
+    laocai:['🚠','Nóc nhà Fansipan','Thổ cẩm Sa Pa · Thương mại biên mậu','highland','pine','alpine','lc_fansipan','Chóp đồng Fansipan','peak','#4f6360','#e05842','Chóp đỉnh mây phủ ghi dấu bước chân chinh phục nóc nhà Đông Dương.'],
+    tuyenquang:['🏮','Thủ đô Kháng chiến & Lễ hội','Cam sành Hàm Yên · Đèn lồng Thành Tuyên','highland','peach','northeast','tq_lantern','Đèn lồng Thành Tuyên','lantern','#e65c4f','#f2b749','Ánh đèn trung thu rực rỡ bên dòng sông Lô thơ mộng.'],
+    caobang:['🌊','Non nước Thác Bản Giốc','Hạt dẻ Trùng Khánh · Công viên Địa chất','highland','peach','northeast','cb_falls','Tượng Thác Bản Giốc','waterfall','#39a3a8','#e4f6fa','Ba tầng thác trắng xóa đổ xuống dòng Quây Sơn xanh ngọc.'],
+    langson:['⛩️','Xứ Lạng cửa ngõ biên mậu','Hoa hồi · Na Chi Lăng & Logistics','highland','peach','northeast','ls_arch','Cổng ải Xứ Lạng','gate','#2f6f78','#f09db2','Dấu ấn giao thương nhộn nhịp giữa núi đá và sắc đào biên cương.'],
+    thainguyen:['🍃','Đệ nhất Danh trà','Trà Tân Cương · Công nghiệp & Giáo dục','industrial','orchard','northeast','tn_teapot','Chén trà xanh Tân Cương','bud','#4b8546','#e6ddc8','Vị chát dịu hậu ngọt làm nên danh tiếng đệ nhất danh trà.'],
+    phutho:['🥁','Đất Tổ Vua Hùng','Cọ trung du · Bưởi Đoan Hùng & Thủ công','imperial','palm','redriver','pt_drum','Trống đồng Đất Tổ','drum','#c99a6b','#9e3c2c','Âm vang cội nguồn Lạc Việt giữa rừng cọ đồi chè trung du.'],
+    hungyen:['🍯','Phố Hiến nhãn lồng','Nhãn lồng tiến vua · Công nghiệp phụ trợ','imperial','orchard','redriver','hy_bell','Mô hình Văn Miếu Xích Đằng','pagoda','#a34332','#d9a54a','Ký ức thương cảng Phố Hiến trù phú bên vườn nhãn lồng trĩu quả.'],
+    ninhbinh:['🛶','Cố đô Hoa Lư · Tràng An','Cơm cháy Ninh Bình · Danh thắng Karst','imperial','peach','redriver','nb_karst','Thuyền nan Tràng An','peak','#2e8a88','#a15538','Non nước hữu tình nơi núi đá vôi soi bóng mặt sông xanh biếc.'],
+    thanhhoa:['🏰','Xứ Thanh Thành Nhà Hồ','Nem chua · Di sản Đá xanh & Công nghiệp','industrial','orchard','redriver','th_citadel','Cổng đá Thành Nhà Hồ','gate','#788c82','#91a398','Ba vòm đá xanh vững chãi hơn sáu thế kỷ bên dòng sông Mã.'],
+    nghean:['🌻','Xứ Nghệ sông Lam','Cam Vinh · Đồi hướng dương & Làng Sen','canal','orchard','coastal','na_sunflower','Đóa Hướng Dương & Sen Hồng','lotus','#f2c53d','#eb8da6','Sắc vàng rực rỡ của đất Nghệ hòa cùng hương sen quê hương.'],
+    hatinh:['⛰️','Non Hồng sông La','Kẹo cu đơ · Cảng nước sâu Vũng Áng','coastal','orchard','coastal','ht_anchor','Mỏ neo Cảng Vũng Áng','crane','#476e85','#d99548','Cửa ngõ biển sâu dưới chân dãy Hồng Lĩnh chín mươi chín ngọn.'],
+    quangtri:['🚩','Đất lửa & Điện gió','Tiêu Vĩnh Linh · Điện gió Hướng Hóa','highland','orchard','coastal','qt_flag','Kỳ đài Hiền Lương','flag','#d43f35','#2f7db8','Cánh quạt điện gió vươn cao trên mảnh đất kiên cường hòa bình.'],
+    hue:['👑','Cố đô Di sản sông Hương','Áo dài & Thủ công mỹ nghệ · Ẩm thực Cung đình','imperial','peach','imperial','hu_pagoda','Tháp Phước Duyên Chùa Thiên Mụ','pagoda','#dca53a','#9e3b33','Bảy tầng tháp cổ soi bóng sông Hương trầm mặc nên thơ.'],
+    danang:['🐉','Thành phố Cầu Rồng','Công nghệ xanh · Du lịch biển Mỹ Khê','modern','palm','coastal','dn_dragon','Mô hình Cầu Rồng vàng','bridge','#f0be42','#3390b0','Cây cầu biểu tượng vươn mình ra biển lớn của đô thị đáng sống.'],
+    quangngai:['🗼','Đất Ấn Trà · Đảo Lý Sơn','Tỏi Lý Sơn · Bờ xe nước Trà Khúc','coastal','palm','coastal','qn_lighthouse','Hải đăng & Cổng Tò Vò','tower','#cf4b3c','#f0f2f0','Ngọn hải đăng sọc đỏ trắng dẫn lối tàu thuyền giữa biển đảo.'],
+    gialai:['🏠','Biển Hồ & Nhà Rông','Hồ tiêu · Cà phê bazan & Văn hóa Cồng chiêng','plateau','pine','highland','gl_rong','Mô hình Nhà Rông Tây Nguyên','pagoda','#a8854f','#8f4d38','Mái nhà Rông cao vút như lưỡi rìu vươn lên trời xanh đại ngàn.'],
+    daklak:['☕','Thủ phủ Cà phê Buôn Ma Thuột','Cà phê Robusta · Nhà dài Ê-đê & Thác Dray Nur','plateau','pine','highland','dl_coffee','Phin Cà phê Bazan','coffee','#593425','#a83b32','Hương cà phê rang đậm đà kết tinh từ đất đỏ bazan Tây Nguyên.'],
+    khanhhoa:['🏖️','Xứ Trầm Biển Yến','Yến sào Khánh Hòa · Tháp Bà Ponagar','coastal','palm','coastal','kh_cham','Tháp gạch Chăm Ponagar','tower','#b85437','#3194b0','Kiến trúc gạch nung cổ kính tỏa sáng bên vịnh biển Nha Trang.'],
+    lamdong:['🌲','Cao nguyên Hoa Đà Lạt','Hoa & Rau công nghệ cao · Trà Bảo Lộc','plateau','pine','highland','ld_artichoke','Nụ Atisô Quảng trường Lâm Viên','bud','#2f9b78','#e3b53c','Khối kính xanh ngọc biểu tượng giữa rừng thông sương sớm Đà Lạt.'],
+    dongnai:['✈️','Cửa ngõ Công nghiệp & Hàng không','Bưởi Tân Triều · Logistics & Chế tạo','modern','orchard','metro_south','dn_tower','Tháp điều không Hoa Sen','tower','#4e8099','#f2f7fa','Đầu tàu công nghiệp và hạ tầng hàng không hiện đại Đông Nam Bộ.'],
+    saigon:['🌆','Đô thị Năng động phương Nam','Tài chính · Thương mại & Sáng tạo','modern','flamboyant','metro_south','sg_clock','Tháp đồng hồ Bến Thành','tower','#b5523b','#4f83a8','Nhịp sống không ngủ của đầu tàu kinh tế sôi động nhất cả nước.'],
+    tayninh:['🗻','Nóc nhà Nam Bộ Núi Bà Đen','Bánh tráng phơi sương · Nông công nghiệp','canal','orchard','metro_south','tn_peak','Mô hình Núi Bà Đen','peak','#4f7054','#e6b655','Ngọn núi thiêng sừng sững giữa đồng bằng nắng gió Đông Nam Bộ.'],
+    dongthap:['🪷','Đất Sen Hồng Đồng Tháp Mười','Sen Tháp Mười · Làng hoa Sa Đéc','canal','mangrove','mekong','dt_lotus','Đài Sen Hồng Sa Đéc','lotus','#f28eb0','#3e8a52','Thuần khiết sắc sen hồng nở rộ trên vùng ngập nước trù phú.'],
+    vinhlong:['🏺','Vương quốc Gốm đỏ Mang Thít','Trái cây miệt vườn · Gốm đỏ & Cầu Mỹ Thuận','canal','mangrove','mekong','vl_kiln','Lò gốm đỏ Mang Thít','kiln','#b85239','#d9c5a2','Những tháp lò gạch nung đỏ rực ven sông Cổ Chiên đầy tự hào.'],
+    angiang:['🌴','Xứ Thốt Nốt & Thất Sơn','Đường thốt nốt · Làng bè Châu Đốc','canal','palm','mekong','ag_palm','Cây Thốt Nốt Bảy Núi','palm','#367847','#e3b344','Dáng thốt nốt vươn cao trên những thửa ruộng Tà Pạ xanh vàng.'],
+    cantho:['🛶','Tây Đô Chợ Nổi Cái Răng','Gạo thơm · Chợ nổi & Thương mại ĐBSCL','canal','mangrove','mekong','ct_boat','Ghe hàng Chợ Nổi Cái Răng','ship','#875735','#d9b572','Cây bẹo treo đầy nông sản rộn rã mỗi sớm mai trên sông Hậu.'],
+    camau:['🧭','Đất Mũi cực Nam Tổ quốc','Tôm cua sinh thái · Rừng ngập mặn U Minh','canal','mangrove','mekong','cm_prow','Mũi Tàu Đất Mũi Cà Mau','ship','#2f7a85','#f2c95c','Cánh buồm trắng căng gió tại tọa độ thiêng liêng cực Nam đất nước.']
+  };
+
+  const identities=Object.fromEntries(Object.entries(identityRows).map(([code,r])=>{
+    const setting=Object.hasOwn(entries,code)?entries[code][0]:'metro';
+    const trade=tradeRules[setting]||tradeRules.metro;
+    return [code,{
+      code,emoji:r[0],badge:r[1],specialty:r[2],cityStyle:r[3],flora:r[4],climate:r[5],
+      sky:climates[r[5]]||climates.redriver,
+      souvenir:{code:r[6],name:r[7],shape:r[8],color:r[9],accent:r[10],lore:r[11]},
+      trade
+    }];
+  }));
+
+  const milestones=[
+    {count:5,title:'Lữ khách Lạc Việt',reward:2500,summary:'Hoàn thành 5 tỉnh thành · Thưởng CE$25 từ ngân khố'},
+    {count:12,title:'Sứ giả Ba Miền',reward:6000,summary:'Hoàn thành 12 tỉnh thành · Thưởng CE$60 từ ngân khố'},
+    {count:24,title:'Chủ nhân Hành trình Việt',reward:12000,summary:'Hoàn thành 24 tỉnh thành · Thưởng CE$120 từ ngân khố'},
+    {count:34,title:'Huyền thoại Trống Đồng',reward:25000,summary:'Chinh phục đủ 34/34 tỉnh thành · Thưởng CE$250 & Danh hiệu tối thượng'}
+  ];
+
   function sceneStops(code){
     if(!Object.hasOwn(routes,code))return [];
     return routes[code].map(([x,z],i)=>({
       key:['square','market','park'][i],name:profiles[code].stops[i],number:i+1,x,z
     }));
   }
+  function identity(code){return Object.hasOwn(identities,code)?identities[code]:identities.hanoi;}
+  function tradeAdvantage(code){return identity(code).trade;}
   return {sceneStops,sceneCodes:()=>Object.keys(routes),profile:code=>Object.hasOwn(profiles,code)?profiles[code]:null,
-    style:code=>terrain[Object.hasOwn(profiles,code)?profiles[code].terrain:'metro']};
+    style:code=>terrain[Object.hasOwn(profiles,code)?profiles[code].terrain:'metro'],
+    identity,climates,tradeAdvantage,passportMilestones:()=>milestones};
 })();

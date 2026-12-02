@@ -12,6 +12,8 @@ function controls(){return '<div class="ce3-scene-controls"><span>Góc nhìn đ�
 function svgScene(r,here,home){
 const night=mode==='night'||mode==='auto'&&(clock<6||clock>=18),id='ce3-'+String(r.code||'city').replace(/[^a-z0-9]/g,'');
 const scenery=window.CERegions.style(r.code),terrain=window.CERegions.profile(r.code)?.terrain??'metro';
+const ident=window.CERegions.identity?window.CERegions.identity(r.code):null;
+const flora=ident?.flora||'orchard',cityStyle=ident?.cityStyle||'colonial',skyPal=ident?.sky?.[night?'night':'day']||(night?['#0a1635','#1e3150','#31485d']:['#b8e8f5','#d5eef4','#f0e7b9']);
 const P=(x,y,z=0)=>[480+(x-y)*39,105+(x+y)*19-z];const pt=p=>p.map(n=>n.toFixed(1)).join(',');
 const poly=(p,c,extra='')=>'<polygon points="'+p.map(pt).join(' ')+'" fill="'+c+'" '+extra+'/>';
 const plane=(x,y,w,d,c)=>poly([P(x,y),P(x+w,y),P(x+w,y+d),P(x,y+d)],c);
@@ -21,10 +23,17 @@ let a=P(x,y,h),b=P(x+w,y,h),c=P(x+w,y+d,h),e=P(x,y+d,h);
 let s=plane(x+.09,y+.09,w+.14,d+.14,'#112d3930')+poly([e,c,P(x+w,y+d),P(x,y+d)],left)+poly([b,c,P(x+w,y+d),P(x+w,y)],right)+poly([a,b,c,e],roof,'stroke="#ffffff35"');
 if(windows)for(let k=12;k<h-5;k+=15){for(let i=.23;i<w-.1;i+=.43)s+=poly([P(x+i,y+d,k),P(x+i+.22,y+d,k),P(x+i+.22,y+d,k+7),P(x+i,y+d,k+7)],night?'#ffd68a':'#98dce8');for(let j=.22;j<d-.1;j+=.43)s+=poly([P(x+w,y+j,k),P(x+w,y+j+.22,k),P(x+w,y+j+.22,k+7),P(x+w,y+j,k+7)],night?'#ffc16d':'#72b9cf')}
 return s};
-const tree=(x,y)=>{let [a,b]=P(x,y);return '<ellipse cx="'+a+'" cy="'+b+'" rx="12" ry="5" fill="#153d3740"/><path d="M'+a+' '+b+'v-17" stroke="#8b6448" stroke-width="4"/><circle cx="'+a+'" cy="'+(b-22)+'" r="12" fill="'+(night?'#276858':'#48a36e')+'"/><circle cx="'+(a-4)+'" cy="'+(b-26)+'" r="7" fill="'+(night?'#40836a':'#8ed18a')+'"/>'};
+const tree=(x,y)=>{
+ let [a,b]=P(x,y);
+ if(flora==='pine')return '<ellipse cx="'+a+'" cy="'+b+'" rx="10" ry="4" fill="#153d3740"/><path d="M'+a+' '+b+'v-12" stroke="#664b35" stroke-width="3.5"/><polygon points="'+(a-11)+','+(b-9)+' '+a+','+(b-31)+' '+(a+11)+','+(b-9)+'" fill="'+(night?'#1d4a36':'#2c6b49')+'"/><polygon points="'+(a-8)+','+(b-19)+' '+a+','+(b-36)+' '+(a+8)+','+(b-19)+'" fill="'+(night?'#275d45':'#3b8259')+'"/>';
+ if(flora==='palm')return '<ellipse cx="'+a+'" cy="'+b+'" rx="9" ry="4" fill="#153d3740"/><path d="M'+a+' '+b+' q3 -15 2 -28" stroke="#7d5f44" stroke-width="3.2" fill="none"/><circle cx="'+(a+2)+'" cy="'+(b-30)+'" r="10" fill="'+(night?'#245e48':'#398852')+'"/><circle cx="'+(a-2)+'" cy="'+(b-33)+'" r="6" fill="'+(night?'#34785b':'#66b56e')+'"/>';
+ const c1=flora==='flamboyant'?(night?'#94362e':'#e34f3f'):flora==='ban'?(night?'#9e8896':'#f5dce6'):flora==='peach'?(night?'#9c6478':'#f0a6be'):flora==='mangrove'?(night?'#1d4d3e':'#2b6e4e'):(night?'#276858':'#48a36e');
+ const c2=flora==='flamboyant'?(night?'#b5493c':'#f27757'):flora==='ban'?(night?'#bda8b6':'#fff2f7'):flora==='peach'?(night?'#40836a':'#68b878'):flora==='mangrove'?(night?'#2e6954':'#478f63'):(night?'#40836a':'#8ed18a');
+ return '<ellipse cx="'+a+'" cy="'+b+'" rx="12" ry="5" fill="#153d3740"/><path d="M'+a+' '+b+'v-17" stroke="#8b6448" stroke-width="4"/><circle cx="'+a+'" cy="'+(b-22)+'" r="12" fill="'+c1+'"/><circle cx="'+(a-4)+'" cy="'+(b-26)+'" r="7" fill="'+c2+'"/>';
+};
 const label=(x,y,title,sub)=>{let [a,b]=P(x,y);return '<g pointer-events="none"><rect x="'+(a-73)+'" y="'+(b+5)+'" width="146" height="35" rx="9" fill="#10263d" fill-opacity=".94" stroke="#b2e6d455"/><text x="'+a+'" y="'+(b+19)+'" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">'+esc(title)+'</text><text x="'+a+'" y="'+(b+32)+'" text-anchor="middle" fill="#b8d8e0" font-size="10">'+esc(sub)+'</text></g>'};
 const lot=(key,x,y,w,d,title,sub,art)=>'<g class="vn-lot ce3-lot" role="button" tabindex="0" data-world-tab="'+key+'" aria-label="'+esc(title)+'"><title>'+esc(title)+'</title>'+plane(x,y,w,d,night?'#3c665c':'#91bd8c')+art+label(x+w/2,y+d+.1,title,sub)+'</g>';
-let s='<svg class="vn-scene ce3-city '+(motion?'':'ce3-still')+'" viewBox="0 0 960 610" role="group" aria-label="Đô thị mô phỏng tương tác"><defs><linearGradient id="'+id+'-sky" x2="0" y2="1"><stop stop-color="'+(night?'#0a1635':'#b8e8f5')+'"/><stop offset="1" stop-color="'+(night?'#31485d':'#f0e7b9')+'"/></linearGradient><linearGradient id="'+id+'-water" x2="1" y2="1"><stop stop-color="'+(night?'#17394f':'#78c8dd')+'"/><stop offset="1" stop-color="'+(night?'#234c65':'#b8e6e4')+'"/></linearGradient><filter id="'+id+'-shadow"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-opacity=".18"/></filter></defs><rect width="960" height="610" rx="20" fill="url(#'+id+'-sky)"/><circle cx="810" cy="75" r="32" fill="'+(night?'#d6e4f4':'#fff1b0')+'"/>';
+let s='<svg class="vn-scene ce3-city '+(motion?'':'ce3-still')+'" data-city-style="'+esc(cityStyle)+'" data-flora="'+esc(flora)+'" viewBox="0 0 960 610" role="group" aria-label="Đô thị mô phỏng tương tác"><defs><linearGradient id="'+id+'-sky" x2="0" y2="1"><stop stop-color="'+skyPal[0]+'"/><stop offset=".55" stop-color="'+skyPal[1]+'"/><stop offset="1" stop-color="'+skyPal[2]+'"/></linearGradient><linearGradient id="'+id+'-water" x2="1" y2="1"><stop stop-color="'+(night?'#17394f':'#78c8dd')+'"/><stop offset="1" stop-color="'+(night?'#234c65':'#b8e6e4')+'"/></linearGradient><filter id="'+id+'-shadow"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-opacity=".18"/></filter></defs><rect width="960" height="610" rx="20" fill="url(#'+id+'-sky)"/><circle cx="810" cy="75" r="32" fill="'+(night?'#d6e4f4':'#fff1b0')+'"/>';
 for(let i=0;i<7;i++){const x=45+i*140,h=50+(i*37)%80;s+='<path d="M'+(x-100)+' 180 Q'+x+' '+(180-h)+' '+(x+100)+' 180Z" fill="'+(night?'#253e55':'#9cc3ad')+'" opacity=".7"/>'}
 if(night)for(let i=0;i<24;i++)s+='<circle cx="'+(30+(i*137)%900)+'" cy="'+(15+(i*31)%100)+'" r="1.6" fill="#fff" opacity=".7"/>';
 else s+='<g class="ce3-cloud" fill="#ffffffba"><ellipse cx="175" cy="55" rx="49" ry="13"/><ellipse cx="160" cy="45" rx="23" ry="17"/><ellipse cx="195" cy="44" rx="30" ry="20"/></g>';
@@ -42,8 +51,9 @@ for(let i=0;i<7;i++){
   plane(left+.12,9.37,1.02,.4,i%2===0?scenery.accent:scenery.facade);
 }
 const theme=r.sector==='food'?'#d7b06d':r.sector==='wood'?'#b68c60':'#8ebfd8';
+const hallColors={imperial:['#dca53a','#a64336','#782b24'],coastal:['#4ca4cc','#eef4f6','#c3d7de'],highland:['#6e4d35','#a37d58','#78593c'],plateau:['#b54c38','#eadcc4','#bda98b'],modern:['#73a8cc','#3f6d8f','#2a4c66'],industrial:['#537c94','#dbe5ec','#9db1bd'],canal:['#c76042','#efe2c6','#bfa984'],colonial:['#e3b65b','#efe1c4','#c2a87a']}[cityStyle]||['#e3e8e5','#b4c7cf','#7d98b0'];
 const buildings=r.buildings||{};
-s+=lot('city',0,0,3,3,'Tòa thị chính','Ngân sách',box(.6,.5,1.9,1.8,78,'#e3e8e5','#b4c7cf','#7d98b0')+box(1.23,1.05,.55,.55,100,'#ffd28c','#b4c7cf','#7d98b0',false)+tree(.3,2.6)+tree(2.7,2.6));
+s+=lot('city',0,0,3,3,'Tòa thị chính','Ngân sách',box(.6,.5,1.9,1.8,cityStyle==='modern'?94:74,hallColors[0],hallColors[1],hallColors[2])+box(1.23,1.05,.55,.55,cityStyle==='modern'?112:96,'#ffd28c',hallColors[1],hallColors[2],false)+tree(.3,2.6)+tree(2.7,2.6));
 s+=lot('academy',4,0,2.2,3,'Học viện','10 chuyên ngành',box(4.15,.5,1.7,1.6,62,'#dec5f0','#b6a5d1','#8c8dbb')+box(4.4,2.3,1.4,.45,23,'#f1d2a1','#d7b68d','#ab906e',false)+tree(5.95,2.8));
 s+=lot('regional',7.2,0,2.8,3,'Xưởng sản xuất',String(r.workshop?.qty??0)+' hàng',box(7.35,.35,2.2,1.65,34,theme,'#b4a28a','#788b96')+box(9.25,.2,.24,.28,75,'#b8c6d0','#a2a9ac','#71818e',false)+box(8.1,2.15,1.1,.45,15,'#84c9d2','#71a0a8','#51747f',false));
 s+=lot('home',0,4,3,2.2,'Khu dân cư',here?'Nhà của bạn':'Nhà ở',box(.25,4.15,1.1,.85,here&&home==='house'?48:30,'#e6a67d','#e0c4a6','#b48c77')+box(1.65,4.4,.8,1.15,51,'#e6c88c','#dccdb2','#b09a7c')+tree(.4,5.9)+tree(2.65,5.9));
@@ -292,12 +302,13 @@ for(const stop of window.CERegions.sceneStops(r.code)){
  const [x,y]=P(5+stop.x/5,5+stop.z/5);
  s+='<g class="vn-lot" role="button" tabindex="0" data-city-preview="'+esc(r.code)+'" data-mission-stop="'+stop.key+'" aria-label="'+esc(stop.name)+'"><title>'+esc(stop.name)+'</title><circle cx="'+x+'" cy="'+y+'" r="28" fill="transparent"/><circle cx="'+x+'" cy="'+y+'" r="15" fill="#174f51" stroke="#ffcf84" stroke-width="3"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" fill="white" font-weight="bold">'+stop.number+'</text></g>';
 }
-return s+'<g pointer-events="none"><rect x="22" y="20" width="238" height="52" rx="12" fill="#10263de8"/><text x="36" y="40" fill="#a9e8dc" font-size="11" letter-spacing="2">VIRTUAL SOCIETY</text><text x="36" y="60" fill="white" font-weight="bold" font-size="17">'+esc(r.name)+'</text></g></svg>'}
+return s+'<g pointer-events="none"><rect x="22" y="68" width="276" height="58" rx="12" fill="#10263de8" stroke="'+(scenery.accent||'#5ee8c1')+'" stroke-opacity=".45"/><text x="36" y="87" fill="#a9e8dc" font-size="10.5" letter-spacing="1.4">'+esc((ident?.emoji?ident.emoji+' ':'')+(ident?.badge||'VIRTUAL SOCIETY'))+'</text><text x="36" y="109" fill="white" font-weight="bold" font-size="17">'+esc(r.name)+'</text></g></svg>'}
 function scene(r,here,home){const svg=svgScene(r,here,home);return window.CE3D?window.CE3D.markup(r,here,home,svg):svg}
 function spark(hist){const v=(hist||[]).map(x=>Number(x.price)).filter(Number.isFinite);if(v.length<2)return '<span class="muted">—</span>';const lo=Math.min(...v),hi=Math.max(...v);return '<svg viewBox="0 0 110 32" class="ce3-spark" aria-label="Lịch sử giá"><polyline points="'+v.map((n,i)=>(i*108/(v.length-1)+1).toFixed(1)+','+(29-(n-lo)*26/Math.max(1,hi-lo)).toFixed(1)).join(' ')+'" stroke="'+(v.at(-1)>=v[0]?'#2fd9a3':'#fb8794')+'" stroke-width="2" fill="none"/></svg>'}
-function dashboard({state,base,city,g,society,vietnam,btn,ranking,cityLife,home34,career36,offsetMs=0}){
+function dashboard({state,base,city,g,society,vietnam,btn,ranking,cityLife,home34,career36,phase3,offsetMs=0}){
  const {icon,jump,needs}=window.CEUI;
  const region=vietnam.regions.find(entry=>entry.code===vietnam.city);
+ const localId=region&&window.CERegions?.identity?window.CERegions.identity(region.code):null;
  const assets=g.assets||[];
  const total=assets.reduce((sum,entry)=>sum+Number(entry.price)*Number(entry.owned||0),0);
  const rank=ranking?.rows?.find(entry=>entry.mine);
@@ -305,8 +316,9 @@ function dashboard({state,base,city,g,society,vietnam,btn,ranking,cityLife,home3
  const completedSet=new Set(Object.entries(cityLife?.progress||{}).filter(([,p])=>Number(p?.step)===3).map(([code])=>code));
  if(Number(cityLife?.step)===3&&cityLife?.city)completedSet.add(cityLife.city);
  const completedCount=completedSet.size,totalRegions=vietnam.regions.length||34;
+ const resting=base?.life?.resting_until&&Date.parse(base.life.resting_until)>(Date.now()+offsetMs);
  const hero=`<section class="ce320-hero" aria-labelledby="ce320-greeting"><div>
-   <p class="ce320-residence">${icon('city')}${esc(region?.name||vietnam.city)} · ${completedCount}/${totalRegions} tỉnh</p>
+   <p class="ce320-residence">${icon('city')}${esc((localId?.emoji?localId.emoji+' ':'')+(region?.name||vietnam.city))} · ${completedCount}/${totalRegions} tỉnh</p>
    <h2 id="ce320-greeting">Chào, ${esc(state.player.name)}</h2>
    </div>${jump('world','Mở bản đồ')}</section>`;
  const strip=window.CEPlayerUX?.todayStrip({state,base,city,offsetMs})||'';
@@ -317,24 +329,30 @@ function dashboard({state,base,city,g,society,vietnam,btn,ranking,cityLife,home3
    ${kpi('economy','Tiền mặt',money(state.cash))}${kpi('global','Danh mục đầu tư',money(total))}
    ${kpi('city','Ngân sách địa phương',money(region?.budget))}${kpi('ranking','Xếp hạng',rank?'#'+rank.wealth_rank:'—')}
    </div>`;
+ const restBtns=resting?btn('Thức dậy sớm','wake'):btn('Nghỉ ngắn 15p','nap')+btn('Ngủ sâu','rest');
  const profile=`<article class="ce320-panel ce320-player"><div class="section-head"><div>
    <h2>Nhu cầu nhân vật</h2><small>Uy tín ${Number(society.reputation||0)}/100</small></div>${jump('life','Chi tiết')}</div>
    <div class="need-grid">${needs(base.life)}</div><div class="quick-actions">
-   ${btn('Ăn','eat')}${btn('Ngủ','rest')}${btn('Cập nhật nhu cầu','life_refresh')}</div></article>`;
+   ${btn('Ăn','eat')}${restBtns}${btn('Cập nhật nhu cầu','life_refresh')}</div></article>`;
  const market=assets.map(entry=>{
    const change=entry.previous?((entry.price/entry.previous-1)*100).toFixed(2)+'%':'—';
    return `<div class="ce3-ticker"><div><b>${esc(entry.code)}</b><small>${esc(entry.name)}</small></div>
      ${spark(entry.history)}<b>${money(entry.price)}</b><span class="${entry.price<entry.previous?'down':'up'}">${change}</span></div>`;
  }).join('');
- const links=[['home','Nhà ở 3D'],['economy','Ngân hàng & Xưởng'],['academy','Học viện'],['arcade','Khu Giải Trí']];
+ const signals=g.signals||[];
+ const seasonName=['Xuân','Hạ','Thu','Đông'][Number(base?.season)-1]||'—';
+ const seasonTip={1:'Mùa Xuân · Chu kỳ bình ổn, phù hợp tích lũy sản xuất.',2:'Mùa Hạ · Nhu cầu Suất ăn giảm biên giá, ưu tiên giao thương Nội thất/Thiết bị.',3:'Mùa Thu · Nhu cầu cân bằng trên cả 3 ngành.',4:'Mùa Đông · Cư dân chi mạnh cho Nội thất (tới CE$60/đơn)!'}[Number(base?.season)]||'Theo dõi tín hiệu thị trường.';
+ const forecastLine=`<p class="ce-forecast-note"><small><b>Dự báo Thời gian · Mùa ${esc(seasonName)}:</b> ${esc(seasonTip)}${signals.length?' · '+signals.length+' tín hiệu cánh bướm sắp mở!':''}</small></p>`;
+ const links=[['passport','Hộ chiếu 34 tỉnh'],['home','Nhà ở 3D'],['economy','Ngân hàng & Xưởng'],['arcade','Khu Giải Trí']];
  return hero+strip+`<div class="ce320-overview">${missionCard(mission,jump,icon,completedCount,totalRegions)}${metrics}</div>`+
    onboarding+
    `<section class="ce320-link-grid" aria-label="Truy cập nhanh">${links.map(([key,label])=>jump(key,label)).join('')}</section>
    <div class="ce320-home-layout">${profile}<article class="ce320-panel ce320-market">
-   <div class="section-head"><h2>Thị trường</h2>${jump('global','Đầu tư')}</div>${market||'<p>Chưa có dữ liệu thị trường.</p>'}</article></div>`+
-   (region?`<article class="ce320-panel ce320-local"><div><h2>Đô thị ${esc(region.name)}</h2>
-   <p>${Number(region.npcs||0)} cư dân NPC · ${Number(region.companies||0)} doanh nghiệp · ${Number(region.workshop?.qty||0)} hàng trong xưởng · Đã hoàn thành ${completedCount}/${totalRegions} tỉnh</p></div>
-   <button type="button" class="ce-jump" data-view-region="${esc(region.code)}">${icon('world')}Xem cảnh đô thị</button></article>`:'');
+   <div class="section-head"><h2>Thị trường & Dự báo</h2>${jump('global','Đầu tư')}</div>${forecastLine}${market||'<p>Chưa có dữ liệu thị trường.</p>'}</article></div>`+
+   (region?`<article class="ce320-panel ce320-local"><div><h2>${esc((localId?.emoji?localId.emoji+' ':'')+'Đô thị '+region.name)}</h2>
+   <p>${esc(localId?.trade?.perk||region.theme)}</p>
+   <p><small>${Number(region.npcs||0)} cư dân NPC · ${Number(region.companies||0)} doanh nghiệp · ${Number(region.workshop?.qty||0)} hàng trong xưởng · Hộ chiếu ${completedCount}/${totalRegions} tỉnh</small></p></div>
+   <div class="vn-hero-actions"><button type="button" class="ce-jump" data-tab="passport">${icon('passport')}Hộ chiếu</button><button type="button" class="ce-jump" data-view-region="${esc(region.code)}">${icon('world')}Xem cảnh đô thị</button></div></article>`:'');
 }
 function missionCard(mission,jump,icon,completedCount=0,totalRegions=34){
  const label=`<div class="ce320-quest-label">${icon('citylife')}Nhiệm vụ địa phương · ${completedCount}/${totalRegions} tỉnh</div>`;

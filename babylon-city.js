@@ -14,15 +14,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function load(){if(window.BABYLON)return Promise.resolve(window.BABYLON);if(loading)return loading;loading=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/babylonjs@9.38.0/babylon.js';s.async=true;let timer=setTimeout(()=>{s.remove();reject(Error('Tải engine quá thời gian'))},12000);s.onload=()=>{clearTimeout(timer);window.BABYLON?resolve(window.BABYLON):reject(Error('Engine unavailable'))};s.onerror=()=>{clearTimeout(timer);s.remove();reject(Error('Không tải được engine'))};document.head.append(s)}).catch(e=>{loading=null;throw e});return loading}
 function setQuality(q){if(['low','medium','high'].includes(q)){quality=q;try{localStorage.setItem('ce32.quality',q)}catch{}}}
 function markup(region,here,home,svg){
- const enabled=use3D(region.code),style=window.CERegions.style(region.code);
+ const enabled=use3D(region.code),style=window.CERegions.style(region.code),id=window.CERegions.identity?.(region.code);
  const route=window.CERegions.sceneStops(region.code);
  const stops=route.map(p=>'<button type="button" data-city-preview="'+esc(region.code)+'" data-mission-stop="'+p.key+'">'+p.number+' · '+esc(p.name)+'</button>').join('');
  const tools=enabled?'<label class="ce32-quality">Đồ họa<select data-ce32-quality>'+
   [['low','Thấp'],['medium','Trung bình'],['high','Cao']].map(([k,v])=>'<option value="'+k+'" '+(quality===k?'selected':'')+'>'+v+'</option>').join('')+
   '</select></label><button type="button" data-ce32-focus>Chế độ game</button><button type="button" data-ce31-reset>Đặt lại camera</button>':'';
- return '<div class="ce31-stage" data-ce31-region="'+esc(region.code)+'" data-home="'+esc(home)+'" data-here="'+here+
+ return '<div class="ce31-stage" data-ce31-region="'+esc(region.code)+'" data-sector="'+esc(region.sector||'tech')+'" data-home="'+esc(home)+'" data-here="'+here+
   '" data-park="'+Number(region.buildings?.park||0)+'" data-library="'+Number(region.buildings?.library||0)+'" data-clinic="'+Number(region.buildings?.clinic||0)+'">'+
-  '<div class="ce31-tools"><b>'+esc(style.name)+'</b><button type="button" data-ce31-toggle>'+(enabled?'Chuyển sang 2.5D':'Mở 3D')+'</button>'+tools+
+  '<div class="ce31-tools"><b>'+esc((id?.emoji?id.emoji+' ':'')+(id?.badge||style.name))+'</b><button type="button" data-ce31-toggle>'+(enabled?'Chuyển sang 2.5D':'Mở 3D')+'</button>'+tools+
   '<button type="button" data-ce31-full>Toàn màn hình</button></div><div class="ce31-view"><div class="ce31-fallback">'+svg+'</div><canvas class="ce31-canvas" aria-label="'+
   esc(region.name)+' 3D" tabindex="0" hidden></canvas><div class="ce31-labels" aria-hidden="true"></div><div class="ce31-caption" role="status">'+(enabled?'Đang tải 3D…':'Chế độ 2.5D')+'</div></div>'+
   '<div class="ce31-docks">'+names.map(([k,n])=>'<button type="button" data-world-tab="'+k+'">'+n+'</button>').join('')+'</div>'+
@@ -787,8 +787,10 @@ const regional3D={
 function build(B,engine,canvas,data,choose){
 const V=(x,y,z)=>new B.Vector3(x,y,z),color=h=>B.Color3.FromHexString(h);
 const code=data.ce31Region||'hanoi',style=window.CERegions.style(code),terrain=window.CERegions.profile(code)?.terrain??'metro',kit=kits[terrain]||kits.metro;
+const identity=window.CERegions.identity?window.CERegions.identity(code):null;
+const cityStyle=identity?.cityStyle||'colonial',flora=identity?.flora||'orchard',climate=identity?.sky||sky,sector=data.sector||'tech';
 const regionSpec=Object.hasOwn(regional3D,code)?regional3D[code]:null;
-const hanoi=code==='hanoi',low=quality==='low',high=quality==='high',R=seeded(code),pick=a=>a[Math.floor(R()*a.length)];
+const low=quality==='low',high=quality==='high',R=seeded(code),pick=a=>a[Math.floor(R()*a.length)];
 const scene=new B.Scene(engine);scene.skipPointerMovePicking=true;
 const camera=new B.ArcRotateCamera('orbit',-Math.PI/4,Math.PI/3.2,94,V(0,1,0),scene);camera.lowerRadiusLimit=24;camera.upperRadiusLimit=155;camera.lowerBetaLimit=.25;camera.upperBetaLimit=1.43;camera.wheelPrecision=35;camera.pinchPrecision=65;camera.panningSensibility=95;camera.attachControl(canvas,true);
 const ambient=new B.HemisphericLight('ambient',V(0,1,0),scene),sun=new B.DirectionalLight('sun',V(-.55,-1,.4),scene);sun.position=V(40,70,-40);
@@ -819,19 +821,119 @@ function windows(x,z,w,d,h,y0=0,step=1.6){
  }
 }
 function house(x,z,w,d,h,c){
+ if(cityStyle==='highland'){
+  const baseH=1.15,bodyH=Math.max(2.3,Math.min(3.4,h*.55));
+  for(const dx of[-w*.34,w*.34])for(const dz of[-d*.34,d*.34])bx(x+dx,0,z+dz,.24,baseH,.24,'#5e432e');
+  bx(x,baseH,z,w,bodyH,d,pick(['#9c7754','#8a6646','#b5926b','#7b5a3f']));
+  windows(x,z,w,d,bodyH,baseH,1.5);
+  roof(x,baseH+bodyH,z,w+.45,1.55,d+.45,pick(['#523928','#664832','#495259']));
+  return;
+ }
+ if(cityStyle==='plateau'){
+  if(code==='lamdong'){
+   const vh=Math.max(3,Math.min(5.2,h*.75));
+   bx(x,0,z,w,vh,d,pick(['#f5ecd8','#f0dfd0','#e8dfc8','#efe6dc']));windows(x,z,w,d,vh);
+   roof(x,vh,z,w+.35,1.7,d+.35,pick(['#b54c38','#9e4232','#3e6d56']));
+  }else{
+   const lh=Math.max(2.4,Math.min(3.8,h*.58));
+   bx(x,0,z,w,.65,d,'#8c4c36');bx(x,.65,z,w,lh,d,pick(['#6e4d35','#5c3f2c','#7c583c']));
+   windows(x,z,w,d,lh,.65,1.5);roof(x,.65+lh,z,w+.4,2.1,d+.4,pick(['#4a3425','#8c6e42']));
+  }
+  return;
+ }
+ if(cityStyle==='imperial'){
+  const ih=Math.max(2.9,Math.min(4.8,h*.72));
+  bx(x,0,z,w,ih,d,pick(['#ebdcb8','#e0cfab','#d8c29d','#f0e4c6']));windows(x,z,w,d,ih);
+  roof(x,ih,z,w+.45,1.35,d+.45,pick(['#9e3c2f','#84352a','#b5553a']));
+  if(R()<.45)roof(x,ih+1.15,z,w*.68,.8,d*.68,'#cfa042');
+  return;
+ }
+ if(cityStyle==='modern'){
+  const mh=Math.max(5.4,h*1.32);
+  bx(x,0,z,w,mh,d,pick(['#d9e4ec','#c6d6e2','#e8edf0','#b4cad9','#7597b0']));
+  bx(x,mh,z,w+.1,.25,d+.1,'#4d7894');windows(x,z,w,d,mh,0,1.4);
+  if(R()<.55)bx(x,mh+.25,z,w*.62,1.1,d*.62,style.facade);
+  return;
+ }
+ if(cityStyle==='coastal'){
+  const ch=Math.max(3.6,h*.95);
+  bx(x,0,z,w,ch,d,pick(['#f5f7f5','#e8f0f2','#eef2ec','#f2e9d8']));windows(x,z,w,d,ch);
+  roof(x,ch,z,w+.25,1.15,d+.25,pick(['#2d7ea3','#3e92b5','#c96747']));
+  bx(x,2.3,z-d/2-.28,w*.88,.14,.55,'#75a9bf');
+  return;
+ }
+ if(cityStyle==='industrial'){
+  const fh=Math.max(3.4,Math.min(5.6,h*.85));
+  bx(x,0,z,w,fh,d,pick(['#dde4e8','#cfd9de','#e4e8ea','#c2cfd6']));
+  bx(x,fh,z,w+.12,.22,d+.12,'#628294');windows(x,z,w,d,fh);
+  bx(x,fh+.32,z,w*.76,.14,d*.68,'#234d70',.25);
+  return;
+ }
+ if(cityStyle==='canal'){
+  const rh=Math.max(3,Math.min(4.8,h*.75));
+  bx(x,0,z,w,rh,d,pick(['#efe3c8','#e5d9b8','#d8e5c5','#f2e8d2']));windows(x,z,w,d,rh);
+  roof(x,rh,z,w+.35,1.25,d+.35,pick(['#2f8d9c','#d96348','#d9a844','#528c6e']));
+  bx(x,2.1,z-d/2-.32,w*.92,.14,.65,'#9c7149');
+  return;
+ }
+ // Default colonial heritage tube house (Hà Nội).
  bx(x,0,z,w,h,d,c);bx(x,h,z,w+.15,.25,d+.15,'#e9e4d8');windows(x,z,w,d,h);
  if(R()<.5)drum(x+w*.2,h+.25,z+d*.25,.7,.9,'#c9d2d6');else roof(x,h+.25,z,w+.2,1.1,d*.55,pick(kit.roofs));
  bx(x,2.6,z-d/2-.35,w*.9,.15,.7,'#6b5f52');
 }
-function tree(x,z,s=1){bx(x,0,z,.28,1.3*s,.28,'#7a5a3f');crown(x,1.9*s,z,1.9*s,pick(terrain==='plateau'?['#3c6e4f','#2f5e45','#4b7d55']:['#3f8a55','#4f9a5a','#2f7a50','#6aa85c']))}
+function tree(x,z,s=1){
+ if(flora==='pine'){
+  bx(x,0,z,.22,1.4*s,.22,'#5e4430');
+  peak(x,1.1*s,z,1.75*s,2.1*s,'#28573e');
+  peak(x,2.15*s,z,1.35*s,1.9*s,'#31694b');
+  return;
+ }
+ if(flora==='palm'){
+  bx(x,0,z,.22,2.95*s,.22,'#7b5f46',.08);
+  crown(x,3.25*s,z,1.65*s,pick(['#367d4a','#468e55','#2e6e42']));
+  return;
+ }
+ if(flora==='ban'){
+  bx(x,0,z,.24,1.35*s,.24,'#6d513e');
+  crown(x,1.95*s,z,1.95*s,pick(['#f6e0ea','#fbf0f4','#e9c4d6','#679e61']));
+  return;
+ }
+ if(flora==='flamboyant'){
+  bx(x,0,z,.28,1.35*s,.28,'#634a39');
+  crown(x,2.0*s,z,2.1*s,pick(['#df4a3a','#eb634c','#e85242','#4c8d55']));
+  return;
+ }
+ if(flora==='mangrove'){
+  bx(x-.14,0,z,.16,1.1*s,.16,'#5c4736',.22);bx(x+.14,0,z,.16,1.1*s,.16,'#5c4736',-.22);
+  crown(x,1.65*s,z,2.05*s,pick(['#256244','#317552','#3e8a5c']));
+  return;
+ }
+ if(flora==='peach'){
+  bx(x,0,z,.26,1.3*s,.26,'#74553d');
+  crown(x,1.9*s,z,1.9*s,R()<.34?pick(['#f2a7be','#f7c2d2']):pick(['#3b8753','#4d985a','#2f754c']));
+  return;
+ }
+ bx(x,0,z,.28,1.3*s,.28,'#7a5a3f');
+ crown(x,1.9*s,z,1.9*s,pick(['#3f8c54','#529c5b','#317c50','#d4a84c']));
+}
 function pad(x,z,w,d,key){pads.push([x,z,w,d,key])}
 
-// Plinth, grass and the table under the model.
-bx(0,-3.2,6,80,3.2,90,'#3b3029');bx(0,-.4,6,78,.4,88,'#2e3c34');bx(0,0,0,75,.18,75,style.grass);
+// Plinth, biome-tinted ground, and regional outer border trim.
+const plinthWall=cityStyle==='plateau'?'#6e3b2b':cityStyle==='coastal'?'#426175':cityStyle==='modern'||cityStyle==='industrial'?'#2a3947':'#3b3029';
+const groundCol=cityStyle==='plateau'&&code!=='lamdong'?'#876444':cityStyle==='coastal'?'#8ca88d':style.grass;
+bx(0,-3.2,6,80,3.2,90,plinthWall);bx(0,-.4,6,78,.4,88,'#2e3c34');bx(0,0,0,75,.18,75,groundCol);
+// Side waterway ribbons on Mekong/canal provinces, sand trim on coastal provinces, basalt border on highlands.
+if(cityStyle==='canal'){
+ water(-37.8,.04,0,1.8,.1,75,style.water);water(37.8,.04,0,1.8,.1,75,style.water);
+}else if(cityStyle==='coastal'){
+ bx(0,.12,36.6,75,.16,1.6,'#e8d5a7');
+}else if(cityStyle==='highland'){
+ for(const x of[-37.2,37.2])for(let z=-32;z<=32;z+=16)peak(x,0,z,2.6,2.4+((Math.abs(z)+x)%3),'#566b5c');
+}
 // Back strip: river, coast or terrain behind the city.
 const waterfront=regionSpec?Boolean(regionSpec.water):['metro','port','delta'].includes(terrain);
 const hasMetroRail=regionSpec?Boolean(regionSpec.metroRail):terrain==='metro';
-bx(0,0,36.9,75,.32,.7,style.accent);
+bx(0,0,36.9,75,.32,.7,cityStyle==='imperial'?'#d9b468':style.accent);
 if(waterfront){
  water(0,.02,43.5,77,.1,12,style.water);bx(0,0,49.7,75,.4,.8,'#a9a093');
  if(!regionSpec)for(let x=-34;x<=34;x+=4)tree(x,50.4,.8);
@@ -859,8 +961,9 @@ if(regionSpec?.back){
  if(terrain==='port')for(let i=0;i<3;i++){bx(24+i*4,0,44,.6,7,.6,'#d9a441');bx(24+i*4,7,42.5,.5,.5,5,'#d9a441')}
 }
 // Roads, lane marks and street lamps.
+const roadCol=cityStyle==='imperial'?'#3f3d44':cityStyle==='coastal'?'#344654':'#2d3a45';
 for(const k of[-24,-8,8,24]){
- bx(k,.18,0,3.5,.06,75,'#2d3a45');bx(0,.19,k,75,.06,3.5,'#2d3a45');
+ bx(k,.18,0,3.5,.06,75,roadCol);bx(0,.19,k,75,.06,3.5,roadCol);
  for(let i=-35;i<36;i+=3){bx(k,.25,i,.12,.02,1.3,'#efe2b2');bx(i,.25,k,1.3,.02,.12,'#efe2b2')}
 }
 for(let i=-32;i<=32;i+=8){bx(i,0,9.8,.14,3,.14,'#3d4a50');lamps.push([i,3,9.8,.6,.2,.45]);bx(9.8,0,i,.14,3,.14,'#3d4a50');lamps.push([9.8,3,i,.45,.2,.6])}
@@ -873,27 +976,67 @@ for(const p of route){
  hit.position=V(p.x,2.2,p.z);hit.visibility=0;hit.isPickable=true;hit.metadata={key:'quest-'+p.key};
 }
 // Nine lots.
-for(const l of lots){bx(l.x,.2,l.z,11,.12,11,l.key==='citylife'?'#d6ccb4':'#b9c4a7');pad(l.x,l.z,11,11,l.key)}
-// City hall: civic block with portico and clock tower.
-bx(-16,0,-16,8,5.2,5.5,kit.civic);bx(-16,5.2,-16,8.3,.35,5.8,'#f3ead7');windows(-16,-16,8,5.5,5.2);
-for(let i=-3;i<=3;i+=1.5)bx(-16+i,0,-18.9,.4,4.2,.4,'#f3ead7');bx(-16,4.2,-19,7,.5,1.2,'#f3ead7');
-bx(-16,5.5,-16,2,4.5,2,kit.civic);roof(-16,10,-16,2.4,1.6,2.4,'#7d8d8a');bx(-16,7.8,-17.05,1,1,.1,'#f6f2e6');
+const lotSurface=cityStyle==='coastal'?'#d8d2be':cityStyle==='imperial'?'#cbbca0':cityStyle==='plateau'?'#b8a98a':'#b9c4a7';
+for(const l of lots){bx(l.x,.2,l.z,11,.12,11,l.key==='citylife'?'#d6ccb4':lotSurface);pad(l.x,l.z,11,11,l.key)}
+// City hall ([-16,-16]): 8 architectural styles reflecting provincial identity.
+if(cityStyle==='imperial'){
+ bx(-16,.3,-16,9.2,1.1,6.8,'#b5a892');bx(-16,1.4,-16,7.6,3.4,5.4,'#9e3b33');windows(-16,-16,7.6,5.4,3.4,1.4);
+ roof(-16,4.8,-16,9,1.8,6.6,'#dca53a');bx(-16,6.3,-16,4.8,2.1,3.4,'#a84236');roof(-16,8.4,-16,6,1.5,4.4,'#e8b84b');
+ lamps.push([-16,10,-16,.5,.2,.5]);
+}else if(cityStyle==='modern'){
+ bx(-16,0,-16,8.4,3.2,6.2,'#d6e2ea');windows(-16,-16,8.4,6.2,3.2);
+ bx(-16,3.2,-16,5.4,7.6,4.6,style.facade);windows(-16,-16,5.4,4.6,7.6,3.2,1.3);
+ bx(-16,10.8,-16,5.8,.45,5,'#e9f3f8');lamps.push([-16,11.35,-16,4,.2,.4]);
+}else if(cityStyle==='coastal'){
+ bx(-16,0,-16,8.4,4.8,5.8,'#f3f6f4');windows(-16,-16,8.4,5.8,4.8);
+ roof(-16,4.8,-16,8.8,1.8,6.2,'#2c80a6');drum(-16,6.4,-16,2.2,2.6,'#eef4f6');peak(-16,9,-16,2.6,1.5,'#2c80a6');
+}else if(cityStyle==='highland'){
+ bx(-16,0,-16,8.8,1.4,6.4,'#877c6c');bx(-16,1.4,-16,7.6,3.6,5.2,'#a37d58');windows(-16,-16,7.6,5.2,3.6,1.4);
+ roof(-16,5,-16,9,2.8,6.6,'#523928');bx(-16,7.2,-16,2.4,1.6,2.4,'#c9b592');roof(-16,8.8,-16,3,1.2,3,'#6b4a33');
+}else if(cityStyle==='plateau'){
+ bx(-16,0,-16,8.6,1,6.4,'#8c4c36');bx(-16,1,-16,7.6,3.8,5.4,code==='lamdong'?'#f2e7d2':'#6b4a32');
+ windows(-16,-16,7.6,5.4,3.8,1);roof(-16,4.8,-16,8.6,code==='lamdong'?2.4:4.6,6.2,code==='lamdong'?'#b54c38':'#a8854f');
+}else if(cityStyle==='industrial'){
+ bx(-16,0,-16,8.8,4.4,6.2,'#dce4e9');windows(-16,-16,8.8,6.2,4.4);bx(-16,4.4,-16,9.2,.4,6.6,'#4d7894');
+ for(let dx=-2.6;dx<=2.6;dx+=2.6)bx(-16+dx,4.95,-16,2,.16,4.8,'#234d70',.25);
+ bx(-16,4.8,-17.5,3.2,3.4,2.4,'#5c859e');
+}else if(cityStyle==='canal'){
+ bx(-16,0,-16,8.6,4.2,6,'#f0e2c6');windows(-16,-16,8.6,6,4.2);
+ for(let i=-3;i<=3;i+=1.5)bx(-16+i,0,-19.2,.32,3.6,.32,'#855a3b');bx(-16,3.6,-19.3,7.6,.35,1.2,'#9e6e48');
+ roof(-16,4.2,-16,9.2,2.1,6.6,'#b8563c');bx(-16,6.1,-16,2.6,1.8,2.6,'#f0e2c6');roof(-16,7.9,-16,3.2,1.2,3.2,'#2f8d9c');
+}else{
+ bx(-16,0,-16,8,5.2,5.5,kit.civic);bx(-16,5.2,-16,8.3,.35,5.8,'#f3ead7');windows(-16,-16,8,5.5,5.2);
+ for(let i=-3;i<=3;i+=1.5)bx(-16+i,0,-18.9,.4,4.2,.4,'#f3ead7');bx(-16,4.2,-19,7,.5,1.2,'#f3ead7');
+ bx(-16,5.5,-16,2,4.5,2,kit.civic);roof(-16,10,-16,2.4,1.6,2.4,'#a84a36');bx(-16,7.8,-17.05,1,1,.1,'#f6f2e6');
+}
 // Academy: podium and glass tower in the region's facade colour.
 bx(0,0,-16,7,3,6,'#cfd9de');windows(0,-16,7,6,3);bx(1.2,3,-16.5,3.6,13,3.6,style.facade);windows(1.2,-16.5,3.6,3.6,13,3,1.3);bx(1.2,16,-16.5,3.9,.35,3.9,'#e3e9ec');
-// Workshop: sawtooth roof and chimney.
-bx(16,0,-16,9,3.2,7,'#cbd2d3');windows(16,-16,9,7,3.2);for(let i=-3;i<=3;i+=2)roof(16+i,3.2,-16,2,1.4,7,'#8aa3b0');drum(20.5,0,-13.5,1,8,'#bd8171');
-// Home lot: row of tube houses (replaced by the townhouse model in Hanoi when it loads).
+// Workshop ([16,-16]): customized by the province's primary economic sector (food / wood / tech).
+if(sector==='food'){
+ bx(15.2,0,-16,7,3.2,6.6,'#ece0c6');windows(15.2,-16,7,6.6,3.2);roof(15.2,3.2,-16,7.4,1.8,7,'#b5543c');
+ drum(19.9,0,-14.4,2.2,5.8,'#d9c496');peak(19.9,5.8,-14.4,2.4,1.2,'#b5543c');
+ drum(19.9,0,-17.4,2,5.2,'#e3d1a8');peak(19.9,5.2,-17.4,2.2,1.1,'#b5543c');
+}else if(sector==='wood'){
+ bx(16,0,-16,8.8,3.2,6.8,'#b88d64');windows(16,-16,8.8,6.8,3.2);roof(16,3.2,-16,9.4,2.3,7.4,'#6e472f');
+ for(let i=0;i<3;i++)bx(13.2+i*1.4,.2,-11.7,1,.9,1.2,'#8f623d');
+ drum(20.4,0,-13.5,1.1,7.6,'#9e4b3a');
+}else{
+ bx(16,0,-16,9,3.6,7,'#dbe5ec');windows(16,-16,9,7,3.6);bx(16,3.6,-16,9.4,.35,7.4,'#537c94');
+ for(let i=-2.8;i<=2.8;i+=2.8)bx(16+i,4.15,-16,2.1,.16,5.2,'#234d70',.25);
+ drum(20.4,0,-13.8,1.3,6.6,'#b8c7d1');drum(20.4,0,-17.2,1.1,5.2,'#9eb2bf');
+}
+// Home lot: row of tube houses (replaced by townhouses.glb when loaded).
 group='home';
 const tall=data.home==='house'?1.8:0;
 for(let i=0;i<5;i++)house(-20.4+i*2.2,-1,2.1,6.5,4.6+tall+((i*7)%4)+R()*1.4,kit.walls[i%kit.walls.length]);
-// Plaza fountain (replaced by the riverside plaza model in Hanoi when it loads).
+// Plaza fountain (replaced by riverside-plaza.glb when loaded).
 group='plaza';
 drum(0,.32,0,5.3,.6,'#d2e5dc');water(0,.9,0,4.6,.1,4.6,'#67c6de');drum(0,1,0,.28,2,'#e5f6fa');
 group='main';
 for(const [a,b] of[[-3.9,-3.9],[3.9,-3.9],[-3.9,3.9],[3.9,3.9]])tree(a,b);
 for(const [a,b,c] of[[-2.3,4.3,'#d9553f'],[2.3,4.3,'#2f8f86']]){bx(a,0,b,1.1,1,1,'#efe7d6');drum(a,1.2,b,2,.25,c)}
 // Market hall with gable roof, awnings and a mid-rise.
-bx(16,0,1,8.5,3.2,6,'#e7d1a5');windows(16,1,8.5,6,3.2);roof(16,3.2,1,9,2.4,6.6,pick(kit.roofs));
+bx(16,0,1,8.5,3.2,6,cityStyle==='coastal'?'#f0f4f5':'#e7d1a5');windows(16,1,8.5,6,3.2);roof(16,3.2,1,9,2.4,6.6,pick(kit.roofs));
 for(let i=-3;i<=3;i+=2)bx(16+i,1.1,-2.6,1.6,.12,1.2,pick(['#2f8f86','#d9553f','#e1a338','#5b6fb5']));
 bx(19.5,0,-3.2,3,8,3,style.facade);windows(19.5,-3.2,3,3,8);
 // Park: region centerpiece when defined, or a shaded walkway elsewhere.
@@ -902,15 +1045,19 @@ else bx(-16,.3,16,8,.08,1.2,'#dbc8a0');
 for(let a=0;a<10;a++){const t=a/10*Math.PI*2;tree(-16+Math.cos(t)*4.6,16+Math.sin(t)*4,.9)}
 if(+data.park)bx(-16,.3,19.5,8,.08,1.2,'#dbc8a0');
 // Library and clinic grow with their building level.
-const libH=+data.library?6.5:3.2;bx(0,0,16,8,libH,5,'#d9cde5');windows(0,16,8,5,libH);roof(0,libH,16,8.4,2,5.4,'#8f6f9e');
+const libH=+data.library?6.5:3.2;bx(0,0,16,8,libH,5,'#d9cde5');windows(0,16,8,5,libH);roof(0,libH,16,8.4,2,5.4,cityStyle==='imperial'?'#b5553a':'#8f6f9e');
 const clinicH=+data.clinic?6:3;bx(16,0,16,7,clinicH,5,'#f1f2ea');windows(16,16,7,5,clinicH);bx(16,clinicH,16,7.2,.3,5.2,'#cfd8d4');
 bx(16,clinicH-1.6,13.4,.4,1.2,.12,'#2fa07c');bx(16,clinicH-1.2,13.4,1.2,.4,.12,'#2fa07c');
-// Outer neighbourhoods: 24 lots of terraced houses.
+// Outer neighbourhoods: 24 lots styled by the province's architectural DNA.
 const outer=[];for(const z of[-32,32])for(const x of[-32,-16,0,16,32])outer.push([x,z]);for(const x of[-32,32])for(const z of[-16,0,16])outer.push([x,z]);
+const outerSurface=cityStyle==='plateau'?'#9a6a4d':cityStyle==='coastal'?'#dfd7be':cityStyle==='imperial'?'#cbbca0':'#c9c6b4';
 for(const [i,[x,z]] of outer.entries()){
- const key=i%3===1?'home':'trade';bx(x,.16,z,10,.14,10,'#c9c6b4');pad(x,z,10,10,key);
- for(let k=0;k<4;k++)house(x-3.3+k*2.25,z+1.2,2.1,5.6,3.4+R()*6,pick(kit.walls));
- tree(x+4,z-3.8,.8);
+ const key=i%3===1?'home':'trade';bx(x,.16,z,10,.14,10,outerSurface);pad(x,z,10,10,key);
+ const count=cityStyle==='highland'||cityStyle==='imperial'?3:4;
+ const step=count===3?3.0:2.25,start=count===3?-3.0:-3.3,bw=count===3?2.5:2.1;
+ for(let k=0;k<count;k++)house(x+start+k*step,z+1.2,bw,5.4,3.4+R()*6,pick(kit.walls));
+ tree(x+4,z-3.8,.85);
+ if(cityStyle==='highland'||cityStyle==='plateau'||cityStyle==='canal')tree(x-4,z-3.6,.72);
 }
 
 // ---------- Draw the lists ----------
@@ -984,15 +1131,15 @@ pipeline.sharpenEnabled=high;if(high)pipeline.sharpen.edgeAmount=.25;
 pipeline.depthOfFieldEnabled=high;if(high){pipeline.depthOfFieldBlurLevel=B.DepthOfFieldEffectBlurLevel.Low;pipeline.depthOfField.fStop=2.2;pipeline.depthOfField.focalLength=120}
 const modelLights=[];
 function light(night){
- isNight=night;const c=night?sky.night:sky.day;paintSky(c);
- scene.clearColor=B.Color4.FromHexString(c[2]+'ff');scene.fogColor=color(c[2]);scene.fogDensity=night?.0042:.0024;
+ isNight=night;const c=night?climate.night:climate.day;paintSky(c);
+ scene.clearColor=B.Color4.FromHexString(c[2]+'ff');scene.fogColor=color(c[2]);scene.fogDensity=night?(climate.fogNight||.0042):(climate.fogDay||.0024);
  ambient.diffuse=color(night?'#7d93c9':'#fff7ea');ambient.groundColor=color(night?'#1b2236':'#6f6a55');ambient.intensity=night?.9:.75;
- sun.diffuse=color(night?'#9fb4ff':'#ffd9a0');sun.intensity=night?.55:2.1;
+ sun.diffuse=color(night?'#9fb4ff':(climate.sun||'#ffd9a0'));sun.intensity=night?.55:2.1;
  glassMat.diffuseColor=color(night?'#1d2b3a':'#6f9fb8');
  litMat.diffuseColor=color(night?'#2a1e10':'#6f9fb8');litMat.emissiveColor=color(night?'#e0954a':'#000000');litMat.disableLighting=night;
  lampMat.emissiveColor=color(night?'#ffd79a':'#000000');
  waterMat.specularColor=color(night?'#6f86b8':'#ffffff');
- table.material.diffuseColor=color(night?'#2a3550':'#cbbd9e');
+ table.material.diffuseColor=color(night?'#2a3550':(cityStyle==='coastal'?'#8db7c8':cityStyle==='plateau'?'#b59882':'#cbbd9e'));
  if(transitWindows){transitWindows.material.emissiveColor=color(night?'#bfe9ff':'#000000')}
  for(const m of modelLights)m.emissiveIntensity=night?3:1;
  ip.exposure=night?1.1:1.05;pipeline.bloomEnabled=night&&!low;
