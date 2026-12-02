@@ -50,7 +50,7 @@ window.CEHome = (() => {
       return {...item,...position};
     });
   }
-  function markup(state,data) {
+  function markup(state,data,region) {
     if(homeCode!==state.home) {
       homeCode=state.home;
       floor=0;
@@ -59,7 +59,11 @@ window.CEHome = (() => {
     }
     const rooms = plans[state.home]||plans.studio;
     const piecesHere = pieces(state,data).filter(p=>p.floor===floor);
-    return '<article class="ce34-home"><div class="section-head"><div><h2>Nhà ở 3D</h2><p>'+esc(rooms[floor])+'</p></div>'+
+    const profile = region?.code && window.CERegions ? window.CERegions.profile(region.code) : null;
+    const style = region?.code && window.CERegions ? window.CERegions.style(region.code) : null;
+    const regionBadge = region?.name ? ' · ' + esc(region.name) : '';
+    const vistaNote = style?.name ? ' · Khung cảnh ' + esc(style.name) : '';
+    return '<article class="ce34-home" data-home-region="'+esc(region?.code||'')+'" data-home-terrain="'+esc(profile?.terrain||'metro')+'"><div class="section-head"><div><h2>Nhà ở 3D'+regionBadge+'</h2><p>'+esc(rooms[floor])+vistaNote+'</p></div>'+
       '<label>Ánh sáng <select data-home-light><option value="auto">Theo giờ máy chủ</option><option value="day">Ban ngày</option><option value="night">Ban đêm</option></select></label></div>'+
       (rooms.length>1?'<div class="ce34-home-tools">'+rooms.map((_,i)=>'<button type="button" data-home-floor="'+i+'" aria-pressed="'+(i===floor)+'">Tầng '+(i+1)+'</button>').join('')+'</div>':'')+
       '<div class="ce34-stage"><canvas hidden tabindex="0" aria-label="Nội thất 3D. Dùng WASD hoặc phím mũi tên để đi bộ."></canvas><p data-home-load role="status">Đang tải nội thất 3D…</p></div>'+
@@ -70,7 +74,7 @@ window.CEHome = (() => {
       '</article>';
   }
 
-  function mount(host,state,data,btn,action,render) {
+  function mount(host,state,data,btn,action,render,region) {
     const root = host.querySelector('.ce34-home');
     if(!root) return;
     const canvas = root.querySelector('canvas');
@@ -80,6 +84,7 @@ window.CEHome = (() => {
     const items = pieces(state,data);
     const here = items.filter(p=>p.floor===floor);
     const token = generation;
+    const offsetMs = Number.isFinite(Date.parse(state.server_time)) ? Date.parse(state.server_time) - Date.now() : 0;
     let sync = ()=>{};
     let changeLight = ()=>{};
     mode.value=lighting;
@@ -93,8 +98,10 @@ window.CEHome = (() => {
       const use=data?btn(effects[item.code],'sl_home_use',{code:item.code},waiting):
         item.code==='bed'?btn('Ngủ 8 giờ game','rest'):'';
       const invalid=draft&&(entry(draft.x,draft.z)||items.some(p=>p.code!==item.code&&p.floor===draft.floor&&p.x===draft.x&&p.z===draft.z));
-      panel.innerHTML='<h3>'+esc(item.name)+'</h3><p>'+esc(item.description)+'</p>'+use+
-        (waiting?'<small> Dùng lại sau '+esc(new Date(ready).toLocaleTimeString('vi-VN'))+'. Làm mới để cập nhật.</small>':'')+
+      const cooldownHtml=waiting?' <small>'+(window.CEPlayerUX
+        ?window.CEPlayerUX.countdownTag(ready,'Đã sẵn sàng','Dùng lại sau ',offsetMs)
+        :'Dùng lại sau '+esc(new Date(ready).toLocaleTimeString('vi-VN'))+'. Làm mới để cập nhật.')+'</small>':'';
+      panel.innerHTML='<h3>'+esc(item.name)+'</h3><p>'+esc(item.description)+'</p>'+use+cooldownHtml+
         (['computer','shelf'].includes(item.code)?'<button type="button" data-tab="academy">Mở Học viện</button>':'')+
         (Array.isArray(data?.routines)&&!draft&&data.layout.some(p=>p.code===item.code)?btn('Về vị trí mặc định','sl_home_position_reset',{code:item.code}):'')+
         (data?(draft?'<div class="ce34-home-tools">'+[['left','←'],['right','→'],['up','↑'],['down','↓'],['turn','Xoay 90°'],['floor','Chuyển tầng'],['save','Lưu vị trí'],['cancel','Hủy']].filter(([key])=>key!=='floor'||plans[state.home]?.length>1).map(([key,label])=>'<button type="button" data-home-edit="'+key+'" '+(key==='save'&&invalid?'disabled':'')+'>'+label+'</button>').join('')+'</div><p role="status">'+(invalid?'Ô đã có đồ hoặc nằm ở lối vào.':'Ô '+(draft.x+1)+', '+(draft.z+1)+' · tầng '+(draft.floor+1)+' · '+draft.turn*90+'°')+'</p>':'<button type="button" data-home-edit="start">Sắp xếp đồ</button>'):'');
@@ -170,12 +177,24 @@ window.CEHome = (() => {
       lamp.diffuse=color('#ffcc84');
       lamp.range=13;
       const hour=(new Date(state.server_time).getUTCHours()+7)%24;
+      const vistaSkyMat=new B.StandardMaterial('vista-sky',scene);
+      vistaSkyMat.specularColor=color('#000000');
+      const glassMat=new B.StandardMaterial('window-glass',scene);
+      glassMat.alpha=.22;
+      glassMat.specularColor=color('#ffffff');
+      const vistaGlowMat=new B.StandardMaterial('vista-glow',scene);
+      vistaGlowMat.diffuseColor=color('#f7d58b');
+      vistaGlowMat.specularColor=color('#000000');
       changeLight=()=>{
         const night=lighting==='night'||lighting==='auto'&&(hour<6||hour>=18);
         scene.clearColor=B.Color4.FromHexString(night?'#19243dff':'#c6e0d9ff');
         ambient.intensity=night?.42:.88;
         sun.intensity=night?.12:1.1;
         lamp.intensity=night?1.4:.15;
+        vistaSkyMat.diffuseColor=color(night?'#132244':'#9ed9ee');
+        vistaSkyMat.emissiveColor=color(night?'#0d1833':'#5698b8');
+        glassMat.diffuseColor=color(night?'#3d5a80':'#9ae3f0');
+        vistaGlowMat.emissiveColor=color(night?'#ffd98a':'#405a68');
       };
       changeLight();
       const materials=new Map();
@@ -194,6 +213,20 @@ window.CEHome = (() => {
         node.isPickable=false;
         return node;
       }
+      function cone(name,x,y,z,diam,h,tint,parent) {
+        const node=B.MeshBuilder.CreateCylinder(name,{diameterTop:0,diameterBottom:diam,height:h,tessellation:6},scene);
+        node.position=V(x,y,z);
+        if(!materials.has(tint)){
+          const m=new B.StandardMaterial(tint,scene);
+          m.diffuseColor=color(tint);
+          m.specularColor=color('#1a1a1a');
+          materials.set(tint,m);
+        }
+        node.material=materials.get(tint);
+        node.parent=parent||null;
+        node.isPickable=false;
+        return node;
+      }
       const width=9.6, depth=8;
       box('foundation',0,-.25,0,width+.35,.35,depth+.35,'#815f4b');
       for(let z=0;z<10;z++)for(let x=0;x<8;x++){
@@ -202,12 +235,77 @@ window.CEHome = (() => {
         plank.metadata={homeFloor:true};
       }
       const back=new B.TransformNode('back wall',scene);
-      box('wall',0,1.48,-4,width,2.96,.18,'#ede4d4',back);
+      // Segmented back wall with real openings at x = -2.9 and x = 2.9 so the regional 3D vista is visible through both windows.
+      box('wall lower',0,.645,-4,width,1.29,.18,'#ede4d4',back);
+      box('wall upper',0,2.675,-4,width,.57,.18,'#ede4d4',back);
+      box('wall left',-4.33,1.84,-4,.94,1.1,.18,'#ede4d4',back);
+      box('wall center',0,1.84,-4,3.88,1.1,.18,'#ede4d4',back);
+      box('wall right',4.33,1.84,-4,.94,1.1,.18,'#ede4d4',back);
       box('skirting',0,.13,-3.88,width,.25,.08,'#ab826f',back);
       for(const x of [-2.9,2.9]){
-        box('wood window frame',x,1.84,-3.88,2.1,1.28,.1,'#d2a574',back);
-        box('glass',x,1.84,-3.8,1.92,1.1,.08,'#8ad1df',back);
-        box('window divider',x,1.84,-3.74,.06,1.1,.05,'#fff2db',back);
+        box('window sill',x,1.24,-3.9,2.14,.1,.22,'#d2a574',back);
+        box('window head',x,2.44,-3.9,2.14,.1,.22,'#d2a574',back);
+        box('window jamb l',x-1.01,1.84,-3.9,.12,1.12,.22,'#d2a574',back);
+        box('window jamb r',x+1.01,1.84,-3.9,.12,1.12,.22,'#d2a574',back);
+        const glass=B.MeshBuilder.CreateBox('glass',{width:1.9,height:1.08,depth:.04},scene);
+        glass.position=V(x,1.84,-3.98);
+        glass.material=glassMat;
+        glass.parent=back;
+        glass.isPickable=false;
+        box('window divider',x,1.84,-3.92,.06,1.08,.06,'#fff2db',back);
+      }
+      // Outdoor regional vista tailored to the resident province terrain and palette.
+      const vistaProfile=region?.code&&window.CERegions?window.CERegions.profile(region.code):null;
+      const vistaStyle=region?.code&&window.CERegions?window.CERegions.style(region.code):{land:'#b1d19c',grass:'#527d6d',water:'#2c7295',facade:'#3c6683',accent:'#94ddd9'};
+      const vistaTerrain=vistaProfile?.terrain||'metro';
+      const vistaSky=B.MeshBuilder.CreateBox('vista sky',{width:9.4,height:2.8,depth:.08},scene);
+      vistaSky.position=V(0,1.9,-6.5);
+      vistaSky.material=vistaSkyMat;
+      vistaSky.parent=back;
+      vistaSky.isPickable=false;
+      const waterside=['metro','port','delta'].includes(vistaTerrain);
+      box('vista ground',0,.88,-5.35,9.3,.32,2.2,waterside?vistaStyle.water:vistaStyle.land,back);
+      const glowBox=(x,y,z,w,h,d)=>{const m=B.MeshBuilder.CreateBox('vista glow',{width:w,height:h,depth:d},scene);m.position=V(x,y,z);m.material=vistaGlowMat;m.parent=back;m.isPickable=false};
+      if(vistaTerrain==='metro'){
+        for(const [x,h,w,c] of [[-3.6,1.85,.65,vistaStyle.facade],[-2.8,2.25,.7,'#4e6d8a'],[-2.1,1.65,.6,'#617f96'],[2.1,1.9,.65,'#57738d'],[2.9,2.45,.72,vistaStyle.facade],[3.65,1.75,.6,'#4b647d']]){
+          box('vista tower',x,.9+h/2,-5.85,w,h,.55,c,back);
+          glowBox(x,.9+h*.62,-5.56,w*.55,.16,.04);
+          glowBox(x,.9+h*.36,-5.56,w*.55,.16,.04);
+        }
+        box('vista bridge',0,1.35,-5.15,8.4,.09,.28,'#cad6de',back);
+      }else if(vistaTerrain==='port'){
+        box('vista sea',0,1.02,-5.5,9.3,.12,1.9,vistaStyle.water,back);
+        box('vista crane pillar',-3.3,1.85,-5.5,.16,1.6,.16,'#e3a252',back);
+        box('vista crane boom',-2.75,2.42,-5.45,1.4,.12,.14,'#e3a252',back);
+        box('vista ship',-2.4,1.22,-5.15,1.1,.28,.4,'#8f4a3c',back);
+        box('vista cargo',-2.45,1.42,-5.15,.65,.18,.3,'#488ca8',back);
+        box('vista lighthouse',3.35,1.75,-5.65,.34,1.45,.34,'#edeae0',back);
+        glowBox(3.35,2.52,-5.65,.24,.22,.24);
+        cone('vista island',2.35,1.45,-5.85,1.3,1.0,vistaStyle.grass,back);
+      }else if(vistaTerrain==='hills'){
+        for(const [x,diam,h,c] of [[-3.5,1.9,1.85,vistaStyle.grass],[-2.3,2.2,2.15,'#3f6354'],[2.2,2.1,2.0,vistaStyle.grass],[3.3,2.3,2.25,'#456b5b']]){
+          cone('vista peak',x,.95+h/2,-5.85,diam,h,c,back);
+        }
+        box('vista terrace l',-2.85,1.22,-5.15,2.2,.2,.45,vistaStyle.land,back);
+        box('vista terrace r',2.85,1.28,-5.15,2.2,.24,.45,vistaStyle.accent,back);
+      }else if(vistaTerrain==='plateau'){
+        cone('vista ridge l',-3.3,1.55,-5.9,2.2,1.3,'#875b45',back);
+        cone('vista ridge r',3.1,1.65,-5.9,2.3,1.5,vistaStyle.grass,back);
+        for(const x of [-3.6,-2.7,-2.2,2.1,2.8,3.6])cone('vista pine',x,1.55,-5.25,.55,1.05,'#2c5e42',back);
+        box('vista greenhouse',2.95,1.24,-4.95,1.2,.4,.45,'#d4edf0',back);
+      }else if(vistaTerrain==='works'){
+        box('vista hall l',-2.9,1.5,-5.55,1.95,.85,.8,vistaStyle.facade,back);
+        box('vista solar l',-2.9,1.96,-5.55,1.65,.06,.65,'#264c6b',back);
+        box('vista hall r',2.8,1.55,-5.55,1.95,.95,.8,'#5b6f82',back);
+        box('vista stack',3.55,2.05,-5.7,.22,1.6,.22,'#c7d1d9',back);
+        glowBox(-2.9,1.52,-5.13,1.3,.14,.04);
+        glowBox(2.8,1.55,-5.13,1.3,.14,.04);
+      }else{
+        box('vista bank l',-3.0,1.08,-5.7,2.4,.22,.9,vistaStyle.land,back);
+        box('vista bank r',3.0,1.08,-5.7,2.4,.22,.9,vistaStyle.land,back);
+        box('vista boat l',-2.8,1.16,-5.05,.9,.18,.32,'#8d5736',back);
+        box('vista boat r',2.7,1.16,-5.05,.9,.18,.32,'#8d5736',back);
+        for(const x of [-3.6,-2.2,2.2,3.5])cone('vista palm',x,1.58,-5.6,.55,.85,vistaStyle.grass,back);
       }
       walls.push([back,()=>camera.position.z>0]);
       const side=new B.TransformNode('side wall',scene);

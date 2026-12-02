@@ -50,8 +50,8 @@ s+=lot('home',0,4,3,2.2,'Khu dân cư',here?'Nhà của bạn':'Nhà ở',box(.2
 let fountain=P(5.08,5.05);s+=lot('citylife',4,4,2.2,2.2,'Quảng trường','Nhiệm vụ địa phương','<ellipse cx="'+fountain[0]+'" cy="'+fountain[1]+'" rx="34" ry="17" fill="#81c5d9" stroke="#e1f6f3" stroke-width="4"/><path d="M'+fountain[0]+' '+fountain[1]+' q-16 -34 0 -28 q16 -6 0 28" stroke="#e6ffff" stroke-width="3" fill="none"/>'+tree(4.3,4.3)+tree(5.9,5.9));
 s+=lot('trade',7.2,4,2.8,2.2,'Chợ & logistics','Giao thương',box(7.4,4.2,1.05,1.1,25,'#edb86f','#e6d1a2','#b3946e')+box(8.7,4.4,.95,1.25,38,'#e69a7d','#e4b5a1','#a87b70')+tree(7.4,5.9));
 s+=lot('city',0,7.15,3,1.85,'Công viên','Cấp '+Number(buildings.park||0),tree(.35,7.5)+tree(1.1,8.5)+tree(2.5,7.5)+tree(2.7,8.6)+plane(.8,7.8,1.4,.5,'#d9d7ae'));
-s+=lot('city',4,7.15,2.2,1.85,'Thư viện','Cấp '+Number(buildings.library||0),box(4.25,7.35,1.7,1.2,buildings.library?48:24,'#c4b6e8','#d1c6e1','#9289b3')+tree(4.15,8.8));
-s+=lot('city',7.2,7.15,2.8,1.85,'Trạm y tế','Cấp '+Number(buildings.clinic||0),box(7.5,7.4,1.85,1.1,buildings.clinic?45:22,'#f2f1de','#d9e4df','#94b8b5')+tree(9.7,8.6));
+s+=lot('library',4,7.15,2.2,1.85,'Thư viện','Cấp '+Number(buildings.library||0),box(4.25,7.35,1.7,1.2,buildings.library?48:24,'#c4b6e8','#d1c6e1','#9289b3')+tree(4.15,8.8));
+s+=lot('life',7.2,7.15,2.8,1.85,'Trạm y tế','Cấp '+Number(buildings.clinic||0),box(7.5,7.4,1.85,1.1,buildings.clinic?45:22,'#f2f1de','#d9e4df','#94b8b5')+tree(9.7,8.6));
 const car=(x,y,dx,dy,color,delay)=>{let a=P(x,y),b=P(x+dx,y+dy);return '<g pointer-events="none"><g><rect x="-8" y="-4" width="16" height="8" rx="3" fill="'+color+'" stroke="#243d50" stroke-width="1"/><rect x="-3" y="-3" width="7" height="5" rx="1" fill="#d6eef4"/>'+ (motion?'<animateMotion path="M'+pt(a)+' L'+pt(b)+'" dur="9s" begin="'+delay+'s" repeatCount="indefinite"/>':'<animateMotion path="M'+pt(a)+' L'+pt(a)+'" dur="1s" fill="freeze"/>')+'</g></g>'};
 s+=car(3.5,.15,0,9,'#f4bd55',0)+car(.2,6.7,9.4,0,'#e97870',-4)+car(6.7,9,0,-8.8,'#e6f0f4',-2);
 const peak=(x,y,w,h,c)=>{const [a,b]=P(x,y);return '<polygon points="'+(a-w)+','+b+' '+a+','+(b-h)+' '+(a+w)+','+b+'" fill="'+c+'" stroke="#ffffff22"/>'};
@@ -295,17 +295,22 @@ for(const stop of window.CERegions.sceneStops(r.code)){
 return s+'<g pointer-events="none"><rect x="22" y="20" width="238" height="52" rx="12" fill="#10263de8"/><text x="36" y="40" fill="#a9e8dc" font-size="11" letter-spacing="2">VIRTUAL SOCIETY</text><text x="36" y="60" fill="white" font-weight="bold" font-size="17">'+esc(r.name)+'</text></g></svg>'}
 function scene(r,here,home){const svg=svgScene(r,here,home);return window.CE3D?window.CE3D.markup(r,here,home,svg):svg}
 function spark(hist){const v=(hist||[]).map(x=>Number(x.price)).filter(Number.isFinite);if(v.length<2)return '<span class="muted">—</span>';const lo=Math.min(...v),hi=Math.max(...v);return '<svg viewBox="0 0 110 32" class="ce3-spark" aria-label="Lịch sử giá"><polyline points="'+v.map((n,i)=>(i*108/(v.length-1)+1).toFixed(1)+','+(29-(n-lo)*26/Math.max(1,hi-lo)).toFixed(1)).join(' ')+'" stroke="'+(v.at(-1)>=v[0]?'#2fd9a3':'#fb8794')+'" stroke-width="2" fill="none"/></svg>'}
-function dashboard({state,base,g,society,vietnam,btn,ranking,cityLife}){
+function dashboard({state,base,city,g,society,vietnam,btn,ranking,cityLife,home34,career36,offsetMs=0}){
  const {icon,jump,needs}=window.CEUI;
  const region=vietnam.regions.find(entry=>entry.code===vietnam.city);
  const assets=g.assets||[];
  const total=assets.reduce((sum,entry)=>sum+Number(entry.price)*Number(entry.owned||0),0);
  const rank=ranking?.rows?.find(entry=>entry.mine);
  const mission=window.CECityLife.mission(cityLife,region);
+ const completedSet=new Set(Object.entries(cityLife?.progress||{}).filter(([,p])=>Number(p?.step)===3).map(([code])=>code));
+ if(Number(cityLife?.step)===3&&cityLife?.city)completedSet.add(cityLife.city);
+ const completedCount=completedSet.size,totalRegions=vietnam.regions.length||34;
  const hero=`<section class="ce320-hero" aria-labelledby="ce320-greeting"><div>
-   <p class="ce320-residence">${icon('city')}${esc(region?.name||vietnam.city)}</p>
+   <p class="ce320-residence">${icon('city')}${esc(region?.name||vietnam.city)} · ${completedCount}/${totalRegions} tỉnh</p>
    <h2 id="ce320-greeting">Chào, ${esc(state.player.name)}</h2>
    </div>${jump('world','Mở bản đồ')}</section>`;
+ const strip=window.CEPlayerUX?.todayStrip({state,base,city,offsetMs})||'';
+ const onboarding=window.CEPlayerUX?.onboardingCard({state,base,city,cityLife,home34,career36})||'';
  const kpi=(key,label,value)=>`<div class="ce320-kpi"><span class="ce320-kpi-icon">${icon(key)}</span>
    <div><small>${label}</small><strong>${esc(value)}</strong></div></div>`;
  const metrics=`<div class="ce320-wallet" aria-label="Chỉ số kinh tế">
@@ -321,17 +326,18 @@ function dashboard({state,base,g,society,vietnam,btn,ranking,cityLife}){
    return `<div class="ce3-ticker"><div><b>${esc(entry.code)}</b><small>${esc(entry.name)}</small></div>
      ${spark(entry.history)}<b>${money(entry.price)}</b><span class="${entry.price<entry.previous?'down':'up'}">${change}</span></div>`;
  }).join('');
- const links=[['home','Nhà ở'],['economy','Kinh doanh'],['academy','Học viện'],['ledger','Giao dịch']];
- return hero+`<div class="ce320-overview">${missionCard(mission,jump,icon)}${metrics}</div>
-   <section class="ce320-link-grid" aria-label="Truy cập nhanh">${links.map(([key,label])=>jump(key,label)).join('')}</section>
+ const links=[['home','Nhà ở 3D'],['economy','Ngân hàng & Xưởng'],['academy','Học viện'],['arcade','Khu Giải Trí']];
+ return hero+strip+`<div class="ce320-overview">${missionCard(mission,jump,icon,completedCount,totalRegions)}${metrics}</div>`+
+   onboarding+
+   `<section class="ce320-link-grid" aria-label="Truy cập nhanh">${links.map(([key,label])=>jump(key,label)).join('')}</section>
    <div class="ce320-home-layout">${profile}<article class="ce320-panel ce320-market">
    <div class="section-head"><h2>Thị trường</h2>${jump('global','Đầu tư')}</div>${market||'<p>Chưa có dữ liệu thị trường.</p>'}</article></div>`+
    (region?`<article class="ce320-panel ce320-local"><div><h2>Đô thị ${esc(region.name)}</h2>
-   <p>${Number(region.npcs||0)} cư dân NPC · ${Number(region.companies||0)} doanh nghiệp · ${Number(region.workshop?.qty||0)} hàng trong xưởng</p></div>
+   <p>${Number(region.npcs||0)} cư dân NPC · ${Number(region.companies||0)} doanh nghiệp · ${Number(region.workshop?.qty||0)} hàng trong xưởng · Đã hoàn thành ${completedCount}/${totalRegions} tỉnh</p></div>
    <button type="button" class="ce-jump" data-view-region="${esc(region.code)}">${icon('world')}Xem cảnh đô thị</button></article>`:'');
 }
-function missionCard(mission,jump,icon){
- const label=`<div class="ce320-quest-label">${icon('citylife')}Nhiệm vụ địa phương</div>`;
+function missionCard(mission,jump,icon,completedCount=0,totalRegions=34){
+ const label=`<div class="ce320-quest-label">${icon('citylife')}Nhiệm vụ địa phương · ${completedCount}/${totalRegions} tỉnh</div>`;
  if(!mission?.own){
    return `<article class="ce320-quest">${label}<p>Chưa tải được tiến độ địa phương.</p>
      <button type="button" class="ce320-primary" data-refresh-state>Thử tải lại</button></article>`;
