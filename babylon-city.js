@@ -6,7 +6,7 @@ let quality='medium';try{quality=localStorage.getItem('ce32.quality')||'medium'}
 let current=null, loading=null, generation=0, preferred=null, serverHour=(new Date().getUTCHours()+7)%24;
 function setClock(value){const t=new Date(value);if(Number.isFinite(t.getTime()))serverHour=(t.getUTCHours()+7)%24}
 try{const saved=localStorage.getItem('ce31.3d');if(saved==='on'||saved==='off')preferred=saved==='on'}catch{}
-function use3D(code){return preferred??(code==='hanoi'&&!window.matchMedia('(max-width:700px)').matches);}
+function use3D(code){return preferred??(Object.hasOwn(regional3D,code)&&!window.matchMedia('(max-width:700px)').matches);}
 const names=[['city','Tòa thị chính'],['academy','Học viện'],['regional','Xưởng sản xuất'],['home','Nhà ở'],['citylife','Quảng trường'],['trade','Chợ & logistics'],['city','Công viên'],['library','Thư viện'],['life','Trạm y tế']];
 // Nine lots in the same order as the docks; positions match CELife3D spots.
 const lots=[[-16,-16],[0,-16],[16,-16],[-16,0],[0,0],[16,0],[-16,16],[0,16],[16,16]].map(([x,z],i)=>({x,z,key:names[i][0],name:names[i][1]}));
@@ -78,6 +78,11 @@ const regional3D={
    }
    bx(4,.15,46,15,1.15,3.6,'#354c64');
    for(let i=0;i<5;i++)bx(-1+i*2.5,1.3,46,2.2,1.3,2.6,i%2?'#cb6852':'#558f99');
+  },
+  park({water,bx,drum,crown}){
+   water(-16,.26,16,6.8,.08,5.6,'#2f839c');
+   bx(-16,.34,16,2.8,.4,2.8,'#dcd5c5');drum(-16,.74,16,1.1,2.2,'#e9e4d8');drum(-16,2.94,16,1.4,.55,'#d96248');
+   for(const dx of[-2.5,2.5])crown(-16+dx,1.4,16,1.1,'#e85a4f');
   }
  },
  cantho:{
@@ -90,6 +95,11 @@ const regional3D={
    }
    bx(0,.65,39,26,.35,1.2,'#ab865d');
    for(const x of[-12,-6,0,6,12])bx(x,.1,39,.38,.65,.38,'#77553b');
+  },
+  park({water,bx,roof,crown}){
+   water(-16,.26,16,7.2,.08,5.8,'#3a8a7e');
+   bx(-16,.34,16,2.4,1.3,2.4,'#875735');roof(-16,1.64,16,3.2,1,3.2,'#d9b572');
+   for(const [dx,dz] of[[-2.4,-1.8],[2.4,1.6],[-2.2,1.8]])crown(-16+dx,.6,16+dz,.7,'#f094b4');
   }
  },
  bacninh:{
@@ -193,6 +203,12 @@ const regional3D={
    }
    // Ngu Hanh Son (Marble Mountains) limestone cluster at east coast.
    peak(29,0,47.5,9,10.5,'#57736a');peak(24,0,48.5,6.5,7.2,'#6e8378');drum(29,9.2,47.5,1.4,1.2,'#d9c59b');
+  },
+  park({water,bx,drum,lamps}){
+   water(-16,.26,16,7,.08,5.6,'#3390b0');
+   drum(-16,.34,16,2.8,.4,'#e3e8ec');
+   bx(-17.4,.74,16,.3,1.8,.3,'#f0be42',0,0,-.45);bx(-14.6,.74,16,.3,1.8,.3,'#f0be42',0,0,.45);
+   bx(-16,2.3,16,2,.35,.35,'#ffcf59');lamps.push([-16,2.65,16,.4,.2,.4]);
   }
  },
  lamdong:{
@@ -239,6 +255,11 @@ const regional3D={
    // Ben Thanh market clock tower silhouette on east waterfront corner.
    bx(28,.3,48.5,7.4,3.4,4.2,'#ebe0c5');roof(28,3.7,48.5,7.8,1.5,4.6,'#b5523b');
    bx(28,3.7,46.5,2.4,3.6,1.6,'#f1e7d0');roof(28,7.3,46.5,2.7,1,1.9,'#b5523b');drum(28,5.6,45.65,1.1,.15,'#ffffff');
+  },
+  park({water,bx,roof,drum,lamps}){
+   water(-16,.26,16,7.2,.08,5.8,'#3a8ea3');
+   drum(-16,.34,16,3.4,.45,'#ebe2cf');bx(-16,.79,16,1.8,1.6,1.8,'#f0e6d2');
+   roof(-16,2.39,16,2.6,1,2.6,'#b5523b');lamps.push([-16,3.5,16,.45,.25,.45]);
   }
  },
  quangninh:{
@@ -257,6 +278,10 @@ const regional3D={
    // Bai Chay high cable-stayed bridge span at east bay edge.
    bx(10,3.2,48.5,22,.35,2.2,'#d9e3e8');bx(10,0,48.5,1.1,12.5,1.3,'#eef4f8');lamps.push([10,12.8,48.5,.5,.3,.5]);
    for(const dx of[-6,-3,3,6])bx(10+dx,3.4,48.5,.12,6.4,.12,'#e6f0f5',0,0,dx<0?-.55:.55);
+  },
+  park({water,bx,peak}){
+   water(-16,.26,16,7.2,.08,5.8,'#2c7c8e');
+   peak(-17.4,.3,16,2.2,2.8,'#557064');peak(-14.6,.3,15.6,2.6,3.4,'#4a6459');bx(-16,.34,17.2,2,.35,.9,'#784f32');
   }
  },
  laichau:{
@@ -272,6 +297,10 @@ const regional3D={
    for(const x of[-28,-19]){
     bx(x,.2,41.5,4.2,1.2,3,'#6b4f39');bx(x,1.4,41.5,4.4,1.6,3.2,'#9c7754');roof(x,3,41.5,4.8,1.3,3.6,'#614631');
    }
+  },
+  park({bx,roof}){
+   for(let t=0;t<3;t++)bx(-16,.28+t*.28,16,6.4-t*1.2,.28,5.2-t*1,['#6b8f4d','#8ca84f','#b9ba56'][t]);
+   bx(-16,1.12,16,2.2,1.1,1.8,'#9c7754');roof(-16,2.22,16,2.8,.95,2.4,'#614631');
   }
  },
  dienbien:{
@@ -288,6 +317,10 @@ const regional3D={
    bx(-12,3.1,43.5,12,.2,2.4,'#6d7a82');
    // White-pink Hoa Ban trees along the valley promenade.
    for(let x=-30;x<=30;x+=7.5){bx(x,.2,40,.24,1.6,.24,'#6b503e');crown(x,2.3,40,1.7,'#f3dce6')}
+  },
+  park({bx,drum,crown}){
+   bx(-16,.28,16,6.4,.3,5.4,'#dad1bf');bx(-16,.58,16,1.4,2.4,1.2,'#b59352');drum(-16,2.98,16,.7,.7,'#e6c36e');
+   for(const [dx,dz] of[[-2.4,-1.8],[2.4,-1.8],[-2.4,1.8],[2.4,1.8]])crown(-16+dx,1.4,16+dz,1.15,'#f3dce6');
   }
  },
  sonla:{
@@ -301,6 +334,10 @@ const regional3D={
    for(const dx of[-5,0,5])bx(18+dx,.2,43.6,2.8,6.5,.5,'#64b8d1',.28);
    water(18,.15,40.5,20,.1,4.6,'#3a8ba6');
    peak(29,0,49,11,11,'#4d6b57');lamps.push([18,8.3,46,.6,.25,.6]);
+  },
+  park({bx,crown}){
+   bx(-17.4,.3,16,2.8,1,4.6,'#4f8c47');bx(-14.6,.3,16,2.8,1.3,4.6,'#639e50');
+   for(const [dx,dz] of[[-2.2,-1.5],[2.2,1.5],[0,0]])crown(-16+dx,1.75,16+dz,1.15,'#f7eef2');
   }
  },
  laocai:{
@@ -316,6 +353,10 @@ const regional3D={
    // Golden terraced rice slopes + highland market pavilion.
    for(let t=0;t<3;t++)bx(4,.2+t*.45,40.5+t*1.1,24-t*3,.45,1.2,['#d9b44a','#c7a03d','#8ca34b'][t]);
    bx(26,.2,41.5,7,2.4,3.4,'#cbb792');roof(26,2.6,41.5,7.8,1.4,4,'#5c4e46');
+  },
+  park({bx,peak,crown}){
+   bx(-16,.28,16,6.2,.25,5.2,'#d9b44a');peak(-16,.53,16,3.2,3.4,'#4f6360');peak(-16,3.1,16,1.1,1,'#e2ecef');
+   for(const dx of[-2.5,2.5])crown(-16+dx,1.4,16,1.1,'#f2a7be');
   }
  },
  tuyenquang:{
@@ -333,6 +374,10 @@ const regional3D={
     bx(lx,.2,41.2,2.4,.5,1.6,'#4d3c32');crown(lx,1.9,41.2,2.1,lanternColors[i]);
     lamps.push([lx,2.1,40.1,.7,.5,.3]);
    }
+  },
+  park({bx,crown,lamps}){
+   bx(-16,.28,16,6,.25,5.2,'#d4c7ab');bx(-16,.53,16,.7,2.1,.7,'#5e4431');crown(-16,3.1,16,3.1,'#2e7548');
+   for(const [dx,c] of[[-2.2,'#e65c4f'],[2.2,'#f2b749']]){crown(-16+dx,1.5,16,1.15,c);lamps.push([-16+dx,1.7,15.2,.35,.35,.2])}
   }
  },
  caobang:{
@@ -349,6 +394,10 @@ const regional3D={
    // Bamboo sightseeing rafts floating near the falls.
    for(const x of[-14,0,12])bx(x,.16,40.4,4.2,.24,1.2,'#b89e64');
    lamps.push([0,7.2,47.5,.8,.25,.6]);
+  },
+  park({water,bx}){
+   water(-16,.26,16,7.2,.08,5.6,'#39a3a8');
+   bx(-16,.34,17.2,4.4,2.1,1.6,'#5f7568');bx(-16,.34,16.2,3.4,1.9,.3,'#e4f6fa',.18);bx(-16,.36,14.5,3.2,.22,.9,'#b89e64');
   }
  },
  langson:{
@@ -364,6 +413,12 @@ const regional3D={
    // Cross-border logistics containers neatly arrayed in waiting lanes.
    const colors=['#cb5a46','#2f7c8a','#d9a441','#4d7a58'];
    for(let i=0;i<6;i++)bx(-20+i*8,.2,40.5,4.2,1.6,2.1,colors[i%colors.length]);
+  },
+  park({bx,roof,crown}){
+   bx(-16,.28,16,6.4,.25,5.2,'#d8d2c3');
+   bx(-17.4,.53,16,.8,2,1,'#e3dfd3');bx(-14.6,.53,16,.8,2,1,'#e3dfd3');
+   bx(-16,2.3,16,4,.65,1.2,'#d6d2c5');roof(-16,2.95,16,4.4,.75,1.5,'#2f6f78');
+   for(const dz of[-1.8,1.8])crown(-16,1.3,16+dz,.95,'#f09db2');
   }
  },
  thainguyen:{
@@ -378,6 +433,10 @@ const regional3D={
    // Industrial tech & university complex on the eastern bank.
    bx(22,.2,46.5,16,4.5,5.5,'#cfd8de');for(let x=16;x<=28;x+=2.4)win(x,2.3,43.7,1.4,1.4,.08);
    bx(22,4.7,46.5,16.4,.35,5.9,'#54788c');lamps.push([22,5.3,46.5,1.2,.25,.5]);
+  },
+  park({bx,roof,peak}){
+   for(const dx of[-2.1,2.1])peak(-16+dx,.28,16,2.6,1.8,'#4b8546');
+   bx(-16,.3,16,2.4,1.4,2.2,'#e6ddc8');roof(-16,1.7,16,3,1,2.8,'#54788c');
   }
  },
  phutho:{
@@ -394,6 +453,10 @@ const regional3D={
    for(const x of[-28,-22,-16,16,22,28]){
     bx(x,.2,41.5,.28,3.6,.28,'#785e46');crown(x,4.2,41.5,2.2,'#3c7d4b');
    }
+  },
+  park({bx,roof,crown}){
+   bx(-16,.28,16,6.4,.3,5.2,'#c9bfa8');bx(-16,.58,16,2.6,1.5,2.2,'#c99a6b');roof(-16,2.08,16,3.4,1.1,3,'#9e3c2c');
+   for(const dx of[-2.5,2.5]){bx(-16+dx,.3,16,.2,2,.2,'#785e46');crown(-16+dx,2.6,16,1.25,'#3c7d4b')}
   }
  },
  hungyen:{
@@ -409,6 +472,11 @@ const regional3D={
    // Modern auxiliary manufacturing hall on the east bank.
    bx(21,.2,46.5,14,4,5.4,'#d8e2e8');roof(21,4.2,46.5,14.4,1.3,5.8,'#4e7a8c');
    for(let x=16;x<=26;x+=2.5)win(x,2.1,43.75,1.4,1.3,.08);
+  },
+  park({water,bx,roof,crown}){
+   water(-16,.26,16,7,.08,5.6,'#3c8c7f');
+   bx(-16,.34,16,2.6,1.4,2.2,'#d9c59e');roof(-16,1.74,16,3.3,1,2.9,'#a34332');
+   crown(-18.4,1.5,16,1.2,'#3d854b');crown(-13.6,1.5,16,1.2,'#d9a54a');
   }
  },
  thanhhoa:{
@@ -424,6 +492,11 @@ const regional3D={
    lamps.push([1,4.3,43.5,.7,.2,.7]);
    // Industrial cylindrical storage tanks and towers on the east flank.
    for(const [x,h] of[[21,4.6],[25,5.8],[29,4.2]]){drum(x,.3,47.5,3.4,h,'#dce4e8');drum(x,.3+h,47.5,3.5,.25,'#527d91')}
+  },
+  park({bx}){
+   bx(-16,.28,16,6.6,.3,5.4,'#c9c4b4');
+   bx(-16,.58,16,5.2,2.1,1.6,'#788c82');bx(-16,2.68,16,5.4,.28,1.8,'#91a398');
+   for(const dx of[-1.5,0,1.5])bx(-16+dx,.58,15.15,.9,1.4,.2,'#2a3531');
   }
  },
  nghean:{
@@ -443,6 +516,11 @@ const regional3D={
    bx(22,.3,48,6.6,1.9,3.8,'#c9b28d');roof(22,2.2,48,7.6,1.6,4.6,'#b39460');
    water(22,.16,42.2,11,.1,3.8,'#3a8a78');
    for(const dx of[-3,0,3])crown(22+dx,.6,42.2,.85,'#eb8da6');
+  },
+  park({water,bx,roof,crown}){
+   water(-16,.26,16,7,.08,5.6,'#3a8a78');
+   bx(-16,.34,16.5,2.8,1.2,2,'#c9b28d');roof(-16,1.54,16.5,3.4,1,2.6,'#b39460');
+   for(const dx of[-2.2,0,2.2])crown(-16+dx,.65,14.5,.8,dx===0?'#eb8da6':'#f2c53d');
   }
  },
  hatinh:{
@@ -458,6 +536,10 @@ const regional3D={
    for(const x of[16,21,26]){drum(x,.3,46.5,3.6,6.8,'#cfd9de');drum(x,7.1,46.5,3.8,.4,'#476e85')}
    bx(14,.18,41,14,1.2,3.4,'#33485c');bx(19,1.38,41,3.2,2.1,2.6,'#e8eef2');
    lamps.push([16,7.8,46.5,.7,.25,.7]);
+  },
+  park({bx,peak,drum}){
+   peak(-17.8,.28,16.4,2.8,2.6,'#4f6c66');peak(-14.2,.28,16.4,2.6,2.2,'#5e7b72');
+   bx(-16,.28,14.8,5,.28,2.2,'#d4dcd8');drum(-16,.56,14.8,1.8,1.5,'#eef2f4');drum(-16,2.06,14.8,2.1,.4,'#476e85');
   }
  },
  quangtri:{
@@ -477,6 +559,10 @@ const regional3D={
     drum(tx,ty,47.5,.42,6.5,'#edf2f5');
     for(const r of[0,2.1,4.2])bx(tx,ty+6.4,47.1,.22,3,.14,'#ffffff',0,0,r);
    }
+  },
+  park({bx,drum,lamps}){
+   bx(-16,.28,16,6.4,.3,5.2,'#ded8ca');bx(-16,.58,16,2.2,1.6,2.2,'#ebe5d8');
+   drum(-16,2.18,16,.22,2.6,'#d4dce0');bx(-15.1,3.9,16,1.6,1,.14,'#d43f35');lamps.push([-16,4.8,16,.35,.2,.35]);
   }
  },
  quangngai:{
@@ -496,6 +582,11 @@ const regional3D={
    peak(25,0,48,11,4.8,'#5c665d');
    for(let t=0;t<5;t++)drum(25,4.2+t*1.4,48,2.2-t*.18,1.4,t%2===0?'#f0f2f0':'#cf4b3c');
    drum(25,11.2,48,1.6,1.1,'#fff2b8');lamps.push([25,12,48,1,.6,1]);
+  },
+  park({water,bx}){
+   water(-16,.26,16,7,.08,5.6,'#31839c');
+   bx(-16,.34,16,.4,2.6,.4,'#7a5738');
+   for(let a=0;a<8;a++){const ang=a/8*Math.PI*2;bx(-16+Math.cos(ang)*1.3,1.8+Math.sin(ang)*1.3,16,.25,.45,.3,'#c7a463',0,0,ang)}
   }
  },
  gialai:{
@@ -508,6 +599,10 @@ const regional3D={
    roof(0,4.3,47.5,9.2,9.2,5.6,'#a8854f');lamps.push([0,13.6,47.5,.55,.25,.55]);
    // Red-basalt coffee & pepper terrace beds flanking the crater shore.
    for(const x of[-22,-13,13,22]){bx(x,.25,41.2,6.8,.45,2.4,'#8f4d38');bx(x,.7,41.2,6.2,.75,1.6,'#3f7846')}
+  },
+  park({bx,roof}){
+   bx(-16,.28,16,6.4,.28,5.2,'#8f4d38');
+   bx(-16,.56,16,2.6,1.2,1.9,'#6e4930');roof(-16,1.76,16,3.4,3.4,2.5,'#a8854f');
   }
  },
  daklak:{
@@ -525,6 +620,10 @@ const regional3D={
    bx(25,.3,47.5,14,5.8,4.4,'#4d4844');
    for(const dx of[-4,0,4])bx(25+dx,.2,45,3.1,5.7,.45,'#e3f6fa',.16);
    water(25,.15,41.8,15,.1,4,'#37969e');
+  },
+  park({bx,roof}){
+   bx(-16,.28,16,6.6,.28,5.2,'#9c563a');
+   bx(-16,.56,16,4.2,1.2,2.2,'#523c2d');roof(-16,1.76,16,4.8,1.9,2.8,'#3e2d22');
   }
  },
  khanhhoa:{
@@ -544,6 +643,11 @@ const regional3D={
     bx(x,8.2,43,2.4,.35,.4,'#dce8f0');lamps.push([x,8.8,43,.5,.3,.5]);
    }
    bx(12,8.3,43,28,.12,.12,'#cbd8e0');
+  },
+  park({water,bx,crown}){
+   water(-16,.26,16,7,.08,5.6,'#3194b0');bx(-16,.32,16,4.4,.24,3.6,'#ebd7a7');
+   for(let t=0;t<3;t++){const s=2.2-t*.45;bx(-16,.56+t*.9,16,s,.9,s,'#b85437')}
+   for(const dx of[-2.5,2.5])crown(-16+dx,1.7,16,1.1,'#438f54');
   }
  },
  dongnai:{
@@ -558,6 +662,11 @@ const regional3D={
    // Logistics terminal bays and riverside green belt.
    bx(21,.3,46.5,16,3.6,5.2,'#cfd8dc');roof(21,3.9,46.5,16.4,1.3,5.6,'#54798c');
    for(const x of[-31,11,32])tree(x,49.5,1.05);
+  },
+  park({water,drum,lamps}){
+   water(-16,.26,16,7,.08,5.6,'#3d8c99');
+   drum(-16,.34,16,3,.4,'#dce5eb');drum(-16,.74,16,1.6,1.8,'#4e8099');drum(-16,2.54,16,2.4,.35,'#f2f7fa');
+   lamps.push([-16,3,16,.45,.2,.45]);
   }
  },
  tayninh:{
@@ -574,6 +683,11 @@ const regional3D={
     lamps.push([16+dx,11.5,46,.5,.25,.5]);
    }
    drum(16,5.8,47.5,3.2,2.4,'#e8d9be');
+  },
+  park({bx,roof}){
+   bx(-16,.28,16,6.4,.3,5.2,'#ece3d0');
+   bx(-16,.58,16,3.6,1.2,2.4,'#f7f1e6');roof(-16,1.78,16,4,1,2.8,'#e6b655');
+   for(const dx of[-1.4,1.4]){bx(-16+dx,1.78,16,.9,1.4,.9,'#f7f1e6');roof(-16+dx,3.18,16,1.1,.7,1.1,'#d99c3f')}
   }
  },
  dongthap:{
@@ -592,6 +706,11 @@ const regional3D={
     bx(x,.2,46.5,4.6,1.2,3.4,'#8f6b47');bx(x,1.4,46.5,4.8,.45,3.6,c);
    }
    bx(-24,.3,48,3.8,4.6,3.8,'#7c5a3c');roof(-24,4.9,48,4.8,1.5,4.8,'#b5945c');lamps.push([-24,6.5,48,.5,.25,.5]);
+  },
+  park({water,bx,crown}){
+   water(-16,.26,16,7.4,.08,5.8,'#3a8a6e');
+   bx(-16,.44,16,5.8,.2,1,'#9c7149');
+   for(const [dx,dz] of[[-2.2,-1.6],[0,-1.8],[2.2,-1.6],[-2,1.6],[2,1.6]])crown(-16+dx,.6,16+dz,.85,'#f28eb0');
   }
  },
  vinhlong:{
@@ -611,6 +730,10 @@ const regional3D={
    }
    // Orchard boats loaded with tropical fruit along the quay.
    for(const x of[-18,-6]){bx(x,.16,41.5,4.8,.45,1.4,'#7c5132');crown(x,.9,41.5,1.1,'#e69b42')}
+  },
+  park({bx,peak,drum}){
+   bx(-16,.28,16,6.4,.28,5.2,'#d9c5a2');
+   for(const dx of[-1.6,1.6]){drum(-16+dx,.56,16,1.8,1.1,'#b85239');peak(-16+dx,1.66,16,1.7,1.9,'#a3432c')}
   }
  },
  angiang:{
@@ -629,6 +752,11 @@ const regional3D={
     bx(rx,.16,rz,4.4,1.5,2.8,'#e8e0cf');roof(rx,1.66,rz,4.8,1,3.2,roofs[i]);
     lamps.push([rx,2.8,rz,.4,.2,.4]);
    }
+  },
+  park({water,bx,roof,crown}){
+   water(-16,.26,16,7,.08,5.6,'#3c8c7f');
+   bx(-16,.34,16,2.4,1.2,2,'#e8e0cf');roof(-16,1.54,16,2.8,.85,2.4,'#e3b344');
+   for(const dx of[-2.6,2.6]){bx(-16+dx,.3,16,.2,2.8,.2,'#755c44');crown(-16+dx,3.3,16,1.15,'#367847')}
   }
  },
  camau:{
@@ -647,6 +775,11 @@ const regional3D={
    // National Coordinate Marker GPS 0001 plinth & southern sea watchtower.
    bx(-10,.3,48,3.6,3.2,3.6,'#c4533e');drum(-10,3.5,48,1.8,.8,'#f2c95c');
    bx(16,.3,48,3.2,6.4,3.2,'#d4dce0');roof(16,6.7,48,4.2,1.4,4.2,'#2f7a85');lamps.push([16,8.2,48,.55,.25,.55]);
+  },
+  park({water,bx,crown}){
+   water(-16,.26,16,7.2,.08,5.6,'#2d7a7d');
+   bx(-16,.34,16,3.6,.7,1.6,'#d9d2c2');bx(-16.2,1.04,16,.2,2.6,.2,'#c7d0d6');bx(-15.3,1.3,16,1.6,2.1,.16,'#f4f7f9',0,0,-.15);
+   for(const dx of[-2.5,2.5])crown(-16+dx,1.2,16,1.15,'#265e41');
   }
  }
 };
@@ -905,7 +1038,7 @@ async function assets(){
  }catch{return}
  if(scene.isDisposed)return;
  const props=[
-  ['riverfront/metro-station.glb',-8,.02,42,null,[]],
+  ...(hasMetroRail?[['riverfront/metro-station.glb',code==='saigon'?-15:-8,.02,42,null,[]]]:[]),
   ['riverfront/townhouses.glb',-16,.2,0,'home',groupMeshes.home||[]],
   ['riverfront/riverside-plaza.glb',0,.28,0,'citylife',groupMeshes.plaza||[]],
   ['townhouse.gltf',-4,.3,13,'home',[]],
@@ -982,7 +1115,7 @@ function fallbackTo25D(reason){
  if(active){canvas.hidden=true;fallback.hidden=false;caption.textContent=reason}
 }
 canvas.addEventListener('webglcontextcreationerror',onCreationError);
-try{const B=await load();if(token!==generation||!host.isConnected){cleanup();return}if(!B.Engine.isSupported())throw Error('WebGL không được hỗ trợ');canvas.hidden=false;engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});const dpr=window.devicePixelRatio||1;engine.setHardwareScalingLevel(quality==='low'?Math.max(1.5,dpr/1.2):quality==='high'?1/Math.min(dpr,1.5):Math.max(1,dpr/1.5));const city=build(B,engine,canvas,host.dataset,key=>{const selector=key.startsWith('quest-')?'[data-mission-stop="'+key.slice(6)+'"]':'[data-world-tab="'+key+'"]';host.querySelector('.ce31-docks '+selector)?.click()});scene=city.scene;cityAvatar=city.avatar;if(host.dataset.ce31Region==='hanoi')void city.assets();const mode=localStorage.getItem('ce3.scene.mode')||'auto';const hour=serverHour;city.light(mode==='night'||mode==='auto'&&(hour<6||hour>=18));const motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;const observer=new ResizeObserver(()=>engine.resize());observer.observe(host);current={engine,scene,observer,cleanup,reset:city.reset,avatar:city.avatar,labels:labelHost};fallback.hidden=true;caption.textContent='3D · Babylon.js';engine.resize();city.reset();const place=city.labels(labelHost);engine.runRenderLoop(()=>{if(!document.hidden){try{const dt=engine.getDeltaTime()/1000;city.frame(dt,motion);city.avatar.frame(dt);scene.render();place()}catch(err){fallbackTo25D('2.5D dự phòng · '+(err?.message||'Lỗi WebGL'))}}});engine.onContextLostObservable.add(()=>{if(current?.engine===engine)fallbackTo25D('WebGL gián đoạn · đã chuyển 2.5D')});
+try{const B=await load();if(token!==generation||!host.isConnected){cleanup();return}if(!B.Engine.isSupported())throw Error('WebGL không được hỗ trợ');canvas.hidden=false;engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});const dpr=window.devicePixelRatio||1;engine.setHardwareScalingLevel(quality==='low'?Math.max(1.5,dpr/1.2):quality==='high'?1/Math.min(dpr,1.5):Math.max(1,dpr/1.5));const city=build(B,engine,canvas,host.dataset,key=>{const selector=key.startsWith('quest-')?'[data-mission-stop="'+key.slice(6)+'"]':'[data-world-tab="'+key+'"]';host.querySelector('.ce31-docks '+selector)?.click()});scene=city.scene;cityAvatar=city.avatar;void city.assets();const mode=localStorage.getItem('ce3.scene.mode')||'auto';const hour=serverHour;city.light(mode==='night'||mode==='auto'&&(hour<6||hour>=18));const motion=localStorage.getItem('ce3.scene.motion')!=='off'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;const observer=new ResizeObserver(()=>engine.resize());observer.observe(host);current={engine,scene,observer,cleanup,reset:city.reset,avatar:city.avatar,labels:labelHost};fallback.hidden=true;caption.textContent='3D · Babylon.js';engine.resize();city.reset();const place=city.labels(labelHost);engine.runRenderLoop(()=>{if(!document.hidden){try{const dt=engine.getDeltaTime()/1000;city.frame(dt,motion);city.avatar.frame(dt);scene.render();place()}catch(err){fallbackTo25D('2.5D dự phòng · '+(err?.message||'Lỗi WebGL'))}}});engine.onContextLostObservable.add(()=>{if(current?.engine===engine)fallbackTo25D('WebGL gián đoạn · đã chuyển 2.5D')});
 }catch(e){fallbackTo25D('2.5D dự phòng · '+(e?.message||'Lỗi WebGL'))}}
 function toggle(code){preferred=!use3D(code);try{localStorage.setItem('ce31.3d',preferred?'on':'off')}catch{}}
 function reset(){current?.reset()}

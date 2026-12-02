@@ -40,6 +40,7 @@ for(const region of regions){
   const world=window.CEWorld.render(v,{selected:code,home:'studio',btn});
   assert.ok(world.includes(`data-ce31-region="${code}"`));
   assert.ok(world.includes(`data-city-preview="${code}"`));
+  assert.ok(world.includes('Chuyển sang 2.5D'),`${code} must default to 3D on desktop like Hanoi`);
   assert.ok(world.includes('data-world-tab="library"'),`${code} 2.5D Library lot must route to library`);
   assert.ok(world.includes('data-world-tab="life"'),`${code} 2.5D Clinic lot must route to life`);
   const stops=window.CERegions.sceneStops(code);
